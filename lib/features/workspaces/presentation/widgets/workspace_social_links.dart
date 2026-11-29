@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/default_dropdown.dart';
 import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
-import '../../domain/entities/workspace_draft.dart';
 import 'workspace_page.dart';
 
 /// One social link being typed; the form owns and disposes it.
@@ -25,12 +24,16 @@ class WorkspaceSocialLinks extends StatelessWidget {
   const WorkspaceSocialLinks({
     super.key,
     required this.links,
+    required this.platforms,
     required this.onAdd,
     required this.onRemove,
     required this.onPlatform,
     this.enabled = true,
   });
   final List<SocialLinkInput> links;
+
+  /// Platform codes from the backend.
+  final List<String> platforms;
   final VoidCallback onAdd;
   final ValueChanged<SocialLinkInput> onRemove;
   final void Function(SocialLinkInput link, String platform) onPlatform;
@@ -49,14 +52,21 @@ class WorkspaceSocialLinks extends StatelessWidget {
             Expanded(
               child: DefaultDropdown<String>(
                 key: ObjectKey(link),
-                initialValue: link.platform,
+                initialValue: platforms.contains(link.platform)
+                    ? link.platform
+                    : null,
                 compact: true,
                 textStyle: WorkspaceField.text,
                 contentPadding: WorkspaceField.padding,
                 icon: WorkspaceField.chevron,
-                items: workspaceSocialPlatforms,
-                itemLabel: (value) =>
-                    'workspace_social_$value'.tr(context: context),
+                items: platforms,
+                itemLabel: (value) {
+                  // A platform the app has no name for shows its code.
+                  final key = 'workspace_social_$value';
+                  return trExists(key, context: context)
+                      ? key.tr(context: context)
+                      : value;
+                },
                 onChanged: enabled
                     ? (value) => onPlatform(link, value ?? link.platform)
                     : null,

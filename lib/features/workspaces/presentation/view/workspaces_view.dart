@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/default_button.dart';
+import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace.dart';
 import '../../domain/repositories/workspaces_repository.dart';
@@ -30,30 +31,46 @@ class WorkspacesView extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => WorkspacesCubit(repository)..load(),
     child: WorkspacePage(
-      child: BlocBuilder<WorkspacesCubit, WorkspacesState>(
-        builder: (context, state) {
-          if (state.loading && state.workspaces.isEmpty) {
-            return const SingleChildScrollView(
-              padding: EdgeInsets.all(16),
-              child: WorkspacesSkeleton(),
-            );
-          }
-          if (state.failure case final failure? when state.workspaces.isEmpty) {
-            return WorkspaceFailure(
-              message: failure.message,
-              onRetry: context.read<WorkspacesCubit>().load,
-            );
-          }
-          return state.workspaces.isEmpty
-              ? _FirstWorkspace(preview: preview)
-              : _ChooseWorkspace(
-                  workspaces: state.workspaces,
-                  preview: preview,
+      // Industry names follow the app language: reload on change.
+      child: Builder(
+        builder: (context) => LocaleChangeListener(
+          onChanged: context.read<WorkspacesCubit>().load,
+          child: BlocBuilder<WorkspacesCubit, WorkspacesState>(
+            builder: (context, state) {
+              if (state.loading && state.workspaces.isEmpty) {
+                return const SingleChildScrollView(
+                  padding: EdgeInsets.all(16),
+                  child: WorkspacesSkeleton(),
                 );
-        },
+              }
+              if (state.failure case final failure?
+                  when state.workspaces.isEmpty) {
+                return WorkspaceFailure(
+                  message: failure.message,
+                  onRetry: context.read<WorkspacesCubit>().load,
+                );
+              }
+              return state.workspaces.isEmpty
+                  ? _FirstWorkspace(preview: preview)
+                  : _ChooseWorkspace(
+                      workspaces: state.workspaces,
+                      preview: preview,
+                    );
+            },
+          ),
+        ),
       ),
     ),
   );
+}
+
+/// Opens the create form; the list loads again when it made a workspace.
+Future<void> _openCreate(BuildContext context, {required bool preview}) async {
+  final cubit = context.read<WorkspacesCubit>();
+  final created = await context.push<bool>(
+    withPreview(AppRouter.createWorkspace, preview),
+  );
+  if (created == true && !cubit.isClosed) await cubit.load();
 }
 
 /// [path] with `preview=true` added when [preview].
@@ -81,8 +98,7 @@ class _FirstWorkspace extends StatelessWidget {
           height: 52,
           textStyle: workspaceButtonText,
           text: 'workspace_create'.tr(context: context),
-          onPressed: () =>
-              context.push(withPreview(AppRouter.createWorkspace, preview)),
+          onPressed: () => _openCreate(context, preview: preview),
         ),
       ],
     ),
@@ -140,9 +156,7 @@ class _ChooseWorkspaceState extends State<_ChooseWorkspace> {
               ),
               const SizedBox(height: 16),
               NewWorkspaceTile(
-                onTap: () => context.push(
-                  withPreview(AppRouter.createWorkspace, widget.preview),
-                ),
+                onTap: () => _openCreate(context, preview: widget.preview),
               ),
             ],
           ),

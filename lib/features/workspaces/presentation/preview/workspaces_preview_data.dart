@@ -1,5 +1,6 @@
 import '../../domain/entities/workspace.dart';
 import '../../domain/entities/workspace_dashboard.dart';
+import '../../domain/entities/workspace_draft.dart';
 import '../../domain/entities/workspace_lookup.dart';
 
 /// Sample workspace data from the Figma frames, for preview routes only.
@@ -23,6 +24,16 @@ abstract final class WorkspacesPreviewData {
       industry: 'B2C',
       membersCount: 12,
     ),
+  ];
+
+  static const options = WorkspaceOptions(
+    sizeBands: ['1-10', '11-50', '51-200', '201-500', '500+'],
+    socialPlatforms: ['linkedin', 'facebook', 'instagram', 'x', 'other'],
+  );
+
+  static const professionalFields = [
+    WorkspaceLookup(id: 1, name: 'Software Development'),
+    WorkspaceLookup(id: 3, name: 'Design'),
   ];
 
   static const industries = [

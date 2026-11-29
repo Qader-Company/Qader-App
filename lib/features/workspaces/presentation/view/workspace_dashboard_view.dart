@@ -6,6 +6,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/language_toggle_button.dart';
+import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_dashboard.dart';
 import '../../domain/repositories/workspaces_repository.dart';
@@ -45,6 +46,13 @@ class WorkspaceDashboardView extends StatelessWidget {
         children: [
           const SizedBox(height: 4),
           const AppHomeHeader(),
+          // Backend text follows the app language: reload on change.
+          Builder(
+            builder: (context) => LocaleChangeListener(
+              onChanged: context.read<WorkspaceDashboardCubit>().load,
+              child: const SizedBox.shrink(),
+            ),
+          ),
           Expanded(
             child:
                 BlocBuilder<WorkspaceDashboardCubit, WorkspaceDashboardState>(
@@ -206,6 +214,12 @@ class _WorkspaceDrawer extends StatelessWidget {
             title: Text('workspace_switch'.tr(context: context)),
             onTap: () => context.go(withPreview(AppRouter.workspaces, preview)),
           ),
+          if (!preview)
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text('auth_my_account'.tr(context: context)),
+              onTap: () => context.push(AppRouter.account),
+            ),
           const Spacer(),
           const Padding(
             padding: EdgeInsets.all(16),

@@ -39,11 +39,20 @@ class _Repo extends Fake implements WorkspacesRepository {
   }
 
   @override
-  Future<Either<Failure, Workspace>> create(WorkspaceDraft draft) async {
+  Future<Either<Failure, void>> create(WorkspaceDraft draft) async {
     drafts.add(draft);
     await createGate?.future;
-    return _answer(Workspace(id: 'new', name: draft.name));
+    return _answer(null);
   }
+
+  @override
+  Future<Either<Failure, WorkspaceOptions>> options() async => _answer(
+    const WorkspaceOptions(sizeBands: ['1-10'], socialPlatforms: ['x']),
+  );
+
+  @override
+  Future<Either<Failure, List<WorkspaceLookup>>> professionalFields() async =>
+      _answer(const [WorkspaceLookup(id: 3, name: 'Design')]);
 
   @override
   Future<Either<Failure, WorkspaceDashboard>> dashboard(
@@ -54,6 +63,7 @@ class _Repo extends Fake implements WorkspacesRepository {
 const _draft = WorkspaceDraft(
   name: 'Qader Technology',
   industryIds: [1],
+  professionalFieldIds: [3],
   description: 'Digital products',
   isCompany: false,
   countryId: 1,
@@ -98,6 +108,8 @@ void main() {
       addTearDown(cubit.close);
       await cubit.loadLookups();
       expect(cubit.state.loadingLookups, isFalse);
+      expect(cubit.state.options?.sizeBands, ['1-10']);
+      expect(cubit.state.professionalFields.single.name, 'Design');
       expect(cubit.state.industries.single.name, 'Retail');
       expect(cubit.state.countries.single.name, 'Egypt');
 
@@ -117,6 +129,7 @@ void main() {
     addTearDown(cubit.close);
     await cubit.loadLookups();
     expect(cubit.state.failure?.message, 'down');
+    expect(cubit.state.options, isNull);
     expect(cubit.state.loadingLookups, isFalse);
   });
 
@@ -130,7 +143,7 @@ void main() {
     repo.createGate!.complete();
     await first;
     expect(repo.drafts, hasLength(1));
-    expect(cubit.state.created?.name, 'Qader Technology');
+    expect(cubit.state.created, isTrue);
     await cubit.submit(_draft);
     expect(repo.drafts, hasLength(1));
   });
@@ -144,6 +157,6 @@ void main() {
     expect(cubit.state.submitting, isFalse);
     repo.failure = null;
     await cubit.submit(_draft);
-    expect(cubit.state.created, isNotNull);
+    expect(cubit.state.created, isTrue);
   });
 }

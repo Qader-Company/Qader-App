@@ -270,6 +270,7 @@ class WorkspaceYesNo extends StatelessWidget {
 class WorkspaceSizeBands extends FormField<String> {
   WorkspaceSizeBands({
     super.key,
+    required List<String> bands,
     required ValueChanged<String> onChanged,
     super.enabled,
   }) : super(
@@ -282,7 +283,7 @@ class WorkspaceSizeBands extends FormField<String> {
                  spacing: 12,
                  runSpacing: 12,
                  children: [
-                   for (final band in workspaceSizeBands)
+                   for (final band in bands)
                      SizedBox(
                        width: (constraints.maxWidth - 12) / 2,
                        child: _ChoiceBox(

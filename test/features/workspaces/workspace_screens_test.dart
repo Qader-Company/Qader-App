@@ -186,7 +186,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the create form checks its fields, then opens the dashboard', (
+  testWidgets('the create form checks its fields, then returns to the list', (
     tester,
   ) async {
     await start(tester);
@@ -205,8 +205,8 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     // Every required field reports, also those scrolled off the screen:
-    // name, industry, description, country and size.
-    expect(find.text('This field is required'), findsNWidgets(5));
+    // name, industry, professional field, description, country and size.
+    expect(find.text('This field is required'), findsNWidgets(6));
     expect(find.byType(WorkspaceDashboardView), findsNothing);
 
     // A company also gives its tax card and CR number.
@@ -238,15 +238,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retail').hitTestable().last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(_lookup.at(1));
+    await tester.tap(_lookup.at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Design').hitTestable().last);
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Enter a description...'),
       'Digital products',
     );
     await tester.ensureVisible(find.text('Select Country'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(_lookup.at(1));
+    await tester.ensureVisible(_lookup.at(2));
     await tester.pumpAndSettle();
-    await tester.tap(_lookup.at(1));
+    await tester.tap(_lookup.at(2));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Egypt').hitTestable().last);
     await tester.pumpAndSettle();
@@ -258,7 +263,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(create);
     await tester.pumpAndSettle();
-    expect(find.byType(WorkspaceDashboardView), findsOneWidget);
+    expect(find.text('Your Workspaces'), findsOneWidget);
     // A preview does not claim that a workspace was created.
     expect(find.text('Your workspace is ready.'), findsNothing);
     expect(tester.takeException(), isNull);

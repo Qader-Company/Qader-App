@@ -19,8 +19,16 @@ class PreviewWorkspacesRepository implements WorkspacesRepository {
       Right(empty ? const [] : WorkspacesPreviewData.workspaces);
 
   @override
-  Future<Either<Failure, Workspace>> create(WorkspaceDraft draft) async =>
-      Right(Workspace(id: 'preview', name: draft.name));
+  Future<Either<Failure, void>> create(WorkspaceDraft draft) async =>
+      const Right(null);
+
+  @override
+  Future<Either<Failure, WorkspaceOptions>> options() async =>
+      const Right(WorkspacesPreviewData.options);
+
+  @override
+  Future<Either<Failure, List<WorkspaceLookup>>> professionalFields() async =>
+      const Right(WorkspacesPreviewData.professionalFields);
 
   @override
   Future<Either<Failure, WorkspaceDashboard>> dashboard(

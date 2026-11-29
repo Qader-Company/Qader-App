@@ -13,6 +13,7 @@ import '../../domain/entities/workspace_draft.dart';
 import '../../domain/entities/workspace_lookup.dart';
 import '../../domain/repositories/workspaces_repository.dart';
 import '../cubit/create_workspace_cubit.dart';
+import '../widgets/workspace_failure.dart';
 import '../widgets/workspace_form_fields.dart';
 import '../widgets/workspace_form_skeleton.dart';
 import '../widgets/workspace_form_widgets.dart';
@@ -20,7 +21,7 @@ import '../widgets/workspace_page.dart';
 import '../widgets/workspace_social_links.dart';
 import 'workspaces_view.dart';
 
-/// "Create Your Workspace": one form, then the new workspace's dashboard.
+/// "Create Your Workspace": one form, then back to the reloaded list.
 class CreateWorkspaceView extends StatelessWidget {
   const CreateWorkspaceView({
     super.key,
@@ -54,6 +55,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
   WorkspaceFile? _logo;
   WorkspaceFile? _taxCard;
   WorkspaceLookup? _industry;
+  WorkspaceLookup? _professionalField;
   WorkspaceLookup? _country;
   WorkspaceLookup? _city;
   String? _sizeBand;
@@ -90,6 +92,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
       WorkspaceDraft(
         name: _name.text.trim(),
         industryIds: [_industry!.id],
+        professionalFieldIds: [_professionalField!.id],
         description: _description.text.trim(),
         isCompany: _isCompany,
         crNumber: _isCompany ? text(_crNumber) : null,
@@ -117,7 +120,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
           .dy;
 
   void _onState(BuildContext context, CreateWorkspaceState state) {
-    if (state.created case final workspace?) {
+    if (state.created) {
       // A preview creates nothing, so it does not claim it did.
       if (!widget.preview) {
         showAppToast(
@@ -126,14 +129,18 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
           type: ToastType.success,
         );
       }
-      final id = Uri.encodeQueryComponent(workspace.id);
-      context.go(
-        withPreview('${AppRouter.workspaceDashboard}?id=$id', widget.preview),
-      );
-    } else if (state.failure case final failure? when !state.loadingLookups) {
+      // `true` tells the list under this screen to load again.
+      if (context.canPop()) {
+        context.pop(true);
+      } else {
+        context.go(withPreview(AppRouter.workspaces, widget.preview));
+      }
+    } else if (state.failure case final failure? when state.options != null) {
       showAppToast(
         context,
-        failure.message.tr(context: context),
+        failure.message.startsWith('workspace_')
+            ? failure.message.tr(context: context)
+            : failure.message,
         type: ToastType.error,
       );
     }
@@ -165,6 +172,13 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
         );
       }
       final cubit = context.read<CreateWorkspaceCubit>();
+      final options = state.options;
+      if (options == null) {
+        return WorkspaceFailure(
+          message: state.failure?.message ?? 'workspace_invalid_response',
+          onRetry: cubit.loadLookups,
+        );
+      }
       final enabled = !state.submitting;
       return Form(
         key: _form,
@@ -226,6 +240,18 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
                 value: _industry,
                 onChanged: enabled
                     ? (value) => setState(() => _industry = value)
+                    : null,
+              ),
+              const SizedBox(height: 8),
+              // Not in Figma, but the API requires it.
+              WorkspaceLookupDropdown(
+                labelKey: 'workspace_professional_field',
+                hintKey: 'workspace_professional_field_hint',
+                required: true,
+                items: state.professionalFields,
+                value: _professionalField,
+                onChanged: enabled
+                    ? (value) => setState(() => _professionalField = value)
                     : null,
               ),
               const SizedBox(height: 8),
@@ -308,6 +334,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               ),
               const SizedBox(height: 8),
               WorkspaceSizeBands(
+                bands: options.sizeBands,
                 enabled: enabled,
                 onChanged: (band) => _sizeBand = band,
               ),
@@ -334,6 +361,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               ),
               const SizedBox(height: 6),
               WorkspaceSocialLinks(
+                platforms: options.socialPlatforms,
                 links: _links,
                 enabled: enabled,
                 onAdd: () => setState(() => _links.add(SocialLinkInput())),

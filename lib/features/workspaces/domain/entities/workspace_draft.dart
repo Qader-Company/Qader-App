@@ -1,31 +1,12 @@
-/// Team size bands accepted by `POST /client/workspaces` (`size_band`).
-const workspaceSizeBands = ['1-10', '11-50', '51-200', '201-500', '500+'];
-
-/// Social platforms accepted by `POST /client/workspaces`
-/// (`social_links[].platform`).
-const workspaceSocialPlatforms = [
-  'linkedin',
-  'facebook',
-  'instagram',
-  'x',
-  'youtube',
-  'tiktok',
-  'snapchat',
-  'threads',
-  'pinterest',
-  'reddit',
-  'telegram',
-  'whatsapp',
-  'discord',
-  'github',
-  'gitlab',
-  'behance',
-  'dribbble',
-  'medium',
-  'stack_overflow',
-  'twitch',
-  'other',
-];
+/// What the form offers (`GET /client/workspaces/options`).
+class WorkspaceOptions {
+  const WorkspaceOptions({
+    required this.sizeBands,
+    required this.socialPlatforms,
+  });
+  final List<String> sizeBands;
+  final List<String> socialPlatforms;
+}
 
 class WorkspaceSocialLink {
   const WorkspaceSocialLink({required this.platform, required this.url});
@@ -40,12 +21,12 @@ class WorkspaceFile {
   final String path;
 }
 
-/// What the "Create Your Workspace" form collects. The API also requires
-/// `professional_field_ids`, which the Figma form does not ask for.
+/// What the "Create Your Workspace" form sends.
 class WorkspaceDraft {
   const WorkspaceDraft({
     required this.name,
     required this.industryIds,
+    required this.professionalFieldIds,
     required this.description,
     required this.isCompany,
     required this.countryId,
@@ -59,6 +40,7 @@ class WorkspaceDraft {
   });
   final String name;
   final List<int> industryIds;
+  final List<int> professionalFieldIds;
   final String description;
   final bool isCompany;
   final String? crNumber;

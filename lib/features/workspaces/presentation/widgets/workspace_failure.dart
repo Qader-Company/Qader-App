@@ -21,7 +21,12 @@ class WorkspaceFailure extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(message.tr(context: context), textAlign: TextAlign.center),
+          Text(
+            message.startsWith('workspace_')
+                ? message.tr(context: context)
+                : message,
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 16),
           DefaultButton.compact(
             text: 'auth_retry'.tr(context: context),

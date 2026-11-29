@@ -1,5 +1,4 @@
-/// A client workspace as the Figma list shows it. Design fields, not the
-/// API's: Apidog has no response example yet, so review them with it.
+/// A client workspace (`GET /client/workspaces`).
 class Workspace {
   const Workspace({
     required this.id,
@@ -7,6 +6,29 @@ class Workspace {
     this.industry = '',
     this.membersCount = 0,
   });
+
+  /// Null when the item has no usable id or name.
+  static Workspace? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final id = json['id'];
+    final name = json['name'];
+    if (id is! int || name is! String || name.trim().isEmpty) return null;
+    final industries = json['industries'];
+    final members = json['members_count'];
+    return Workspace(
+      id: '$id',
+      name: name,
+      industry: industries is List
+          ? industries
+                .whereType<Map<Object?, Object?>>()
+                .map((item) => item['name'])
+                .whereType<String>()
+                .join(', ')
+          : '',
+      membersCount: members is num ? members.toInt() : 0,
+    );
+  }
+
   final String id;
   final String name;
 
