@@ -41,6 +41,9 @@ class _SignInFormState extends State<SignInForm> {
     super.dispose();
   }
 
+  /// The client Figma frame has a smaller link and more room under it.
+  bool get _client => widget.role == AccountRole.client;
+
   @override
   Widget build(
     BuildContext context,
@@ -75,12 +78,28 @@ class _SignInFormState extends State<SignInForm> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
+              style: _client
+                  ? TextButton.styleFrom(
+                      padding: const EdgeInsets.only(top: 6),
+                      minimumSize: const Size(0, 24),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    )
+                  : null,
               onPressed: state.status == AuthStatus.loading
                   ? null
                   : () => context.push(
                       '${AppRouter.forgotPassword}?role=${widget.role.name}',
                     ),
-              child: Text('forgot_password'.tr(context: context)),
+              child: Text(
+                'forgot_password'.tr(context: context),
+                style: _client
+                    ? const TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        fontWeight: FontWeight.w500,
+                      )
+                    : null,
+              ),
             ),
           ),
           if (state.failure != null) ...[
@@ -92,7 +111,7 @@ class _SignInFormState extends State<SignInForm> {
             ),
             const SizedBox(height: 12),
           ],
-          const SizedBox(height: 16),
+          SizedBox(height: _client ? 32 : 16),
           DefaultButton.compact(
             text: 'sign_in'.tr(context: context),
             isLoading: state.status == AuthStatus.loading,
