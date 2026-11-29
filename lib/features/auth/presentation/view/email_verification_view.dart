@@ -71,7 +71,7 @@ class _EmailVerificationViewState extends State<EmailVerificationView> {
               AuthHeading(
                 title: 'auth_verify_email_title',
                 subtitle: 'auth_verify_email_sent',
-                subtitleArgs: [widget.challenge.email],
+                subtitleArgs: {'email': widget.challenge.email},
               )
             else ...[
               const AuthHeading(

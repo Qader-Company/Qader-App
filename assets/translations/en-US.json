@@ -74,7 +74,7 @@
     "auth_password_rule_length":  "Contain at least 8 characters",
     "auth_password_rule_match":  "password must match",
     "auth_verify_email_title":  "Verify your email",
-    "auth_verify_email_sent":  "An email has been sent to {}. Enter the code inside to verify your account.",
+    "auth_verify_email_sent":  "An email has been sent to {email}. Enter the code inside to verify your account.",
     "auth_verify_code":  "Verify Code",
     "sign_in_with":  "sign in with",
     "already_have_account":  "Already have an account?",

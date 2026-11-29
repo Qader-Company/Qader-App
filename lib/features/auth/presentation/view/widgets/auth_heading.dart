@@ -13,8 +13,8 @@ class AuthHeading extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// Values for the `{}` placeholders of [subtitle].
-  final List<String>? subtitleArgs;
+  /// Values for the named placeholders of [subtitle].
+  final Map<String, String>? subtitleArgs;
   final double titleHeight;
   @override
   Widget build(BuildContext context) => Column(
@@ -30,7 +30,7 @@ class AuthHeading extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       Text(
-        subtitle.tr(context: context, args: subtitleArgs),
+        subtitle.tr(context: context, namedArgs: subtitleArgs),
         style: const TextStyle(
           fontSize: 12,
           height: 1.5,

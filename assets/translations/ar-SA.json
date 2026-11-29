@@ -74,7 +74,7 @@
     "auth_password_rule_length":  "تحتوي على 8 أحرف على الأقل",
     "auth_password_rule_match":  "متطابقة في الخانتين",
     "auth_verify_email_title":  "تأكيد بريدك الإلكتروني",
-    "auth_verify_email_sent":  "أرسلنا رسالة إلى {}. أدخل الرمز الموجود فيها لتأكيد حسابك.",
+    "auth_verify_email_sent":  "أرسلنا رسالة إلى {email}. أدخل الرمز الموجود فيها لتأكيد حسابك.",
     "auth_verify_code":  "تأكيد الرمز",
     "sign_in_with":  "تسجيل الدخول باستخدام",
     "already_have_account":  "لديك حساب بالفعل؟",
