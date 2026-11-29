@@ -4,6 +4,7 @@ import '../../../../core/widgets/default_dropdown.dart';
 import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_draft.dart';
+import 'workspace_page.dart';
 
 /// One social link being typed; the form owns and disposes it.
 class SocialLinkInput {
@@ -50,6 +51,9 @@ class WorkspaceSocialLinks extends StatelessWidget {
                 key: ObjectKey(link),
                 initialValue: link.platform,
                 compact: true,
+                textStyle: WorkspaceField.text,
+                contentPadding: WorkspaceField.padding,
+                icon: WorkspaceField.chevron,
                 items: workspaceSocialPlatforms,
                 itemLabel: (value) =>
                     'workspace_social_$value'.tr(context: context),
@@ -69,6 +73,9 @@ class WorkspaceSocialLinks extends StatelessWidget {
         const SizedBox(height: 8),
         DefaultFormField(
           compact: true,
+          textStyle: WorkspaceField.text,
+          hintStyle: WorkspaceField.hint,
+          contentPadding: WorkspaceField.padding,
           controller: link.url,
           enabled: enabled,
           hint: 'workspace_link_hint'.tr(context: context),
@@ -81,19 +88,26 @@ class WorkspaceSocialLinks extends StatelessWidget {
                 : 'workspace_invalid_url'.tr(context: context);
           },
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
       ],
       if (links.length < maxLinks)
         Center(
           child: TextButton.icon(
             onPressed: enabled ? onAdd : null,
-            icon: const Icon(Icons.add, size: 20, color: QaderDesign.blue),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 24),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.add, size: 20, color: QaderDesign.primary),
             label: Text(
               'workspace_add_link'.tr(context: context),
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: 16,
+                height: 1.5,
+                letterSpacing: 0,
                 fontWeight: FontWeight.w600,
-                color: QaderDesign.blue,
+                color: QaderDesign.primary,
               ),
             ),
           ),

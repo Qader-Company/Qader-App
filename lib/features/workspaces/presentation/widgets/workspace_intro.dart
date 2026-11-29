@@ -17,17 +17,17 @@ class WorkspaceIntro extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       const QaderLogo(),
-      const SizedBox(height: 24),
+      const SizedBox(height: 32),
       Text(
         titleKey.tr(context: context),
         textAlign: TextAlign.center,
         style: const TextStyle(
-          fontSize: 20,
+          fontSize: 24,
           fontWeight: FontWeight.w600,
           height: 1.5,
         ),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 12),
       Text(
         subtitleKey.tr(context: context),
         textAlign: TextAlign.center,
@@ -48,7 +48,8 @@ class _Illustration extends StatelessWidget {
   const _Illustration();
   @override
   Widget build(BuildContext context) => Container(
-    height: 200,
+    width: 323,
+    height: 216,
     decoration: BoxDecoration(
       color: AppColors.paleBlue,
       borderRadius: BorderRadius.circular(16),
@@ -64,45 +65,58 @@ class WorkspaceFeatures extends StatelessWidget {
   const WorkspaceFeatures({super.key});
 
   static const _features = [
-    (Icons.trending_up, AppColors.green50, AppColors.green600, 'progress'),
-    (Icons.store_outlined, AppColors.yellow50, AppColors.yellow700, 'custom'),
+    (Icons.trending_up, AppColors.green100, AppColors.green600, 'progress'),
+    (Icons.store_outlined, AppColors.yellow100, AppColors.yellow700, 'custom'),
     (Icons.groups_outlined, AppColors.paleBlue, AppColors.blue, 'team'),
-    (Icons.work_outline, AppColors.red50, AppColors.red600, 'work'),
+    (Icons.work_outline, AppColors.red100, AppColors.red600, 'work'),
   ];
 
   @override
-  Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 2,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: 16,
-    crossAxisSpacing: 16,
-    childAspectRatio: 1.6,
+  Widget build(BuildContext context) => Column(
     children: [
-      for (final (icon, background, color, key) in _features)
-        Column(
+      for (var row = 0; row < _features.length; row += 2) ...[
+        if (row > 0) const SizedBox(height: 40),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: background,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 20, color: color),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'workspace_feature_$key'.tr(context: context),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-              ),
-            ),
+            for (final feature in _features.skip(row).take(2))
+              Expanded(child: _Feature(feature)),
           ],
         ),
+      ],
     ],
   );
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature(this.feature);
+  final (IconData, Color, Color, String) feature;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, background, color, key) = feature;
+    return Column(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+          child: Icon(icon, size: 24, color: color),
+        ),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: Text(
+            'workspace_feature_$key'.tr(context: context),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              height: 20 / 14,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

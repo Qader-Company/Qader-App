@@ -18,20 +18,26 @@ class DashboardSectionHeader extends StatelessWidget {
       Expanded(
         child: Text(
           titleKey.tr(context: context),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          style: const TextStyle(
+            fontSize: 16,
+            height: 1.5,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ),
       TextButton(
         onPressed: onViewAll,
         style: TextButton.styleFrom(
           minimumSize: Size.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          padding: EdgeInsets.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         child: Text(
           'workspace_view_all'.tr(context: context),
           style: const TextStyle(
-            fontSize: 13,
+            fontSize: 14,
+            height: 20 / 14,
+            letterSpacing: 0,
             fontWeight: FontWeight.w600,
             color: QaderDesign.primary,
           ),
@@ -50,12 +56,13 @@ class DashboardStatusChip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: AppColors.green50,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(11),
     ),
     child: Text(
       label,
       style: const TextStyle(
-        fontSize: 11,
+        fontSize: 12,
+        height: 1.5,
         fontWeight: FontWeight.w500,
         color: AppColors.green700,
       ),
@@ -63,9 +70,9 @@ class DashboardStatusChip extends StatelessWidget {
   );
 }
 
-BoxDecoration get _card => BoxDecoration(
+final dashboardCard = BoxDecoration(
   color: Colors.white,
-  borderRadius: BorderRadius.circular(12),
+  borderRadius: BorderRadius.circular(16),
   border: Border.all(color: AppColors.neutral200),
 );
 
@@ -76,8 +83,8 @@ class DashboardRequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final locale = context.locale.toString();
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: _card,
+      padding: const EdgeInsets.all(16),
+      decoration: dashboardCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -88,6 +95,7 @@ class DashboardRequestCard extends StatelessWidget {
                   request.title,
                   style: const TextStyle(
                     fontSize: 14,
+                    height: 20 / 14,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -98,7 +106,11 @@ class DashboardRequestCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             request.subtitle,
-            style: const TextStyle(fontSize: 13, color: AppColors.neutral600),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              color: AppColors.neutral600,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -109,6 +121,7 @@ class DashboardRequestCard extends StatelessWidget {
                   value: DateFormat.yMMMd(locale).format(request.postedAt),
                 ),
               ),
+              const SizedBox(width: 16),
               Expanded(
                 child: _Fact(
                   labelKey: 'workspace_candidates',
@@ -133,10 +146,14 @@ class _Fact extends StatelessWidget {
     children: [
       Text(
         labelKey.tr(context: context),
-        style: const TextStyle(fontSize: 12, color: AppColors.neutral500),
+        style: const TextStyle(
+          fontSize: 12,
+          height: 1.5,
+          color: AppColors.neutral500,
+        ),
       ),
       const SizedBox(height: 4),
-      Text(value, style: const TextStyle(fontSize: 13)),
+      Text(value, style: const TextStyle(fontSize: 14, height: 20 / 14)),
     ],
   );
 }
@@ -147,17 +164,17 @@ class DashboardTeamCard extends StatelessWidget {
   final List<DashboardMember> team;
   @override
   Widget build(BuildContext context) => Container(
-    decoration: _card,
+    decoration: dashboardCard,
     child: Column(
       children: [
         for (var i = 0; i < team.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.neutral200),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 16, 16, 16),
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 18,
+                  radius: 20,
                   backgroundColor: AppColors.purple50,
                   child: Text(
                     team[i].name.isEmpty ? '' : team[i].name[0],
@@ -172,14 +189,16 @@ class DashboardTeamCard extends StatelessWidget {
                       Text(
                         team[i].name,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
+                          height: 20 / 14,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
                         team[i].role,
                         style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: 14,
+                          height: 20 / 14,
                           color: AppColors.neutral600,
                         ),
                       ),
@@ -201,8 +220,8 @@ class DashboardProjectCard extends StatelessWidget {
   final DashboardProject project;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: _card,
+    padding: const EdgeInsets.all(16),
+    decoration: dashboardCard,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -212,7 +231,8 @@ class DashboardProjectCard extends StatelessWidget {
               child: Text(
                 project.name,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
+                  height: 20 / 14,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -223,7 +243,11 @@ class DashboardProjectCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           project.category,
-          style: const TextStyle(fontSize: 13, color: AppColors.neutral600),
+          style: const TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            color: AppColors.neutral600,
+          ),
         ),
         const SizedBox(height: 12),
         Text(
@@ -231,7 +255,11 @@ class DashboardProjectCard extends StatelessWidget {
             context: context,
             namedArgs: {'count': '${project.teamSize}'},
           ),
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          style: const TextStyle(
+            fontSize: 14,
+            height: 20 / 14,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     ),

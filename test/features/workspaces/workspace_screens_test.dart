@@ -55,6 +55,9 @@ void main() {
       }
       await loader.load();
     }
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
     captureKey = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -127,6 +130,9 @@ void main() {
     expect(find.text('Bring your team together'), findsOneWidget);
     await capture(tester, 'workspace_first');
 
+    await tester.ensureVisible(
+      find.widgetWithText(ElevatedButton, 'Create workspace'),
+    );
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create workspace'));
     await tester.pumpAndSettle();
     expect(find.text('Create Your Workspace'), findsOneWidget);
@@ -141,6 +147,7 @@ void main() {
     await tester.tap(find.text('Orascom'));
     await tester.pumpAndSettle();
     await capture(tester, 'workspace_choose');
+    await tester.scrollUntilVisible(find.text('Go to client portal'), 200);
     await tester.tap(find.text('Go to client portal'));
     await tester.pumpAndSettle();
     final dashboard = tester.widget<WorkspaceDashboardView>(
@@ -170,6 +177,9 @@ void main() {
     );
     expect(find.text('Build Your Team'), findsOneWidget);
     await capture(tester, 'workspace_dashboard_empty');
+    await tester.ensureVisible(
+      find.widgetWithText(ElevatedButton, 'Start Browse'),
+    );
     await tester.tap(find.widgetWithText(ElevatedButton, 'Start Browse'));
     await tester.pumpAndSettle();
     expect(find.text('This service is not connected yet.'), findsOneWidget);
@@ -182,24 +192,26 @@ void main() {
     await start(tester);
     await go(tester, '${AppRouter.createWorkspace}?preview=true');
     await capture(tester, 'workspace_create');
+    // Figma: 48 px fields, 144 px upload area.
+    expect(
+      tester.getSize(find.byType(InputDecorator).first).height,
+      closeTo(48, 1),
+    );
+    expect(tester.getSize(_lookup.first).height, lessThanOrEqualTo(48));
 
     final create = find.widgetWithText(ElevatedButton, 'Create workspace');
-    await tester.scrollUntilVisible(
-      create,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
     await tester.tap(create);
     await tester.pumpAndSettle();
-    expect(find.text('This field is required'), findsWidgets);
+    // Every required field reports, also those scrolled off the screen:
+    // name, industry, description, country and size.
+    expect(find.text('This field is required'), findsNWidgets(5));
     expect(find.byType(WorkspaceDashboardView), findsNothing);
 
     // A company also gives its tax card and CR number.
-    await tester.scrollUntilVisible(
-      find.text('Yes'),
-      -300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Yes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Tax Card', findRichText: true), findsOneWidget);
@@ -212,15 +224,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Tax Card', findRichText: true), findsNothing);
 
-    await tester.scrollUntilVisible(
+    await tester.ensureVisible(
       find.textContaining('Workspace Name', findRichText: true),
-      -300,
-      scrollable: find.byType(Scrollable).first,
     );
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextFormField, 'e.g. Lomee Florist'),
       'Qader Technology',
     );
+    await tester.ensureVisible(_lookup.first);
+    await tester.pumpAndSettle();
     await tester.tap(_lookup.first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retail').hitTestable().last);
@@ -229,27 +242,20 @@ void main() {
       find.widgetWithText(TextFormField, 'Enter a description...'),
       'Digital products',
     );
-    await tester.scrollUntilVisible(
-      find.text('Select Country'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('Select Country'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_lookup.at(1));
+    await tester.pumpAndSettle();
     await tester.tap(_lookup.at(1));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Egypt').hitTestable().last);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('11-50'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(find.text('11-50'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('11-50'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      create,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(create);
+    await tester.pumpAndSettle();
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.byType(WorkspaceDashboardView), findsOneWidget);

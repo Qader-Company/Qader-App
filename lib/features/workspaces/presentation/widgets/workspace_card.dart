@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace.dart';
 
-/// Avatar tints, in turn, like the Figma list (orange, purple, blue).
+/// Avatar, chip and text colors, in turn, like the Figma list (orange,
+/// purple, blue).
 const _tints = [
-  (AppColors.orange50, AppColors.orange600),
-  (AppColors.purple50, AppColors.purple600),
-  (AppColors.paleBlue, AppColors.blue),
+  (AppColors.orange50, AppColors.orange50, AppColors.orange600),
+  (AppColors.purple100, AppColors.purple50, AppColors.purple600),
+  (AppColors.paleBlue, AppColors.paleBlue, AppColors.primary),
 ];
 
 /// One workspace of the list; [selected] draws it outlined in blue.
@@ -28,44 +29,45 @@ class WorkspaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, color) = _tints[index % _tints.length];
+    final (avatar, chip, color) = _tints[index % _tints.length];
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
         color: selected ? Colors.white : AppColors.neutral50,
+        textStyle: DefaultTextStyle.of(context).style,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: selected ? QaderDesign.blue : AppColors.neutral200,
-            width: selected ? 1.5 : 1,
+            width: selected ? 2 : 1,
           ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: BorderRadius.circular(8),
+                    color: avatar,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     workspace.initials,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 24,
                       fontWeight: FontWeight.w500,
                       color: color,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,6 +76,7 @@ class WorkspaceCard extends StatelessWidget {
                         workspace.name,
                         style: const TextStyle(
                           fontSize: 14,
+                          height: 20 / 14,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -83,26 +86,21 @@ class WorkspaceCard extends StatelessWidget {
                           workspace.industry,
                           style: const TextStyle(
                             fontSize: 12,
+                            height: 1.5,
                             color: QaderDesign.muted,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       _MembersChip(
                         count: workspace.membersCount,
-                        background: background,
+                        background: chip,
                         color: color,
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: selected ? QaderDesign.blue : AppColors.neutral300,
-                ),
+                WorkspaceRadio(selected: selected),
               ],
             ),
           ),
@@ -126,7 +124,7 @@ class _MembersChip extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(11),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -138,7 +136,12 @@ class _MembersChip extends StatelessWidget {
             context: context,
             namedArgs: {'count': '$count'},
           ),
-          style: TextStyle(fontSize: 11, color: color),
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.5,
+            fontWeight: FontWeight.w500,
+            color: color,
+          ),
         ),
       ],
     ),
@@ -151,13 +154,17 @@ class NewWorkspaceTile extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.neutral100,
-    borderRadius: BorderRadius.circular(8),
+    color: AppColors.neutral50,
+    textStyle: DefaultTextStyle.of(context).style,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: AppColors.neutral200),
+    ),
     child: InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
             Expanded(
@@ -167,7 +174,8 @@ class NewWorkspaceTile extends StatelessWidget {
                   Text(
                     'workspace_new'.tr(context: context),
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
+                      height: 20 / 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -175,7 +183,8 @@ class NewWorkspaceTile extends StatelessWidget {
                   Text(
                     'workspace_new_hint'.tr(context: context),
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
+                      height: 20 / 14,
                       color: AppColors.neutral600,
                     ),
                   ),
@@ -183,11 +192,11 @@ class NewWorkspaceTile extends StatelessWidget {
               ),
             ),
             Container(
-              width: 32,
-              height: 32,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 color: AppColors.neutral200,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.add, size: 20),
             ),
@@ -196,4 +205,22 @@ class NewWorkspaceTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The 20 px radio of the workspace screens (Figma "_Checkbox base").
+class WorkspaceRadio extends StatelessWidget {
+  const WorkspaceRadio({super.key, required this.selected});
+  final bool selected;
+  @override
+  Widget build(BuildContext context) => selected
+      ? const QaderAsset('radio_selected', width: 20, height: 20)
+      : Container(
+          width: 20,
+          height: 20,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(color: AppColors.neutral300),
+          ),
+        );
 }

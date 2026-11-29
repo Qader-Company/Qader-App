@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_dashboard.dart';
+import 'dashboard_activity.dart';
+import 'workspace_page.dart';
 
 /// The four counters at the top of the workspace dashboard.
 class DashboardStats extends StatelessWidget {
@@ -17,62 +19,83 @@ class DashboardStats extends StatelessWidget {
       (Icons.assignment_outlined, 'contracts', dashboard.activeContracts),
       (Icons.grid_view_outlined, 'projects', dashboard.activeProjects),
     ];
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.5,
+    return Column(
       children: [
-        for (final (icon, key, value) in stats)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.neutral200),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: AppColors.paleBlue,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(icon, size: 18, color: QaderDesign.blue),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'workspace_stat_$key'.tr(context: context),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          color: AppColors.neutral500,
-                        ),
-                      ),
-                    ),
-                  ],
+        for (var row = 0; row < stats.length; row += 2) ...[
+          if (row > 0) const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = row; i < row + 2; i++) ...[
+                if (i > row) const SizedBox(width: 12),
+                Expanded(child: _Stat(stats[i])),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(this.stat);
+  final (IconData, String, int) stat;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, key, value) = stat;
+    return Container(
+      height: 112,
+      padding: const EdgeInsets.all(16),
+      decoration: dashboardCard.copyWith(
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow5,
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.paleBlue,
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const Spacer(),
-                Text(
-                  '$value',
+                child: Icon(icon, size: 20, color: QaderDesign.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'workspace_stat_$key'.tr(context: context),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    height: 1.5,
+                    color: AppColors.neutral400,
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 24,
+              height: 32 / 24,
+              fontWeight: FontWeight.w700,
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -93,15 +116,19 @@ class DashboardBuildTeam extends StatelessWidget {
     children: [
       Text(
         'workspace_build_team'.tr(context: context),
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          fontSize: 20,
+          height: 1.5,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 8),
       Text(
         'workspace_build_team_hint'.tr(context: context),
         style: const TextStyle(
           fontSize: 12,
           height: 1.5,
-          color: QaderDesign.muted,
+          color: AppColors.neutral400,
         ),
       ),
       const SizedBox(height: 16),
@@ -114,7 +141,7 @@ class DashboardBuildTeam extends StatelessWidget {
         actionKey: 'workspace_start_browse',
         onAction: onBrowse,
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 16),
       _StartCard(
         icon: Icons.person_add_alt_outlined,
         titleKey: 'workspace_get_help',
@@ -150,9 +177,9 @@ class _StartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = highlighted ? Colors.white : QaderDesign.ink;
-    final muted = highlighted ? AppColors.white80 : QaderDesign.muted;
+    final muted = highlighted ? AppColors.white80 : AppColors.neutral400;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: highlighted
             ? const LinearGradient(
@@ -171,15 +198,15 @@ class _StartCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
                   color: highlighted ? Colors.white : AppColors.paleBlue,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 22, color: QaderDesign.blue),
+                child: Icon(icon, size: 24, color: QaderDesign.primary),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +214,8 @@ class _StartCard extends StatelessWidget {
                     Text(
                       titleKey.tr(context: context),
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 18,
+                        height: 28 / 18,
                         fontWeight: FontWeight.w600,
                         color: text,
                       ),
@@ -195,20 +223,26 @@ class _StartCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitleKey.tr(context: context),
-                      style: TextStyle(fontSize: 12, color: muted),
+                      style: TextStyle(fontSize: 12, height: 1.5, color: muted),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             bodyKey.tr(context: context),
-            style: TextStyle(fontSize: 12, height: 1.5, color: text),
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: highlighted ? Colors.white : AppColors.neutral400,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           DefaultButton.compact(
+            height: 44,
+            textStyle: workspaceButtonText,
             text: actionKey.tr(context: context),
             isOutlined: !highlighted,
             color: highlighted ? Colors.white : QaderDesign.primary,

@@ -14,6 +14,7 @@ import '../widgets/dashboard_activity.dart';
 import '../widgets/dashboard_overview.dart';
 import '../widgets/dashboard_skeleton.dart';
 import '../widgets/workspace_failure.dart';
+import '../widgets/workspace_page.dart';
 import 'workspaces_view.dart';
 
 /// The client portal home of one workspace.
@@ -31,35 +32,40 @@ class WorkspaceDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => WorkspaceDashboardCubit(repository, workspaceId)..load(),
-    child: Scaffold(
-      backgroundColor: AppColors.neutral50,
+    child: WorkspacePage(
       drawer: _WorkspaceDrawer(preview: preview),
-      body: SafeArea(
-        child: Column(
-          children: [
-            const AppHomeHeader(),
-            Expanded(
-              child:
-                  BlocBuilder<WorkspaceDashboardCubit, WorkspaceDashboardState>(
-                    builder: (context, state) {
-                      if (state.dashboard case final dashboard?) {
-                        return _Dashboard(dashboard: dashboard);
-                      }
-                      if (state.failure case final failure?) {
-                        return WorkspaceFailure(
-                          message: failure.message,
-                          onRetry: context.read<WorkspaceDashboardCubit>().load,
-                        );
-                      }
-                      return const SingleChildScrollView(
-                        padding: EdgeInsets.all(16),
-                        child: DashboardSkeleton(),
+      // Figma shows it once there is activity; before that the dashboard has
+      // its own "Request Assistance".
+      fab: BlocSelector<WorkspaceDashboardCubit, WorkspaceDashboardState, bool>(
+        selector: (state) => !(state.dashboard?.isEmpty ?? true),
+        builder: (context, show) =>
+            show ? const _SupportButton() : const SizedBox.shrink(),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 4),
+          const AppHomeHeader(),
+          Expanded(
+            child:
+                BlocBuilder<WorkspaceDashboardCubit, WorkspaceDashboardState>(
+                  builder: (context, state) {
+                    if (state.dashboard case final dashboard?) {
+                      return _Dashboard(dashboard: dashboard);
+                    }
+                    if (state.failure case final failure?) {
+                      return WorkspaceFailure(
+                        message: failure.message,
+                        onRetry: context.read<WorkspaceDashboardCubit>().load,
                       );
-                    },
-                  ),
-            ),
-          ],
-        ),
+                    }
+                    return const SingleChildScrollView(
+                      padding: EdgeInsets.all(16),
+                      child: DashboardSkeleton(),
+                    );
+                  },
+                ),
+          ),
+        ],
       ),
     ),
   );
@@ -75,13 +81,17 @@ class _Dashboard extends StatelessWidget {
     void pending(String key) => showPendingFeature(context, key);
     final empty = dashboard.isEmpty;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 3, 16, 88),
       children: [
         Text(
           'workspace_welcome'.tr(context: context),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            fontSize: 20,
+            height: 1.5,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           (empty ? 'workspace_welcome_ready' : 'workspace_welcome_active').tr(
             context: context,
@@ -89,10 +99,10 @@ class _Dashboard extends StatelessWidget {
           style: const TextStyle(
             fontSize: 12,
             height: 1.5,
-            color: QaderDesign.muted,
+            color: AppColors.neutral400,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         DashboardStats(dashboard: dashboard),
         const SizedBox(height: 24),
         if (empty)
@@ -102,6 +112,7 @@ class _Dashboard extends StatelessWidget {
           )
         else ...[
           DefaultButton.compact(
+            height: 44,
             text: 'workspace_new_hiring_request'.tr(context: context),
             icon: const Icon(Icons.add, size: 20, color: Colors.white),
             onPressed: () => pending('workspace_new_hiring_request'),
@@ -141,6 +152,35 @@ class _Dashboard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Support bubble: rounded, with one square corner like a speech bubble.
+class _SupportButton extends StatelessWidget {
+  const _SupportButton();
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'workspace_get_help'.tr(context: context),
+    child: GestureDetector(
+      onTap: () => showPendingFeature(context, 'workspace_get_help'),
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primary, AppColors.primaryNavy],
+          ),
+          borderRadius: BorderRadiusDirectional.only(
+            topStart: Radius.circular(28),
+            topEnd: Radius.circular(28),
+            bottomStart: Radius.circular(28),
+            bottomEnd: Radius.circular(4),
+          ),
+        ),
+        child: const Icon(Icons.headset_mic_outlined, color: Colors.white),
+      ),
+    ),
+  );
 }
 
 /// Client menu until the full client navigation is designed.

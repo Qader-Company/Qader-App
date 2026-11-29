@@ -4,23 +4,39 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_draft.dart';
+import 'workspace_card.dart';
 
 /// Bold heading of a group of fields ("Workspace Identity", "Location").
 class WorkspaceFormSection extends StatelessWidget {
-  const WorkspaceFormSection(this.titleKey, {super.key});
+  const WorkspaceFormSection(this.titleKey, {super.key, this.strong = false});
   final String titleKey;
+
+  /// The first group's heading is semibold in Figma, the others medium.
+  final bool strong;
   @override
   Widget build(BuildContext context) => Text(
     titleKey.tr(context: context),
-    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    style: TextStyle(
+      fontSize: 16,
+      height: 1.5,
+      fontWeight: strong ? FontWeight.w600 : FontWeight.w500,
+    ),
   );
 }
 
 /// Field label with the red asterisk of required fields.
 class WorkspaceFormLabel extends StatelessWidget {
-  const WorkspaceFormLabel(this.labelKey, {super.key, this.required = false});
+  const WorkspaceFormLabel(
+    this.labelKey, {
+    super.key,
+    this.required = false,
+    this.optional = false,
+  });
   final String labelKey;
   final bool required;
+
+  /// Adds a lighter "(optional)".
+  final bool optional;
   @override
   Widget build(BuildContext context) => Text.rich(
     TextSpan(
@@ -30,6 +46,11 @@ class WorkspaceFormLabel extends StatelessWidget {
           const TextSpan(
             text: '*',
             style: TextStyle(color: AppColors.red600),
+          ),
+        if (optional)
+          TextSpan(
+            text: ' ${'workspace_optional'.tr(context: context)}',
+            style: const TextStyle(color: AppColors.neutral600),
           ),
       ],
     ),
@@ -123,6 +144,7 @@ class _UploadBoxState extends State<_UploadBox> {
         WorkspaceFormLabel(widget.labelKey, required: widget.required),
         const SizedBox(height: 6),
         Material(
+          textStyle: DefaultTextStyle.of(context).style,
           color: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
@@ -134,7 +156,7 @@ class _UploadBoxState extends State<_UploadBox> {
             borderRadius: BorderRadius.circular(8),
             onTap: widget.field.widget.enabled ? _pick : null,
             child: SizedBox(
-              height: 100,
+              height: 144,
               child: file == null
                   ? const _UploadHint()
                   : _PickedFile(
@@ -164,16 +186,25 @@ class _UploadHint extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      const Icon(Icons.file_upload_outlined, size: 20),
+      const Icon(Icons.ios_share, size: 22, color: AppColors.neutral600),
       const SizedBox(height: 8),
       Text(
         'workspace_upload_hint'.tr(context: context),
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.neutral600,
+        ),
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 8),
       Text(
         'workspace_upload_types'.tr(context: context),
-        style: const TextStyle(fontSize: 12, color: QaderDesign.blue),
+        style: const TextStyle(
+          fontSize: 14,
+          height: 20 / 14,
+          color: QaderDesign.primary,
+        ),
       ),
     ],
   );
@@ -296,19 +327,20 @@ class _ChoiceBox extends StatelessWidget {
     selected: selected,
     button: true,
     child: Material(
+      textStyle: DefaultTextStyle.of(context).style,
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(
-          color: selected ? QaderDesign.blue : QaderDesign.border,
-          width: selected ? 1.5 : 1,
+          color: selected ? QaderDesign.primary : QaderDesign.border,
+          width: selected ? 2 : 1,
         ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: SizedBox(
-          height: 44,
+          height: radio ? 52 : 48,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
@@ -317,20 +349,16 @@ class _ChoiceBox extends StatelessWidget {
                   : MainAxisAlignment.center,
               children: [
                 if (radio) ...[
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: selected ? QaderDesign.blue : AppColors.neutral300,
-                  ),
+                  WorkspaceRadio(selected: selected),
                   const SizedBox(width: 12),
                 ],
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.5,
+                    fontWeight: radio ? FontWeight.w600 : FontWeight.w500,
+                    color: radio ? AppColors.neutral600 : QaderDesign.ink,
                   ),
                 ),
               ],
