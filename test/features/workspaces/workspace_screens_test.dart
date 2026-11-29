@@ -92,6 +92,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a signed-in account never sees the sample workspaces', (
+    tester,
+  ) async {
+    await start(tester);
+    final preferences = sl<AppPreferences>();
+    await preferences.setAccountRole('client');
+    await preferences.saveToken('access');
+    for (final path in [
+      AppRouter.workspaces,
+      AppRouter.createWorkspace,
+      AppRouter.workspaceDashboard,
+    ]) {
+      AppRouter.router.go('$path?preview=true');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        AppRouter.router.routerDelegate.currentConfiguration.uri.path,
+        AppRouter.account,
+      );
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a client without workspaces is invited to create one', (
     tester,
   ) async {
