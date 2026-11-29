@@ -55,7 +55,7 @@ void main() {
       splashDestination(
         _Prefs(loggedIn: true, onboarded: true, role: 'client'),
       ),
-      AppRouter.account,
+      AppRouter.workspaces,
     );
   });
 

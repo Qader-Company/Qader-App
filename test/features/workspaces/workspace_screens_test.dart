@@ -13,7 +13,13 @@ import 'package:qader/core/env/app_env.dart';
 import 'package:qader/core/locale/language_manager.dart';
 import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/workspaces/domain/entities/workspace.dart';
+import 'package:qader/features/workspaces/domain/entities/workspace_dashboard.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_lookup.dart';
+import 'package:qader/features/workspaces/domain/repositories/workspaces_repository.dart';
+import 'package:qader/features/workspaces/presentation/preview/preview_workspaces_repository.dart';
 import 'package:qader/features/workspaces/presentation/view/workspace_dashboard_view.dart';
 
 class _Translations extends AssetLoader {
@@ -28,7 +34,27 @@ class _Translations extends AssetLoader {
           as Map<String, dynamic>;
 }
 
-/// The industry, country and city dropdowns, in that order.
+/// A signed-in client's data: never the samples.
+class _Live extends PreviewWorkspacesRepository {
+  final names = ['UI Test Workspace'];
+  final dashboards = <String>[];
+
+  @override
+  Future<Either<Failure, List<Workspace>>> workspaces() async => Right([
+    for (final (i, name) in names.indexed)
+      Workspace(id: '${i + 3}', name: name),
+  ]);
+
+  @override
+  Future<Either<Failure, WorkspaceDashboard>> dashboard(
+    String workspaceId,
+  ) async {
+    dashboards.add(workspaceId);
+    return const Right(WorkspaceDashboard(teamMembers: 1));
+  }
+}
+
+/// Industry, professional field, country and city dropdowns, in that order.
 final _lookup = find.byType(DropdownButton<WorkspaceLookup>);
 
 void main() {
@@ -95,26 +121,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a signed-in account never sees the sample workspaces', (
+  testWidgets('signed-in clients get their own workspaces, never samples', (
     tester,
   ) async {
     await start(tester);
+    final repository = _Live();
+    await sl.unregister<WorkspacesRepository>();
+    sl.registerSingleton<WorkspacesRepository>(repository);
+    // Signed out, the screens open only as a preview.
+    await go(tester, AppRouter.workspaces);
+    expect(
+      AppRouter.router.routerDelegate.currentConfiguration.uri.toString(),
+      '${AppRouter.signIn}?role=client',
+    );
+
     final preferences = sl<AppPreferences>();
     await preferences.setAccountRole('client');
     await preferences.saveToken('access');
-    for (final path in [
+    await go(tester, '${AppRouter.workspaces}?preview=true');
+    expect(find.text('UI Test Workspace'), findsOneWidget);
+    expect(find.text('Lomee Florist'), findsNothing);
+
+    // A created workspace appears: the list is loaded again.
+    await tester.ensureVisible(find.text('New workspace'));
+    await tester.tap(find.text('New workspace'));
+    await tester.pumpAndSettle();
+    repository.names.add('Second Workspace');
+    AppRouter.router.pop(true);
+    await tester.pumpAndSettle();
+    expect(find.text('Second Workspace'), findsOneWidget);
+
+    await go(tester, '${AppRouter.workspaceDashboard}?id=3');
+    expect(repository.dashboards, ['3']);
+    expect(find.text('Build Your Team'), findsOneWidget);
+    expect(find.text('Recent Hiring Requests'), findsNothing);
+    // Without an id there is nothing to open.
+    await go(tester, AppRouter.workspaceDashboard);
+    expect(
+      AppRouter.router.routerDelegate.currentConfiguration.uri.path,
       AppRouter.workspaces,
-      AppRouter.createWorkspace,
-      AppRouter.workspaceDashboard,
-    ]) {
-      AppRouter.router.go('$path?preview=true');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(
-        AppRouter.router.routerDelegate.currentConfiguration.uri.path,
-        AppRouter.account,
-      );
-    }
+    );
+    // Talent screens stay closed to clients.
+    await go(tester, AppRouter.offers);
+    expect(
+      AppRouter.router.routerDelegate.currentConfiguration.uri.path,
+      AppRouter.workspaces,
+    );
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

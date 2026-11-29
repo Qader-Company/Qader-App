@@ -17,6 +17,7 @@ import '../features/profile_setup/domain/repositories/profile_lookups_repository
 import '../features/offers/domain/repositories/offers_repository.dart';
 import '../features/talent_profile/domain/repositories/talent_evaluation_repository.dart';
 import '../features/talent_profile/domain/repositories/talent_profile_repository.dart';
+import '../features/workspaces/domain/repositories/workspaces_repository.dart';
 
 /// Hands the registered dependencies to the widget tree, so screens use
 /// `context.read<T>()` instead of the service locator. Providers are lazy:
@@ -43,6 +44,7 @@ class AppProviders extends StatelessWidget {
       RepositoryProvider<TalentProfileRepository>(create: (_) => sl()),
       RepositoryProvider<TalentEvaluationRepository>(create: (_) => sl()),
       RepositoryProvider<OffersRepository>(create: (_) => sl()),
+      RepositoryProvider<WorkspacesRepository>(create: (_) => sl()),
       RepositoryProvider<ProfileEditRepository>(create: (_) => sl()),
       RepositoryProvider<NotificationsRepository>(create: (_) => sl()),
       // App-wide: every header's bell shares one unread count.

@@ -6,11 +6,10 @@ import '../domain/entities/account_role.dart';
 import '../domain/entities/auth_user.dart';
 
 /// Where a signed-in account lands. Talents resume profile setup (which
-/// moves on by itself once the profile is done); clients open their account
-/// until the client workspace screens exist.
+/// moves on by itself once the profile is done); clients pick a workspace.
 void goToSignedInHome(BuildContext context, AuthUser user) {
   if (user.role == AccountRole.client) {
-    context.go(AppRouter.account);
+    context.go(AppRouter.workspaces);
     return;
   }
   context.go(

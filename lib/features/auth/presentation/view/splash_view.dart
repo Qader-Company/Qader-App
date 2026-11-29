@@ -9,12 +9,12 @@ import '../../domain/entities/account_role.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Where the splash goes: a signed-in talent resumes profile setup (which
-/// moves on by itself once the profile is done), a signed-in client opens
-/// their account, a returning visitor picks a role, and a first visit
+/// moves on by itself once the profile is done), a signed-in client picks
+/// a workspace, a returning visitor picks a role, and a first visit
 /// starts the intro.
 String splashDestination(AppPreferences preferences) => preferences.isLoggedIn
     ? (preferences.getAccountRole() == AccountRole.client.name
-          ? AppRouter.account
+          ? AppRouter.workspaces
           : AppRouter.profileSetup)
     : preferences.isOnBoardingViewed()
     ? AppRouter.chooseRole

@@ -71,7 +71,7 @@ GoRouter buildAppRouter() => GoRouter(
           (path) =>
               state.uri.path == path || state.uri.path.startsWith('$path/'),
         )) {
-      return AppRouter.account;
+      return AppRouter.workspaces;
     }
     return null;
   },
