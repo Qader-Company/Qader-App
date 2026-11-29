@@ -80,6 +80,7 @@ abstract final class AppColors {
 
   // ─── Accent (purple) ───
   static const purple50 = Color(0xFFFAF5FF);
+  static const purple100 = Color(0xFFF3E8FF);
   static const purple600 = Color(0xFF9333EA);
 
   // ─── Overlays & shadows ───

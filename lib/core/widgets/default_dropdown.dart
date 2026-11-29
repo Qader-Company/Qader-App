@@ -17,6 +17,9 @@ class DefaultDropdown<T> extends StatelessWidget {
     this.compact = false,
     this.icon,
     this.requiredIndicator = false,
+    this.textStyle,
+    this.hintStyle,
+    this.contentPadding,
   });
   final T? initialValue;
   final List<T> items;
@@ -28,6 +31,11 @@ class DefaultDropdown<T> extends StatelessWidget {
   final bool compact;
   final bool requiredIndicator;
   final Widget? icon;
+
+  /// Override the [compact] styles (the client forms are larger).
+  final TextStyle? textStyle;
+  final TextStyle? hintStyle;
+  final EdgeInsetsGeometry? contentPadding;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,12 +76,17 @@ class DefaultDropdown<T> extends StatelessWidget {
             : Text(
                 hint!,
                 overflow: TextOverflow.ellipsis,
-                style: compact
-                    ? const TextStyle(fontSize: 14, color: AppColors.neutral500)
-                    : getRegularStyle(
-                        fontSize: 12.sp,
-                        color: ColorManager.grey,
-                      ),
+                style:
+                    hintStyle ??
+                    (compact
+                        ? const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.neutral500,
+                          )
+                        : getRegularStyle(
+                            fontSize: 12.sp,
+                            color: ColorManager.grey,
+                          )),
               ),
         items: items
             .map(
@@ -82,12 +95,14 @@ class DefaultDropdown<T> extends StatelessWidget {
                 child: Text(
                   itemLabel(item),
                   overflow: TextOverflow.ellipsis,
-                  style: compact
-                      ? const TextStyle(fontSize: 14, height: 20 / 14)
-                      : getRegularStyle(
-                          fontSize: 14.sp,
-                          color: ColorManager.textColor,
-                        ),
+                  style:
+                      textStyle ??
+                      (compact
+                          ? const TextStyle(fontSize: 14, height: 20 / 14)
+                          : getRegularStyle(
+                              fontSize: 14.sp,
+                              color: ColorManager.textColor,
+                            )),
                 ),
               ),
             )
@@ -104,9 +119,11 @@ class DefaultDropdown<T> extends StatelessWidget {
         decoration: InputDecoration(
           filled: compact ? true : null,
           fillColor: compact ? Colors.white : null,
-          contentPadding: compact
-              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
-              : EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          contentPadding:
+              contentPadding ??
+              (compact
+                  ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
+                  : EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h)),
         ),
       ),
     ],

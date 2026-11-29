@@ -31,6 +31,7 @@ class DefaultFormField extends StatelessWidget {
   final EdgeInsetsGeometry? contentPadding;
   final TextStyle? textStyle;
   final TextStyle? labelStyle;
+  final TextStyle? hintStyle;
   final double? labelSpacing;
   final bool compact;
   final bool requiredIndicator;
@@ -63,6 +64,7 @@ class DefaultFormField extends StatelessWidget {
     this.contentPadding,
     this.textStyle,
     this.labelStyle,
+    this.hintStyle,
     this.labelSpacing,
     this.compact = false,
     this.requiredIndicator = false,
@@ -129,6 +131,7 @@ class DefaultFormField extends StatelessWidget {
                     )),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: hintStyle,
             border: borderless ? InputBorder.none : null,
             enabledBorder: borderless ? InputBorder.none : null,
             focusedBorder: borderless ? InputBorder.none : null,
