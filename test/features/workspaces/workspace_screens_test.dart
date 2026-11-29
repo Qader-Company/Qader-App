@@ -259,7 +259,8 @@ void main() {
     await tester.tap(create);
     await tester.pumpAndSettle();
     expect(find.byType(WorkspaceDashboardView), findsOneWidget);
-    expect(find.text('Your workspace is ready.'), findsOneWidget);
+    // A preview does not claim that a workspace was created.
+    expect(find.text('Your workspace is ready.'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

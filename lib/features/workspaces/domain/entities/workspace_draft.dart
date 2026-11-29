@@ -40,7 +40,8 @@ class WorkspaceFile {
   final String path;
 }
 
-/// What the "Create Your Workspace" form sends.
+/// What the "Create Your Workspace" form collects. The API also requires
+/// `professional_field_ids`, which the Figma form does not ask for.
 class WorkspaceDraft {
   const WorkspaceDraft({
     required this.name,
@@ -49,7 +50,6 @@ class WorkspaceDraft {
     required this.isCompany,
     required this.countryId,
     required this.sizeBand,
-    this.professionalFieldIds = const [],
     this.crNumber,
     this.taxCard,
     this.cityId,
@@ -59,7 +59,6 @@ class WorkspaceDraft {
   });
   final String name;
   final List<int> industryIds;
-  final List<int> professionalFieldIds;
   final String description;
   final bool isCompany;
   final String? crNumber;

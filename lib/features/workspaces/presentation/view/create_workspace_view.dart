@@ -118,11 +118,14 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
 
   void _onState(BuildContext context, CreateWorkspaceState state) {
     if (state.created case final workspace?) {
-      showAppToast(
-        context,
-        'workspace_created'.tr(context: context),
-        type: ToastType.success,
-      );
+      // A preview creates nothing, so it does not claim it did.
+      if (!widget.preview) {
+        showAppToast(
+          context,
+          'workspace_created'.tr(context: context),
+          type: ToastType.success,
+        );
+      }
       final id = Uri.encodeQueryComponent(workspace.id);
       context.go(
         withPreview('${AppRouter.workspaceDashboard}?id=$id', widget.preview),

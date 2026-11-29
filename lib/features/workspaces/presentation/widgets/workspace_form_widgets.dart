@@ -64,6 +64,7 @@ class WorkspaceFormLabel extends StatelessWidget {
 }
 
 /// Image upload box (logo, tax card): PNG/JPG/JPEG/WEBP up to 5 MB.
+/// The validator returns a translation key, translated where it is shown.
 class WorkspaceUploadField extends FormField<WorkspaceFile> {
   WorkspaceUploadField({
     super.key,
@@ -73,7 +74,7 @@ class WorkspaceUploadField extends FormField<WorkspaceFile> {
     super.enabled,
   }) : super(
          validator: required
-             ? (file) => file == null ? 'field_required'.tr() : null
+             ? (file) => file == null ? 'field_required' : null
              : null,
          builder: (field) => _UploadBox(
            labelKey: labelKey,
@@ -171,7 +172,7 @@ class _UploadBoxState extends State<_UploadBox> {
         if (error != null) ...[
           const SizedBox(height: 6),
           Text(
-            error,
+            error.tr(context: context),
             style: const TextStyle(fontSize: 12, color: AppColors.red600),
           ),
         ],
@@ -272,7 +273,7 @@ class WorkspaceSizeBands extends FormField<String> {
     required ValueChanged<String> onChanged,
     super.enabled,
   }) : super(
-         validator: (value) => value == null ? 'field_required'.tr() : null,
+         validator: (value) => value == null ? 'field_required' : null,
          builder: (field) => Column(
            crossAxisAlignment: CrossAxisAlignment.stretch,
            children: [
@@ -302,7 +303,7 @@ class WorkspaceSizeBands extends FormField<String> {
              if (field.errorText case final error?) ...[
                const SizedBox(height: 6),
                Text(
-                 error,
+                 error.tr(context: field.context),
                  style: const TextStyle(fontSize: 12, color: AppColors.red600),
                ),
              ],

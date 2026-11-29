@@ -1,4 +1,6 @@
-/// The workspace home: counters and the latest activity.
+/// The workspace home: counters and the latest activity, as Figma shows it.
+/// Design fields, not the API's: Apidog has no response example yet, so
+/// review them (and [isEmpty], which the backend may decide) with it.
 class WorkspaceDashboard {
   const WorkspaceDashboard({
     this.teamMembers = 0,
