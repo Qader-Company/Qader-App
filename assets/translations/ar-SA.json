@@ -934,5 +934,6 @@
     "workspace_social_medium":  "ميديوم",
     "workspace_social_stack_overflow":  "ستاك أوفرفلو",
     "workspace_social_twitch":  "تويتش",
-    "workspace_social_other":  "أخرى"
+    "workspace_social_other":  "أخرى",
+    "workspace_dashboard":  "لوحة التحكم"
 }

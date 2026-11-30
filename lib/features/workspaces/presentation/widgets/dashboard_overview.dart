@@ -4,7 +4,7 @@ import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_dashboard.dart';
 import 'dashboard_activity.dart';
-import 'workspace_page.dart';
+import '../../../../core/widgets/client_page.dart';
 
 /// The four counters at the top of the workspace dashboard.
 class DashboardStats extends StatelessWidget {
@@ -242,7 +242,7 @@ class _StartCard extends StatelessWidget {
           const SizedBox(height: 16),
           DefaultButton.compact(
             height: 44,
-            textStyle: workspaceButtonText,
+            textStyle: clientButtonText,
             text: actionKey.tr(context: context),
             isOutlined: !highlighted,
             color: highlighted ? Colors.white : QaderDesign.primary,

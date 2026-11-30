@@ -934,5 +934,6 @@
     "workspace_social_medium":  "Medium",
     "workspace_social_stack_overflow":  "Stack Overflow",
     "workspace_social_twitch":  "Twitch",
-    "workspace_social_other":  "Other"
+    "workspace_social_other":  "Other",
+    "workspace_dashboard":  "Dashboard"
 }

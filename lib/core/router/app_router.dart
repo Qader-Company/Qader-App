@@ -32,6 +32,18 @@ abstract class AppRouter {
   static const createWorkspace = '/workspaces/new';
   static const workspaceDashboard = '/workspace-dashboard';
 
+  /// [path] with `preview=true` added when [preview].
+  static String withPreview(String path, bool preview) {
+    if (!preview) return path;
+    return '$path${path.contains('?') ? '&' : '?'}preview=true';
+  }
+
+  static String dashboardOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$workspaceDashboard?id=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
   /// The list; one offer is `'$offers/<id>'`.
   static const offers = '/offers';
   static GoRouter Function()? _build;

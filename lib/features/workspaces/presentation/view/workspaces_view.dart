@@ -12,7 +12,7 @@ import '../cubit/workspaces_cubit.dart';
 import '../widgets/workspace_card.dart';
 import '../widgets/workspace_failure.dart';
 import '../widgets/workspace_intro.dart';
-import '../widgets/workspace_page.dart';
+import '../../../../core/widgets/client_page.dart';
 import '../widgets/workspaces_skeleton.dart';
 
 /// Where a client starts: create the first workspace, or pick one to open.
@@ -30,7 +30,7 @@ class WorkspacesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => WorkspacesCubit(repository)..load(),
-    child: WorkspacePage(
+    child: ClientPage(
       // Industry names follow the app language: reload on change.
       child: Builder(
         builder: (context) => LocaleChangeListener(
@@ -68,15 +68,9 @@ class WorkspacesView extends StatelessWidget {
 Future<void> _openCreate(BuildContext context, {required bool preview}) async {
   final cubit = context.read<WorkspacesCubit>();
   final created = await context.push<bool>(
-    withPreview(AppRouter.createWorkspace, preview),
+    AppRouter.withPreview(AppRouter.createWorkspace, preview),
   );
   if (created == true && !cubit.isClosed) await cubit.load();
-}
-
-/// [path] with `preview=true` added when [preview].
-String withPreview(String path, bool preview) {
-  if (!preview) return path;
-  return '$path${path.contains('?') ? '&' : '?'}preview=true';
 }
 
 class _FirstWorkspace extends StatelessWidget {
@@ -96,7 +90,7 @@ class _FirstWorkspace extends StatelessWidget {
         const SizedBox(height: 32),
         DefaultButton.compact(
           height: 52,
-          textStyle: workspaceButtonText,
+          textStyle: clientButtonText,
           text: 'workspace_create'.tr(context: context),
           onPressed: () => _openCreate(context, preview: preview),
         ),
@@ -117,10 +111,7 @@ class _ChooseWorkspaceState extends State<_ChooseWorkspace> {
   late String _selected = widget.workspaces.first.id;
 
   void _open() {
-    final id = Uri.encodeQueryComponent(_selected);
-    context.go(
-      withPreview('${AppRouter.workspaceDashboard}?id=$id', widget.preview),
-    );
+    context.go(AppRouter.dashboardOf(_selected, preview: widget.preview));
   }
 
   @override
@@ -189,7 +180,7 @@ class _ChooseWorkspaceState extends State<_ChooseWorkspace> {
               children: [
                 Text(
                   'workspace_open_portal'.tr(context: context),
-                  style: workspaceButtonText.copyWith(color: Colors.white),
+                  style: clientButtonText.copyWith(color: Colors.white),
                 ),
                 const SizedBox(width: 8),
                 const Icon(Icons.chevron_right, size: 20, color: Colors.white),

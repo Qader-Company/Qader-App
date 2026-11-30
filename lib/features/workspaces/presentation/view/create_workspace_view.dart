@@ -17,9 +17,8 @@ import '../widgets/workspace_failure.dart';
 import '../widgets/workspace_form_fields.dart';
 import '../widgets/workspace_form_skeleton.dart';
 import '../widgets/workspace_form_widgets.dart';
-import '../widgets/workspace_page.dart';
+import '../../../../core/widgets/client_page.dart';
 import '../widgets/workspace_social_links.dart';
-import 'workspaces_view.dart';
 
 /// "Create Your Workspace": one form, then back to the reloaded list.
 class CreateWorkspaceView extends StatelessWidget {
@@ -34,7 +33,7 @@ class CreateWorkspaceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => CreateWorkspaceCubit(repository)..loadLookups(),
-    child: WorkspacePage(child: _CreateWorkspaceForm(preview: preview)),
+    child: ClientPage(child: _CreateWorkspaceForm(preview: preview)),
   );
 }
 
@@ -133,7 +132,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
       if (context.canPop()) {
         context.pop(true);
       } else {
-        context.go(withPreview(AppRouter.workspaces, widget.preview));
+        context.go(AppRouter.withPreview(AppRouter.workspaces, widget.preview));
       }
     } else if (state.failure case final failure? when state.options != null) {
       showAppToast(
@@ -218,9 +217,9 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               const SizedBox(height: 12),
               DefaultFormField(
                 compact: true,
-                textStyle: WorkspaceField.text,
-                hintStyle: WorkspaceField.hint,
-                contentPadding: WorkspaceField.padding,
+                textStyle: ClientField.text,
+                hintStyle: ClientField.hint,
+                contentPadding: ClientField.padding,
                 enabled: enabled,
                 controller: _name,
                 requiredIndicator: true,
@@ -257,9 +256,9 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               const SizedBox(height: 8),
               DefaultFormField(
                 compact: true,
-                textStyle: WorkspaceField.text,
-                hintStyle: WorkspaceField.hint,
-                contentPadding: WorkspaceField.areaPadding,
+                textStyle: ClientField.text,
+                hintStyle: ClientField.hint,
+                contentPadding: ClientField.areaPadding,
                 enabled: enabled,
                 controller: _description,
                 requiredIndicator: true,
@@ -345,9 +344,9 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               const SizedBox(height: 6),
               DefaultFormField(
                 compact: true,
-                textStyle: WorkspaceField.text,
-                hintStyle: WorkspaceField.hint,
-                contentPadding: WorkspaceField.padding,
+                textStyle: ClientField.text,
+                hintStyle: ClientField.hint,
+                contentPadding: ClientField.padding,
                 enabled: enabled,
                 controller: _website,
                 hint: 'workspace_website_hint'.tr(context: context),
@@ -376,7 +375,7 @@ class _CreateWorkspaceFormState extends State<_CreateWorkspaceForm> {
               DefaultButton.compact(
                 text: 'workspace_create'.tr(context: context),
                 height: 52,
-                textStyle: workspaceButtonText,
+                textStyle: clientButtonText,
                 isLoading: state.submitting,
                 onPressed: () => _submit(cubit),
               ),

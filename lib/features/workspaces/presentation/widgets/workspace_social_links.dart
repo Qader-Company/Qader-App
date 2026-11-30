@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/default_dropdown.dart';
 import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
-import 'workspace_page.dart';
+import '../../../../core/widgets/client_page.dart';
 
 /// One social link being typed; the form owns and disposes it.
 class SocialLinkInput {
@@ -56,9 +56,9 @@ class WorkspaceSocialLinks extends StatelessWidget {
                     ? link.platform
                     : null,
                 compact: true,
-                textStyle: WorkspaceField.text,
-                contentPadding: WorkspaceField.padding,
-                icon: WorkspaceField.chevron,
+                textStyle: ClientField.text,
+                contentPadding: ClientField.padding,
+                icon: ClientField.chevron,
                 items: platforms,
                 itemLabel: (value) {
                   // A platform the app has no name for shows its code.
@@ -83,9 +83,9 @@ class WorkspaceSocialLinks extends StatelessWidget {
         const SizedBox(height: 8),
         DefaultFormField(
           compact: true,
-          textStyle: WorkspaceField.text,
-          hintStyle: WorkspaceField.hint,
-          contentPadding: WorkspaceField.padding,
+          textStyle: ClientField.text,
+          hintStyle: ClientField.hint,
+          contentPadding: ClientField.padding,
           controller: link.url,
           enabled: enabled,
           hint: 'workspace_link_hint'.tr(context: context),

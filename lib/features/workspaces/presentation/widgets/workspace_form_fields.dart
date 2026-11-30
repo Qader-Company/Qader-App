@@ -8,7 +8,7 @@ import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_draft.dart';
 import '../../domain/entities/workspace_lookup.dart';
 import 'workspace_form_widgets.dart';
-import 'workspace_page.dart';
+import '../../../../core/widgets/client_page.dart';
 
 /// Tax card and CR number, asked only from companies.
 class WorkspaceCompanyFields extends StatelessWidget {
@@ -41,9 +41,9 @@ class WorkspaceCompanyFields extends StatelessWidget {
         const SizedBox(height: 16),
         DefaultFormField(
           compact: true,
-          textStyle: WorkspaceField.text,
-          hintStyle: WorkspaceField.hint,
-          contentPadding: WorkspaceField.padding,
+          textStyle: ClientField.text,
+          hintStyle: ClientField.hint,
+          contentPadding: ClientField.padding,
           enabled: enabled,
           controller: crNumber,
           requiredIndicator: true,
@@ -88,10 +88,10 @@ class WorkspaceLookupDropdown extends StatelessWidget {
         initialValue: items.contains(value) ? value : null,
         items: items,
         compact: true,
-        textStyle: WorkspaceField.text,
-        hintStyle: WorkspaceField.hint,
-        contentPadding: WorkspaceField.padding,
-        icon: WorkspaceField.chevron,
+        textStyle: ClientField.text,
+        hintStyle: ClientField.hint,
+        contentPadding: ClientField.padding,
+        icon: ClientField.chevron,
         hint: hintKey.tr(context: context),
         itemLabel: (item) => item.name,
         onChanged: onChanged,

@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/default_button.dart';
-import '../../../../core/widgets/language_toggle_button.dart';
+import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_dashboard.dart';
@@ -15,8 +15,7 @@ import '../widgets/dashboard_activity.dart';
 import '../widgets/dashboard_overview.dart';
 import '../widgets/dashboard_skeleton.dart';
 import '../widgets/workspace_failure.dart';
-import '../widgets/workspace_page.dart';
-import 'workspaces_view.dart';
+import '../../../../core/widgets/client_page.dart';
 
 /// The client portal home of one workspace.
 class WorkspaceDashboardView extends StatelessWidget {
@@ -33,14 +32,14 @@ class WorkspaceDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => WorkspaceDashboardCubit(repository, workspaceId)..load(),
-    child: WorkspacePage(
-      drawer: _WorkspaceDrawer(preview: preview),
+    child: ClientPage(
+      drawer: ClientDrawer(workspaceId: workspaceId, preview: preview),
       // Figma shows it once there is activity; before that the dashboard has
       // its own "Request Assistance".
       fab: BlocSelector<WorkspaceDashboardCubit, WorkspaceDashboardState, bool>(
         selector: (state) => !(state.dashboard?.isEmpty ?? true),
         builder: (context, show) =>
-            show ? const _SupportButton() : const SizedBox.shrink(),
+            show ? const ClientSupportButton() : const SizedBox.shrink(),
       ),
       child: Column(
         children: [
@@ -160,73 +159,4 @@ class _Dashboard extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Support bubble: rounded, with one square corner like a speech bubble.
-class _SupportButton extends StatelessWidget {
-  const _SupportButton();
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'workspace_get_help'.tr(context: context),
-    child: GestureDetector(
-      onTap: () => showPendingFeature(context, 'workspace_get_help'),
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryNavy],
-          ),
-          borderRadius: BorderRadiusDirectional.only(
-            topStart: Radius.circular(28),
-            topEnd: Radius.circular(28),
-            bottomStart: Radius.circular(28),
-            bottomEnd: Radius.circular(4),
-          ),
-        ),
-        child: const Icon(Icons.headset_mic_outlined, color: Colors.white),
-      ),
-    ),
-  );
-}
-
-/// Client menu until the full client navigation is designed.
-class _WorkspaceDrawer extends StatelessWidget {
-  const _WorkspaceDrawer({required this.preview});
-  final bool preview;
-  @override
-  Widget build(BuildContext context) => Drawer(
-    backgroundColor: Colors.white,
-    child: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: QaderLogo(),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz),
-            title: Text('workspace_switch'.tr(context: context)),
-            onTap: () => context.go(withPreview(AppRouter.workspaces, preview)),
-          ),
-          if (!preview)
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text('auth_my_account'.tr(context: context)),
-              onTap: () => context.push(AppRouter.account),
-            ),
-          const Spacer(),
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: LanguageToggleButton(),
-          ),
-        ],
-      ),
-    ),
-  );
 }
