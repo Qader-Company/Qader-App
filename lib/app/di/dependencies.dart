@@ -41,6 +41,8 @@ import '../../features/profile_setup/data/repositories/api_onboarding_progress_r
 
 import '../../features/home/data/repositories/api_application_repository.dart';
 import '../../features/home/domain/repositories/application_repository.dart';
+import '../../features/talent_marketplace/data/repositories/api_marketplace_repository.dart';
+import '../../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
 import '../../features/workspaces/data/repositories/api_workspaces_repository.dart';
 import '../../features/workspaces/domain/repositories/workspaces_repository.dart';
 
@@ -128,6 +130,9 @@ Future<void> initServiceLocator({AppPreferences? preferencesOverride}) async {
   );
   sl.registerLazySingleton<TalentEvaluationRepository>(
     () => ApiTalentEvaluationRepository(sl<ApiConsumer>()),
+  );
+  sl.registerLazySingleton<MarketplaceRepository>(
+    () => ApiMarketplaceRepository(sl<ApiConsumer>()),
   );
   sl.registerLazySingleton<WorkspacesRepository>(
     () => ApiWorkspacesRepository(sl<ApiConsumer>()),
