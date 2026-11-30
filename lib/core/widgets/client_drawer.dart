@@ -39,6 +39,13 @@ class ClientDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
+            leading: const Icon(Icons.person_search_outlined),
+            title: Text('marketplace_title'.tr(context: context)),
+            onTap: () => context.go(
+              AppRouter.marketplaceOf(workspaceId, preview: preview),
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.swap_horiz),
             title: Text('workspace_switch'.tr(context: context)),
             onTap: () => context.go(

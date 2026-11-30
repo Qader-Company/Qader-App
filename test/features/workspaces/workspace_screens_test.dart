@@ -18,6 +18,7 @@ import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_dashboard.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_lookup.dart';
+import 'package:qader/features/talent_marketplace/presentation/view/marketplace_view.dart';
 import 'package:qader/features/workspaces/domain/repositories/workspaces_repository.dart';
 import 'package:qader/features/workspaces/presentation/preview/preview_workspaces_repository.dart';
 import 'package:qader/features/workspaces/presentation/view/workspace_dashboard_view.dart';
@@ -237,7 +238,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(ElevatedButton, 'Start Browse'));
     await tester.pumpAndSettle();
-    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    expect(find.byType(MarketplaceView), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

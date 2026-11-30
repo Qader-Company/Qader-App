@@ -57,7 +57,15 @@ class WorkspaceDashboardView extends StatelessWidget {
                 BlocBuilder<WorkspaceDashboardCubit, WorkspaceDashboardState>(
                   builder: (context, state) {
                     if (state.dashboard case final dashboard?) {
-                      return _Dashboard(dashboard: dashboard);
+                      return _Dashboard(
+                        dashboard: dashboard,
+                        onBrowse: () => context.push(
+                          AppRouter.marketplaceOf(
+                            workspaceId,
+                            preview: preview,
+                          ),
+                        ),
+                      );
                     }
                     if (state.failure case final failure?) {
                       return WorkspaceFailure(
@@ -79,12 +87,13 @@ class WorkspaceDashboardView extends StatelessWidget {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.dashboard});
+  const _Dashboard({required this.dashboard, required this.onBrowse});
   final WorkspaceDashboard dashboard;
+  final VoidCallback onBrowse;
 
   @override
   Widget build(BuildContext context) {
-    // Hiring, the marketplace and assistance come with their own screens.
+    // Hiring and assistance come with their own screens.
     void pending(String key) => showPendingFeature(context, key);
     final empty = dashboard.isEmpty;
     return ListView(
@@ -114,7 +123,7 @@ class _Dashboard extends StatelessWidget {
         const SizedBox(height: 24),
         if (empty)
           DashboardBuildTeam(
-            onBrowse: () => pending('workspace_browse_talent'),
+            onBrowse: onBrowse,
             onAssistance: () => pending('workspace_get_help'),
           )
         else ...[

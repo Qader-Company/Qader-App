@@ -32,6 +32,10 @@ abstract class AppRouter {
   static const createWorkspace = '/workspaces/new';
   static const workspaceDashboard = '/workspace-dashboard';
 
+  /// Client: the talents one workspace can hire (`?workspace=`); one talent
+  /// is `'$marketplace/<id>'`.
+  static const marketplace = '/marketplace';
+
   /// [path] with `preview=true` added when [preview].
   static String withPreview(String path, bool preview) {
     if (!preview) return path;
@@ -43,6 +47,19 @@ abstract class AppRouter {
         '$workspaceDashboard?id=${Uri.encodeQueryComponent(workspaceId)}',
         preview,
       );
+
+  static String marketplaceOf(
+    String workspaceId, {
+    bool preview = false,
+    String? talentId,
+    bool expertOpinion = false,
+  }) => withPreview(
+    '$marketplace'
+    '${talentId == null ? '' : '/${Uri.encodeComponent(talentId)}'}'
+    '${expertOpinion ? '/expert-opinion' : ''}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
 
   /// The list; one offer is `'$offers/<id>'`.
   static const offers = '/offers';
