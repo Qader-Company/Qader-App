@@ -21,6 +21,7 @@ final List<RouteBase> clientRoutes = [
     path: AppRouter.workspaces,
     redirect: _clientOnly,
     builder: (context, state) => WorkspacesView(
+      key: _dataKey(state),
       repository: _repository(context, state),
       preview: !_signedIn,
     ),
@@ -29,6 +30,7 @@ final List<RouteBase> clientRoutes = [
     path: AppRouter.createWorkspace,
     redirect: _clientOnly,
     builder: (context, state) => CreateWorkspaceView(
+      key: _dataKey(state),
       repository: _repository(context, state),
       preview: !_signedIn,
     ),
@@ -41,12 +43,22 @@ final List<RouteBase> clientRoutes = [
             ? AppRouter.workspaces
             : null),
     builder: (context, state) => WorkspaceDashboardView(
+      key: _dataKey(state),
       repository: _repository(context, state),
       workspaceId: state.uri.queryParameters['id']!,
       preview: !_signedIn,
     ),
   ),
 ];
+
+/// Another workspace, talent or session is another screen: without a key the
+/// router keeps the old one (and its data) on the same path.
+ValueKey<Object> _dataKey(GoRouterState state) => ValueKey((
+  _signedIn,
+  state.uri.queryParameters['workspace'] ?? state.uri.queryParameters['id'],
+  state.pathParameters['id'],
+  state.uri.queryParameters['empty'],
+));
 
 bool get _signedIn => sl<AppPreferences>().isLoggedIn;
 

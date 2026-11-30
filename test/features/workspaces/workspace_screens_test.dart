@@ -153,6 +153,9 @@ void main() {
 
     await go(tester, '${AppRouter.workspaceDashboard}?id=3');
     expect(repository.dashboards, ['3']);
+    // Another workspace on the same path is another dashboard.
+    await go(tester, '${AppRouter.workspaceDashboard}?id=4');
+    expect(repository.dashboards, ['3', '4']);
     expect(find.text('Build Your Team'), findsOneWidget);
     expect(find.text('Recent Hiring Requests'), findsNothing);
     // Without an id there is nothing to open.
