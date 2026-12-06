@@ -382,6 +382,79 @@ void main() {
     },
   );
 
+  test('a step loads only its own lists', () async {
+    final lookups = _Lookups();
+    final draft = ProfileSetupCubit(
+      fieldsRepository: _Fields(),
+      lookupsRepository: lookups,
+    );
+    addTearDown(draft.close);
+    draft.fields = [const ProfessionalField('A', '', [], id: 4)];
+    draft.chooseField(draft.fields.single);
+    draft.formFields = {
+      'gender',
+      'religion',
+      'nationality_country_id',
+      'languages',
+      'job_title_id',
+      'skill_ids',
+      'tool_ids',
+      'industry_ids',
+      'seniority_level',
+      'expected_salary',
+      'work_types',
+      'work_modes',
+    };
+    await draft.loadRelevantLookups(step: 1);
+    expect(lookups.requested.toSet(), {
+      ProfileLookup.genders,
+      ProfileLookup.religions,
+      ProfileLookup.countries,
+      ProfileLookup.languages,
+      ProfileLookup.languageProficiencies,
+    });
+    lookups.requested.clear();
+    await draft.loadRelevantLookups(step: 2);
+    expect(lookups.requested.toSet(), {
+      ProfileLookup.jobTitles,
+      ProfileLookup.skills,
+      ProfileLookup.tools,
+      ProfileLookup.industries,
+      ProfileLookup.seniorityLevels,
+    });
+    lookups.requested.clear();
+    await draft.loadRelevantLookups(step: 3);
+    expect(lookups.requested.toSet(), {
+      ProfileLookup.currencies,
+      ProfileLookup.workTypes,
+      ProfileLookup.workModes,
+    });
+  });
+
+  test(
+    'step 1 loads the cities of the chosen country after the countries',
+    () async {
+      final lookups = _Lookups();
+      final draft = ProfileSetupCubit(
+        fieldsRepository: _Fields(),
+        lookupsRepository: lookups,
+      );
+      addTearDown(draft.close);
+      draft.formFields = {'residence_country_id', 'residence_city_id'};
+      draft.select('country', '7');
+      final loading = draft.loadRelevantLookups(step: 1);
+      await pumpEventQueue();
+      lookups.cityRequests[7]!.complete(
+        const Right([ProfileLookupOption(value: 82, label: 'A city')]),
+      );
+      await loading;
+      expect(draft.options(ProfileLookup.cities).single.id, 82);
+      lookups.requested.clear();
+      await draft.loadRelevantLookups(step: 2);
+      expect(lookups.requested, isEmpty);
+    },
+  );
+
   test(
     'country changes clear cities and reject stale requests and disposal callbacks',
     () async {

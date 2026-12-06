@@ -89,8 +89,7 @@ class _ProfileSetupViewState extends State<ProfileSetupView> {
     if (draft.step == 0) {
       await draft.loadFields();
     } else if (draft.step < 4) {
-      await draft.loadRelevantLookups();
-      if (mounted) await draft.loadLookup(ProfileLookup.cities);
+      await draft.loadRelevantLookups(step: draft.step);
     }
   }
 
@@ -108,7 +107,7 @@ class _ProfileSetupViewState extends State<ProfileSetupView> {
     if (draft.isConnected && step == 0) draft.loadFields();
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (draft.isConnected && step >= 1 && step <= 3) {
-      draft.loadRelevantLookups();
+      draft.loadRelevantLookups(step: step);
     }
   }
 
