@@ -36,6 +36,12 @@ abstract class AppRouter {
   /// is `'$marketplace/<id>'`.
   static const marketplace = '/marketplace';
 
+  /// Client hiring (`?workspace=`): Build Your Team, the payment review of
+  /// one request and one hired talent. Built from Figma, not connected yet.
+  static const hiringTeam = '/hiring/team';
+  static const hiringRequests = '/hiring/requests';
+  static const hiringItems = '/hiring/items';
+
   /// [path] with `preview=true` added when [preview].
   static String withPreview(String path, bool preview) {
     if (!preview) return path;
@@ -57,6 +63,32 @@ abstract class AppRouter {
     '$marketplace'
     '${talentId == null ? '' : '/${Uri.encodeComponent(talentId)}'}'
     '${expertOpinion ? '/expert-opinion' : ''}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
+
+  static String hiringTeamOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$hiringTeam?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  static String hiringPaymentOf(
+    String workspaceId,
+    String requestId, {
+    bool preview = false,
+  }) => withPreview(
+    '$hiringRequests/${Uri.encodeComponent(requestId)}/payment'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
+
+  static String hiringItemOf(
+    String workspaceId,
+    String itemId, {
+    bool preview = false,
+  }) => withPreview(
+    '$hiringItems/${Uri.encodeComponent(itemId)}'
     '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
     preview,
   );

@@ -1,0 +1,126 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_item.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_team.dart';
+import 'package:qader/features/hiring/domain/entities/payment_review.dart';
+import 'package:qader/features/hiring/domain/entities/team_summary.dart';
+import 'package:qader/features/hiring/domain/repositories/hiring_repository.dart';
+import 'package:qader/features/hiring/presentation/cubit/build_team_cubit.dart';
+import 'package:qader/features/hiring/presentation/cubit/hiring_load_cubit.dart';
+import 'package:qader/features/hiring/presentation/preview/hiring_preview_data.dart';
+import 'package:qader/features/hiring/presentation/preview/preview_hiring_repository.dart';
+
+class _Repo extends Fake implements HiringRepository {
+  Failure? failure;
+  @override
+  Future<Either<Failure, HiringTeam>> team(String workspaceId) async =>
+      failure == null ? const Right(previewTeam) : Left(failure!);
+}
+
+void main() {
+  test('the summary matches the Figma frame', () {
+    final summary = TeamSummary.of(previewTeam, [
+      for (final candidate in previewTeam.candidates) candidate.terms,
+    ]);
+    expect(
+      (summary.talents, summary.managed, summary.oneTime, summary.interviews),
+      (3, 2, 1, 2),
+    );
+    expect(summary.managedSalaries, 13500);
+    expect(summary.managementFee, closeTo(2700, .001));
+    expect(summary.managedTotal, closeTo(16200, .001));
+    expect(summary.oneTimeSalaries, 4200);
+    expect(summary.hiringFee, closeTo(2520, .001));
+  });
+
+  test('a talent without contract type or salary adds nothing', () {
+    final summary = TeamSummary.of(previewTeam, const [
+      HiringTerms(),
+      HiringTerms(contractType: 'managed', interview: false),
+    ]);
+    expect((summary.talents, summary.managed, summary.interviews), (2, 1, 1));
+    expect(summary.managedTotal, 0);
+  });
+
+  test('the interview choice changes the checked talents only', () async {
+    final cubit = BuildTeamCubit(_Repo(), '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(cubit.state.currency, r'$');
+    expect(cubit.state.checkedInterview, isNull);
+    // Nothing checked: nothing changes.
+    cubit.setInterview(false);
+    expect(cubit.state.summary.interviews, 2);
+
+    cubit.toggleChecked('9102');
+    expect(cubit.state.checkedInterview, isTrue);
+    cubit.setInterview(false);
+    expect(cubit.state.terms.map((t) => t.interview), [false, true, false]);
+    expect(cubit.state.summary.interviews, 1);
+
+    cubit.toggleAll();
+    expect(cubit.state.allChecked, isTrue);
+    expect(cubit.state.checkedInterview, isNull);
+    cubit.setInterview(true);
+    expect(cubit.state.summary.interviews, 3);
+    cubit.toggleAll();
+    expect(cubit.state.checked, isEmpty);
+  });
+
+  test('a new offer updates the summary', () async {
+    final cubit = BuildTeamCubit(_Repo(), '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    cubit.setTerms(0, cubit.state.terms[0].copyWith(monthlyOffer: () => 7500));
+    expect(cubit.state.summary.managedSalaries, 14500);
+    cubit.setTerms(0, cubit.state.terms[0].copyWith(monthlyOffer: () => null));
+    expect(cubit.state.summary.managedSalaries, 7000);
+    cubit.setCurrency('E£');
+    expect(cubit.state.currency, 'E£');
+    // Out of range: ignored.
+    cubit.setTerms(9, const HiringTerms());
+    expect(cubit.state.terms, hasLength(3));
+  });
+
+  test('a failed load can be retried', () async {
+    final repo = _Repo()..failure = const NetworkFailure(message: 'offline');
+    final cubit = BuildTeamCubit(repo, '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(cubit.state.failure?.message, 'offline');
+    repo.failure = null;
+    await cubit.load();
+    expect(cubit.state.team, isNotNull);
+    expect(cubit.state.failure, isNull);
+  });
+
+  test('the preview has every hiring state and no other', () async {
+    const repository = PreviewHiringRepository();
+    for (final status in HiringItemStatus.values) {
+      final item = (await repository.item('1', status.name)).getOrThrow();
+      expect(item.status, status);
+    }
+    expect(
+      (await repository.item('1', 'x')).getErrorOrThrow().message,
+      'hiring_not_found',
+    );
+    final cubit = HiringLoadCubit<PaymentReview>(
+      () => repository.paymentReview('1', 'sample'),
+    );
+    addTearDown(cubit.close);
+    await cubit.load();
+    expect(cubit.state.data?.salaries, 19500);
+    expect(cubit.state.loading, isFalse);
+  });
+
+  test('steps follow the status', () {
+    expect(previewItem(HiringItemStatus.onHold).step, HiringStep.offer);
+    expect(
+      previewItem(HiringItemStatus.interviewCompleted).step,
+      HiringStep.interview,
+    );
+    expect(previewItem(HiringItemStatus.accepted).active, isFalse);
+    expect(previewItem(HiringItemStatus.talentRejected).failed, isTrue);
+  });
+}

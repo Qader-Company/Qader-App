@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qader/app/app.dart';
+import 'package:qader/app/di/dependencies.dart';
+import 'package:qader/core/env/app_env.dart';
+import 'package:qader/core/locale/language_manager.dart';
+import 'package:qader/core/router/app_router.dart';
+import 'package:qader/core/storage/app_preferences.dart';
+import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
+import 'package:qader/features/hiring/presentation/view/payment_review_view.dart';
+
+class _Translations extends AssetLoader {
+  const _Translations();
+  @override
+  Future<Map<String, dynamic>> load(String path, Locale locale) async =>
+      jsonDecode(
+            File(
+              '$path/${locale.languageCode}-${locale.countryCode}.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late GlobalKey captureKey;
+
+  Future<void> start(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    AppEnv.init(Environment.dev);
+    await EasyLocalization.ensureInitialized();
+    await initServiceLocator(
+      preferencesOverride: AppPreferencesImpl(
+        await SharedPreferences.getInstance(),
+      ),
+    );
+    addTearDown(sl.reset);
+    for (final family in ['Poppins', 'Rubik']) {
+      final loader = FontLoader(family);
+      for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+        loader.addFont(rootBundle.load('assets/fonts/$family-$weight.ttf'));
+      }
+      await loader.load();
+    }
+    final icons = FontLoader('MaterialIcons')
+      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
+    captureKey = GlobalKey();
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: captureKey,
+        child: EasyLocalization(
+          supportedLocales: const [englishLocale, arabicLocale],
+          path: assetPathLanguage,
+          startLocale: englishLocale,
+          saveLocale: false,
+          assetLoader: const _Translations(),
+          child: const MyApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> capture(WidgetTester tester, String name) async {
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final boundary =
+          captureKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final file = File('build/design_review/$name.png');
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  Future<void> go(WidgetTester tester, String location) async {
+    AppRouter.router.go(location);
+    await tester.pumpAndSettle();
+  }
+
+  String location() =>
+      AppRouter.router.routerDelegate.currentConfiguration.uri.toString();
+
+  testWidgets('Build Your Team follows the Figma frame', (tester) async {
+    await start(tester);
+    await go(tester, AppRouter.dashboardOf('1', preview: true));
+    await tester.tap(find.text('New Hiring Request'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BuildTeamView), findsOneWidget);
+    expect(find.text('Build Your Team'), findsOneWidget);
+    await capture(tester, 'hiring_team');
+
+    // One interview choice for the checked talents.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pump();
+    expect(
+      find.textContaining('(3 selected)', findRichText: true),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('No Interview'));
+    await tester.pump();
+
+    final page = find
+        .descendant(
+          of: find.byType(BuildTeamView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Confirm'),
+      400,
+      scrollable: page,
+    );
+    expect(find.textContaining('16,200'), findsOneWidget);
+    expect(find.textContaining('2,520'), findsNWidgets(2));
+    await capture(tester, 'hiring_team_summary');
+
+    // An offer under the talent's range is refused.
+    await tester.scrollUntilVisible(
+      find.text('6,500').first,
+      -300,
+      scrollable: page,
+    );
+    await tester.enterText(find.text('6,500').first, '100');
+    await tester.scrollUntilVisible(
+      find.text('Confirm'),
+      400,
+      scrollable: page,
+    );
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining("The offer can't be less than"),
+      -300,
+      scrollable: page,
+    );
+    expect(find.byType(PaymentReviewView), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the payment review and its receipt sheet', (tester) async {
+    await start(tester);
+    await go(tester, AppRouter.hiringPaymentOf('1', 'sample', preview: true));
+    expect(find.text('Review and confirm payment'), findsOneWidget);
+    await capture(tester, 'hiring_payment');
+    await tester.scrollUntilVisible(find.text('Confirm payment'), 400);
+    expect(find.textContaining('3,600.00'), findsOneWidget);
+    await capture(tester, 'hiring_payment_bank');
+    await tester.tap(find.text('Confirm payment'));
+    await tester.pumpAndSettle();
+    expect(find.text('Upload transfer receipt'), findsOneWidget);
+    await capture(tester, 'hiring_receipt');
+    // Nothing to send before a file is picked.
+    final submit = find.ancestor(
+      of: find.text('Submit receipt'),
+      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+    );
+    expect(tester.widget<ButtonStyleButton>(submit).enabled, isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('every hiring state follows its Figma frame', (tester) async {
+    await start(tester);
+    Future<void> open(String id) =>
+        go(tester, AppRouter.hiringItemOf('1', id, preview: true));
+
+    await open('awaitingResponse');
+    expect(find.text('Hiring Progress'), findsOneWidget);
+    await capture(tester, 'hiring_item_awaiting');
+    await tester.scrollUntilVisible(find.text('Awaiting Talent Response'), 300);
+    await capture(tester, 'hiring_item_awaiting_bottom');
+
+    // The menu puts hiring on hold or cancels it.
+    await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Put Hiring on Hold'), findsOneWidget);
+    await capture(tester, 'hiring_item_menu');
+    await tester.tap(find.text('Cancel Hiring'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel Hiring?'), findsOneWidget);
+    await capture(tester, 'hiring_item_cancel_sheet');
+    await tester.tap(find.text('Keep Hiring'));
+    await tester.pumpAndSettle();
+
+    await open('onHold');
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume Hiring'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 800));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Hiring Process On Hold'), 300);
+    await capture(tester, 'hiring_item_on_hold');
+
+    await open('cancelled');
+    expect(find.textContaining('Hiring Cancelled'), findsOneWidget);
+    expect(find.byTooltip('More'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Cancellation Details'), 300);
+    await capture(tester, 'hiring_item_cancelled');
+
+    await open('talentRejected');
+    expect(find.text('Talent rejected the offer'), findsOneWidget);
+    await capture(tester, 'hiring_item_rejected');
+
+    await open('waitingForTimes');
+    await tester.scrollUntilVisible(
+      find.text('Waiting for Available Times'),
+      300,
+    );
+    await capture(tester, 'hiring_item_waiting_times');
+
+    await open('interviewScheduled');
+    await tester.scrollUntilVisible(find.text('Join Interview'), 300);
+    await capture(tester, 'hiring_item_scheduled');
+    // The hold question names the interview it cancels.
+    await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Put Hiring on Hold'));
+    await tester.pumpAndSettle();
+    expect(find.text('Interview — Jun 23, 2025 at 2:00 PM'), findsOneWidget);
+    await capture(tester, 'hiring_item_hold_sheet');
+    await tester.tap(find.text('Put on Hold'));
+    await tester.pumpAndSettle();
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep Hiring'));
+    await tester.pumpAndSettle();
+
+    await open('interviewCancelledByTalent');
+    await tester.scrollUntilVisible(find.text('Current State'), 300);
+    await capture(tester, 'hiring_item_interview_cancelled');
+
+    await open('interviewCompleted');
+    await tester.scrollUntilVisible(find.text('Proceed with Talent'), 300);
+    await capture(tester, 'hiring_item_completed');
+
+    await open('accepted');
+    await tester.scrollUntilVisible(find.text('Contracted Status'), 300);
+    await capture(tester, 'hiring_item_accepted');
+
+    await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
+    await open('interviewScheduled');
+    await capture(tester, 'hiring_item_arabic');
+    await go(tester, AppRouter.hiringTeamOf('1', preview: true));
+    await capture(tester, 'hiring_team_arabic');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('signed-in clients never see the sample hiring data', (
+    tester,
+  ) async {
+    await start(tester);
+    await go(tester, AppRouter.hiringTeamOf('3'));
+    expect(location(), '${AppRouter.signIn}?role=client');
+
+    final preferences = sl<AppPreferences>();
+    await preferences.setAccountRole('client');
+    await preferences.saveToken('access');
+    for (final path in [
+      AppRouter.hiringTeamOf('3'),
+      AppRouter.hiringPaymentOf('3', 'sample'),
+      AppRouter.hiringItemOf('3', 'accepted'),
+    ]) {
+      await go(tester, path);
+      expect(location(), AppRouter.dashboardOf('3'));
+    }
+    expect(find.text('QDR-9102'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
