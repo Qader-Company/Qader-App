@@ -574,6 +574,12 @@ void main() {
         step.draft.options(ProfileLookup.seniorityLevels).single.key,
         'mid_level',
       );
+      // Going back shows the CV instead of asking for it again.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(BasicInfoStep), findsOneWidget);
+      expect(find.text('cv.pdf'), findsOneWidget);
+      expect(find.text('profile_drag_drop_your_cv_here'.tr()), findsNothing);
       List<String> sections() => tester
           .widgetList<ProfileSection>(find.byType(ProfileSection))
           .map((section) => section.title)

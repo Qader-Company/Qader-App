@@ -205,6 +205,7 @@
     "profile_png_jpg_up_to_5_mb_each":  "PNG, JPG up to 5 MB each",
     "profile_pdf_doc_up_to_10_mb":  "PDF, DOC up to 10 MB",
     "profile_browse_files":  "Browse Files",
+    "profile_replace_cv":  "Replace CV",
     "profile_remove_cv":  "Remove CV",
     "profile_images_uploaded":  "{count} of 5 uploaded",
     "profile_done":  "Done",

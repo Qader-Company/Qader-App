@@ -205,6 +205,7 @@
     "profile_png_jpg_up_to_5_mb_each":  "PNG أو JPG حتى 5 ميجابايت للصورة",
     "profile_pdf_doc_up_to_10_mb":  "PDF أو DOC حتى 10 ميجابايت",
     "profile_browse_files":  "تصفح الملفات",
+    "profile_replace_cv":  "استبدال السيرة الذاتية",
     "profile_remove_cv":  "حذف السيرة الذاتية",
     "profile_images_uploaded":  "تم رفع {count} من 5",
     "profile_done":  "تم",
