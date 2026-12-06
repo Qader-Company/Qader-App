@@ -3,6 +3,7 @@ import '../../../../core/widgets/app_toast.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../profile_copy.dart';
+import 'profile_image_thumbnails.dart';
 
 class ProfileUpload extends StatefulWidget {
   const ProfileUpload({
@@ -181,54 +182,9 @@ class _ProfileUploadState extends State<ProfileUpload> {
         if (widget.files.isNotEmpty) ...[
           const SizedBox(height: 8),
           if (widget.images)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (var i = 0; i < widget.files.length; i++)
-                  SizedBox(
-                    width: 88,
-                    height: 72,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.memory(
-                              widget.files[i].bytes!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Center(
-                                child: Icon(Icons.broken_image_outlined),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: IconButton(
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.white,
-                              ),
-                              padding: EdgeInsets.zero,
-                              tooltip:
-                                  '${pc(context, 'Remove')} ${widget.files[i].name}',
-                              icon: const QaderAsset(
-                                'profile_image_remove',
-                                width: 7.75,
-                                height: 7.75,
-                              ),
-                              onPressed: () => _remove(i, field),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            ProfileImageThumbnails(
+              files: widget.files,
+              onRemove: (index) => _remove(index, field),
             )
           else
             Row(
@@ -251,15 +207,11 @@ class _ProfileUploadState extends State<ProfileUpload> {
                 ),
               ],
             ),
-          if (widget.images)
-            Text(
-              '${widget.files.length} / 5 ${pc(context, 'images selected')}',
-              style: const TextStyle(fontSize: 12, color: AppColors.neutral500),
-            ),
         ],
       ],
     ),
   );
+
   void _remove(int index, FormFieldState<List<PlatformFile>> field) {
     final files = [...widget.files]..removeAt(index);
     field.didChange(files);

@@ -8,6 +8,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qader/features/profile_setup/presentation/widgets/profile_tag_field.dart';
 import 'package:qader/app/app_providers.dart';
 import 'package:qader/core/resources/qader_design.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -677,18 +678,37 @@ void main() {
       await chooseLookup('Level', 'Mid Level');
       step.draft.text('years').text = '5';
       step.draft.text('LinkedIn').text = 'https://linkedin.com/in/example';
-      Future<void> chooseChip(String label) async {
-        final chip = find.widgetWithText(FilterChip, label);
-        await tester.ensureVisible(chip);
+      // Picks from the list the field opens; the choices become tags.
+      Future<void> chooseTags(String field, List<String> labels) async {
+        final box = find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is ProfileLookupMultiSelect && w.label == field,
+          ),
+          matching: find.byType(ProfileTagBox),
+        );
+        await tester.ensureVisible(box);
         await tester.pumpAndSettle();
-        await tester.tap(chip);
+        await tester.tap(box);
         await tester.pumpAndSettle();
+        for (final label in labels) {
+          await tester.tap(find.widgetWithText(CheckboxListTile, label));
+          await tester.pump();
+        }
+        await tester.tap(find.text('profile_done'.tr()));
+        await tester.pumpAndSettle();
+        for (final label in labels) {
+          expect(find.widgetWithText(ProfileTag, label), findsOneWidget);
+        }
       }
 
-      await chooseChip('Dart');
-      await chooseChip('Flutter');
-      await chooseChip('VS Code');
-      await chooseChip('Technology');
+      expect(find.text('profile_add_more_skills'.tr()), findsOneWidget);
+      expect(find.text('profile_select_tools_you_use'.tr()), findsOneWidget);
+      await chooseTags('Skills', ['Dart', 'Flutter']);
+      await chooseTags('Tools', ['VS Code']);
+      await chooseTags('Industries', ['Technology']);
+      // A dropdown-like field drops its hint once it has tags.
+      expect(find.text('profile_add_more_skills'.tr()), findsOneWidget);
+      expect(find.text('profile_select_tools_you_use'.tr()), findsNothing);
       api.detailsFailure = const ServerFailure(message: 'Details not saved');
       await savePersonal();
       expect(find.byType(SkillsExperienceStep), findsOneWidget);
