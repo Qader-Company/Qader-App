@@ -114,6 +114,19 @@ void main() {
     expect(cubit.state.loading, isFalse);
   });
 
+  test('the preview requests open every item page', () async {
+    const repository = PreviewHiringRepository();
+    final list = (await repository.requests('1')).getOrThrow();
+    expect(list.requests, hasLength(5));
+    expect(list.workspaceName, 'Q3 Hiring Sprint');
+    final request = (await repository.request('1', 'HR-2024-002')).getOrThrow();
+    expect(request.code, 'HR-2024-002');
+    expect(request.items.where((i) => i.stage.inProgress), hasLength(3));
+    for (final item in request.items) {
+      expect((await repository.item('1', item.id)).isError, isFalse);
+    }
+  });
+
   test('steps follow the status', () {
     expect(previewItem(HiringItemStatus.onHold).step, HiringStep.offer);
     expect(

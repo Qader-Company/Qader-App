@@ -14,6 +14,8 @@ import 'package:qader/core/locale/language_manager.dart';
 import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
+import 'package:qader/features/hiring/presentation/view/hiring_request_view.dart';
+import 'package:qader/features/hiring/presentation/view/hiring_requests_view.dart';
 import 'package:qader/features/hiring/presentation/view/payment_review_view.dart';
 
 class _Translations extends AssetLoader {
@@ -267,6 +269,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the hiring requests list and one request', (tester) async {
+    await start(tester);
+    await go(tester, AppRouter.dashboardOf('1', preview: true));
+    final dashboard = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('View all').first,
+      200,
+      scrollable: dashboard,
+    );
+    await tester.tap(find.text('View all').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(HiringRequestsView), findsOneWidget);
+    expect(find.text('Active Workspace: Q3 Hiring Sprint'), findsOneWidget);
+    await capture(tester, 'hiring_requests');
+    // Search and filters wait for the API.
+    await tester.tap(find.text('All Statuses'));
+    await tester.pumpAndSettle();
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('HR-2024-001'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HiringRequestView), findsOneWidget);
+    expect(find.text('All (5)'), findsOneWidget);
+    expect(find.text('In Progress (3)'), findsOneWidget);
+    await capture(tester, 'hiring_request');
+    await tester.tap(find.text('Cancelled (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Backend Developer'), findsOneWidget);
+    expect(find.text('DevOps Engineer'), findsNothing);
+    await tester.tap(find.text('All (5)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View Details').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Contracted Status', skipOffstage: false), findsOneWidget);
+
+    await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
+    await go(
+      tester,
+      AppRouter.hiringRequestsOf('1', requestId: 'HR-2024-001', preview: true),
+    );
+    await capture(tester, 'hiring_request_arabic');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('signed-in clients never see the sample hiring data', (
     tester,
   ) async {
@@ -281,6 +330,8 @@ void main() {
       AppRouter.hiringTeamOf('3'),
       AppRouter.hiringPaymentOf('3', 'sample'),
       AppRouter.hiringItemOf('3', 'accepted'),
+      AppRouter.hiringRequestsOf('3'),
+      AppRouter.hiringRequestsOf('3', requestId: 'HR-2024-001'),
     ]) {
       await go(tester, path);
       expect(location(), AppRouter.dashboardOf('3'));

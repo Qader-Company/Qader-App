@@ -73,6 +73,38 @@ abstract class AppRouter {
         preview,
       );
 
+  /// "Team Members": the workspace's roles (`?workspace=`). Built from
+  /// Figma, not connected yet.
+  static const teamMembers = '/team-members';
+
+  static String teamMembersOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$teamMembers?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  /// "Request Qader Assistance" (`?workspace=`). Built from Figma, not
+  /// connected yet.
+  static const helpRequest = '/help-request';
+
+  static String helpRequestOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$helpRequest?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  /// The workspace's hiring requests, or one of them with [requestId].
+  static String hiringRequestsOf(
+    String workspaceId, {
+    String? requestId,
+    bool preview = false,
+  }) => withPreview(
+    '$hiringRequests'
+    '${requestId == null ? '' : '/${Uri.encodeComponent(requestId)}'}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
+
   static String hiringPaymentOf(
     String workspaceId,
     String requestId, {
