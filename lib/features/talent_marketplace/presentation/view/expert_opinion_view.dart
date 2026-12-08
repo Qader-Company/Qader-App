@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
@@ -54,7 +56,11 @@ class ExpertOpinionView extends StatelessWidget {
                     >(
                       builder: (context, state) {
                         if (state.profile case final profile?) {
-                          return _Opinion(talent: profile.talent);
+                          return _Opinion(
+                            talent: profile.talent,
+                            workspaceId: workspaceId,
+                            preview: preview,
+                          );
                         }
                         if (state.failure case final failure?) {
                           return MarketplaceFailure(
@@ -80,8 +86,14 @@ class ExpertOpinionView extends StatelessWidget {
 }
 
 class _Opinion extends StatelessWidget {
-  const _Opinion({required this.talent});
+  const _Opinion({
+    required this.talent,
+    required this.workspaceId,
+    required this.preview,
+  });
   final MarketplaceTalent talent;
+  final String workspaceId;
+  final bool preview;
 
   static const _included = [
     'scores',
@@ -91,11 +103,6 @@ class _Opinion extends StatelessWidget {
     'feedback',
     'tips',
   ];
-  static const _value = TextStyle(
-    fontSize: 12,
-    height: 1.5,
-    fontWeight: FontWeight.w600,
-  );
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -105,34 +112,7 @@ class _Opinion extends StatelessWidget {
         MarketplaceProfileHeader(
           talent: talent,
           compactFacts: true,
-          facts: [
-            if (talent.yearsOfExperience case final years?)
-              (
-                'marketplace_fact_experience',
-                Text(
-                  'marketplace_years'.tr(
-                    context: context,
-                    namedArgs: {'count': '$years'},
-                  ),
-                  style: _value,
-                ),
-              ),
-            if (talent.workTypes.isNotEmpty)
-              (
-                'marketplace_fact_work_type',
-                Text(talent.workTypes.join(', '), style: _value),
-              ),
-            if (talent.workModes.isNotEmpty)
-              (
-                'marketplace_fact_work_mode',
-                Text(talent.workModes.join(', '), style: _value),
-              ),
-            if (talent.location.isNotEmpty)
-              (
-                'marketplace_fact_location',
-                Text(talent.location, style: _value),
-              ),
-          ],
+          facts: marketplaceCompactFacts(context, talent),
         ),
         const SizedBox(height: 24),
         MarketplaceCard(
@@ -217,8 +197,18 @@ class _Opinion extends StatelessWidget {
               DefaultButton.compact(
                 height: 48,
                 text: 'marketplace_expert_buy'.tr(context: context),
-                onPressed: () =>
-                    showPendingFeature(context, 'marketplace_expert_buy'),
+                // A preview shows what the bought report looks like.
+                onPressed: preview
+                    ? () => context.push(
+                        AppRouter.marketplaceOf(
+                          workspaceId,
+                          talentId: talent.id,
+                          expertReport: true,
+                          preview: true,
+                        ),
+                      )
+                    : () =>
+                          showPendingFeature(context, 'marketplace_expert_buy'),
               ),
             ],
           ),

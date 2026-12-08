@@ -65,6 +65,41 @@ class WorkspaceDashboardView extends StatelessWidget {
                             preview: preview,
                           ),
                         ),
+                        // Hiring is not connected yet: only the preview opens
+                        // its screens.
+                        onNewRequest: preview
+                            ? () => context.push(
+                                AppRouter.hiringTeamOf(
+                                  workspaceId,
+                                  preview: true,
+                                ),
+                              )
+                            : () => showPendingFeature(
+                                context,
+                                'workspace_new_hiring_request',
+                              ),
+                        onAssistance: preview
+                            ? () => context.push(
+                                AppRouter.helpRequestOf(
+                                  workspaceId,
+                                  preview: true,
+                                ),
+                              )
+                            : () => showPendingFeature(
+                                context,
+                                'workspace_get_help',
+                              ),
+                        onViewRequests: preview
+                            ? () => context.push(
+                                AppRouter.hiringRequestsOf(
+                                  workspaceId,
+                                  preview: true,
+                                ),
+                              )
+                            : () => showPendingFeature(
+                                context,
+                                'workspace_recent_requests',
+                              ),
                       );
                     }
                     if (state.failure case final failure?) {
@@ -87,13 +122,22 @@ class WorkspaceDashboardView extends StatelessWidget {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.dashboard, required this.onBrowse});
+  const _Dashboard({
+    required this.dashboard,
+    required this.onBrowse,
+    required this.onNewRequest,
+    required this.onViewRequests,
+    required this.onAssistance,
+  });
   final WorkspaceDashboard dashboard;
   final VoidCallback onBrowse;
+  final VoidCallback onNewRequest;
+  final VoidCallback onViewRequests;
+  final VoidCallback onAssistance;
 
   @override
   Widget build(BuildContext context) {
-    // Hiring and assistance come with their own screens.
+    // The team and projects come with their own screens.
     void pending(String key) => showPendingFeature(context, key);
     final empty = dashboard.isEmpty;
     return ListView(
@@ -122,22 +166,19 @@ class _Dashboard extends StatelessWidget {
         DashboardStats(dashboard: dashboard),
         const SizedBox(height: 24),
         if (empty)
-          DashboardBuildTeam(
-            onBrowse: onBrowse,
-            onAssistance: () => pending('workspace_get_help'),
-          )
+          DashboardBuildTeam(onBrowse: onBrowse, onAssistance: onAssistance)
         else ...[
           DefaultButton.compact(
             height: 44,
             text: 'workspace_new_hiring_request'.tr(context: context),
             icon: const Icon(Icons.add, size: 20, color: Colors.white),
-            onPressed: () => pending('workspace_new_hiring_request'),
+            onPressed: onNewRequest,
           ),
           if (dashboard.recentRequests.isNotEmpty) ...[
             const SizedBox(height: 24),
             DashboardSectionHeader(
               titleKey: 'workspace_recent_requests',
-              onViewAll: () => pending('workspace_recent_requests'),
+              onViewAll: onViewRequests,
             ),
             for (final request in dashboard.recentRequests) ...[
               const SizedBox(height: 12),

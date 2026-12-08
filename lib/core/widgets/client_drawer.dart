@@ -45,6 +45,23 @@ class ClientDrawer extends StatelessWidget {
               AppRouter.marketplaceOf(workspaceId, preview: preview),
             ),
           ),
+          // Built from Figma, not connected yet: the preview only.
+          if (preview) ...[
+            ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: Text('hiring_requests_title'.tr(context: context)),
+              onTap: () => context.go(
+                AppRouter.hiringRequestsOf(workspaceId, preview: true),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: Text('roles_title'.tr(context: context)),
+              onTap: () => context.go(
+                AppRouter.teamMembersOf(workspaceId, preview: true),
+              ),
+            ),
+          ],
           ListTile(
             leading: const Icon(Icons.swap_horiz),
             title: Text('workspace_switch'.tr(context: context)),

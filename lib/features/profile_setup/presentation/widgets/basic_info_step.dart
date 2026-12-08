@@ -119,7 +119,7 @@ class BasicInfoStep extends StatelessWidget {
                   SavedCvTile(cv: draft.savedCv)
                 else
                   ProfileUpload(
-                    savedFileName: draft.savedCv?['file_name']?.toString(),
+                    savedCv: draft.savedCv,
                     files: [if (draft.cv != null) draft.cv!],
                     onChanged: (files) {
                       draft.cv = files.isEmpty ? null : files.first;

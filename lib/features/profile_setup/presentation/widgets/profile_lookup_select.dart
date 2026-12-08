@@ -2,6 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../cubit/profile_setup_cubit.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../profile_copy.dart';
+import 'profile_lookup_picker.dart';
+import 'profile_tag_field.dart';
 import 'profile_widgets.dart';
 
 class ProfileLookupSelect extends StatelessWidget {
@@ -14,8 +17,10 @@ class ProfileLookupSelect extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.validator,
+    this.hint = 'Select',
   });
   final String label;
+  final String hint;
   final ProfileSetupCubit draft;
   final ProfileLookup lookup;
   final String? value;
@@ -40,6 +45,7 @@ class ProfileLookupSelect extends StatelessWidget {
       children: [
         ProfileSelect(
           label,
+          hint: hint,
           items: options.map((option) => option.key).toList(),
           value: labels.containsKey(value) ? value : null,
           itemLabel: (key) => labels[key]!,
@@ -81,6 +87,8 @@ class ProfileLookupMultiSelect extends StatelessWidget {
     required this.selectionKey,
     this.required = false,
     this.boxes = false,
+    this.hint = 'Select',
+    this.chevron = true,
   });
   final String label;
   final ProfileSetupCubit draft;
@@ -89,8 +97,27 @@ class ProfileLookupMultiSelect extends StatelessWidget {
   final bool required;
 
   /// Equal-width option boxes in one row (short lists such as work type)
-  /// instead of wrapping chips.
+  /// instead of tags picked from a list.
   final bool boxes;
+
+  /// Shown after the tags; a [chevron] field shows it only while empty.
+  final String hint;
+  final bool chevron;
+  Future<void> _pick(
+    BuildContext context,
+    FormFieldState<Set<String>> field,
+  ) async {
+    final values = await showLookupPicker(
+      context,
+      title: pc(context, label),
+      options: draft.options(lookup),
+      selected: draft.selectedValues(selectionKey),
+    );
+    if (values == null || !field.mounted) return;
+    field.didChange(values);
+    draft.selectValues(selectionKey, values);
+  }
+
   @override
   Widget build(BuildContext context) {
     final selected = draft.selectedValues(selectionKey);
@@ -136,26 +163,30 @@ class ProfileLookupMultiSelect extends StatelessWidget {
               ],
             )
           else
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
+            ProfileTagBox(
+              chevron: chevron,
+              hasError: field.hasError,
+              onTap: loading || failure != null || options.isEmpty
+                  ? null
+                  : () => _pick(context, field),
+              tags: [
                 for (final option in options)
-                  FilterChip(
-                    label: Text(option.label),
-                    selected: selected.contains(option.key),
-                    onSelected: loading || failure != null
-                        ? null
-                        : (checked) {
-                            final values = Set<String>.of(selected);
-                            checked
-                                ? values.add(option.key)
-                                : values.remove(option.key);
-                            field.didChange(values);
-                            draft.selectValues(selectionKey, values);
-                          },
-                  ),
+                  if (selected.contains(option.key))
+                    ProfileTag(
+                      label: option.label,
+                      onRemove: loading || failure != null
+                          ? null
+                          : () {
+                              final values = Set<String>.of(selected)
+                                ..remove(option.key);
+                              field.didChange(values);
+                              draft.selectValues(selectionKey, values);
+                            },
+                    ),
               ],
+              trailing: chevron && selected.isNotEmpty
+                  ? null
+                  : ProfileTagHint(pc(context, hint)),
             ),
           if (failure != null) ...[
             Text('profile_lookup_invalid'.tr()),
@@ -191,7 +222,8 @@ class _LoadingField extends StatelessWidget {
   );
 }
 
-/// Shimmering option boxes or chips while a multi-select's options load.
+/// Shimmering option boxes, or one input, while a multi-select's options
+/// load.
 class _LoadingChoices extends StatelessWidget {
   const _LoadingChoices({required this.boxes});
   final bool boxes;
@@ -206,15 +238,6 @@ class _LoadingChoices extends StatelessWidget {
               ],
             ],
           )
-        : const Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              SkeletonBox(width: 72, height: 32, radius: 16),
-              SkeletonBox(width: 96, height: 32, radius: 16),
-              SkeletonBox(width: 64, height: 32, radius: 16),
-              SkeletonBox(width: 88, height: 32, radius: 16),
-            ],
-          ),
+        : const SkeletonBox(height: 40, radius: 8),
   );
 }

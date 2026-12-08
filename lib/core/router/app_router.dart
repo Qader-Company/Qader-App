@@ -36,6 +36,12 @@ abstract class AppRouter {
   /// is `'$marketplace/<id>'`.
   static const marketplace = '/marketplace';
 
+  /// Client hiring (`?workspace=`): Build Your Team, the payment review of
+  /// one request and one hired talent. Built from Figma, not connected yet.
+  static const hiringTeam = '/hiring/team';
+  static const hiringRequests = '/hiring/requests';
+  static const hiringItems = '/hiring/items';
+
   /// [path] with `preview=true` added when [preview].
   static String withPreview(String path, bool preview) {
     if (!preview) return path;
@@ -48,15 +54,79 @@ abstract class AppRouter {
         preview,
       );
 
+  /// [expertReport] is the bought Expert Opinion and [replacement] the
+  /// profile of a talent offered someone's place; both are preview only.
   static String marketplaceOf(
     String workspaceId, {
     bool preview = false,
     String? talentId,
     bool expertOpinion = false,
+    bool expertReport = false,
+    bool replacement = false,
   }) => withPreview(
     '$marketplace'
     '${talentId == null ? '' : '/${Uri.encodeComponent(talentId)}'}'
-    '${expertOpinion ? '/expert-opinion' : ''}'
+    '${expertOpinion || expertReport ? '/expert-opinion' : ''}'
+    '${expertReport ? '/report' : ''}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}'
+    '${replacement ? '&replacement=true' : ''}',
+    preview,
+  );
+
+  static String hiringTeamOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$hiringTeam?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  /// "Team Members": the workspace's roles (`?workspace=`). Built from
+  /// Figma, not connected yet.
+  static const teamMembers = '/team-members';
+
+  static String teamMembersOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$teamMembers?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  /// "Request Qader Assistance" (`?workspace=`). Built from Figma, not
+  /// connected yet.
+  static const helpRequest = '/help-request';
+
+  static String helpRequestOf(String workspaceId, {bool preview = false}) =>
+      withPreview(
+        '$helpRequest?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+        preview,
+      );
+
+  /// The workspace's hiring requests, or one of them with [requestId].
+  static String hiringRequestsOf(
+    String workspaceId, {
+    String? requestId,
+    bool preview = false,
+  }) => withPreview(
+    '$hiringRequests'
+    '${requestId == null ? '' : '/${Uri.encodeComponent(requestId)}'}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
+
+  static String hiringPaymentOf(
+    String workspaceId,
+    String requestId, {
+    bool preview = false,
+  }) => withPreview(
+    '$hiringRequests/${Uri.encodeComponent(requestId)}/payment'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    preview,
+  );
+
+  static String hiringItemOf(
+    String workspaceId,
+    String itemId, {
+    bool preview = false,
+  }) => withPreview(
+    '$hiringItems/${Uri.encodeComponent(itemId)}'
     '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
     preview,
   );

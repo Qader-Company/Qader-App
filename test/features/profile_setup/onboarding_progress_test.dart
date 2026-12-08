@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qader/core/network/api_consumer.dart';
 import 'package:qader/core/network/either.dart';
@@ -128,6 +130,51 @@ void main() {
       );
     },
   );
+  test('a CV picked here survives saving, so going back keeps it', () async {
+    // The snapshot after the save may not list the new CV yet.
+    final response = progressResponse();
+    final steps = (response['data'] as Map)['steps'] as List;
+    ((steps.first as Map)['data'] as Map)['cv'] = null;
+    final api = _Api()..response = response;
+    final draft = ProfileSetupCubit(
+      fieldsRepository: _Fields(),
+      progressRepository: ApiOnboardingProgressRepository(api),
+      stepsRepository: ApiOnboardingStepsRepository(api),
+    );
+    addTearDown(draft.close);
+    await draft.restoreProgress();
+    draft.setLookups(
+      options: {
+        ProfileLookup.genders: const [
+          ProfileLookupOption(value: 'male', label: 'Male'),
+        ],
+        ProfileLookup.religions: const [
+          ProfileLookupOption(value: 'islam', label: 'Islam'),
+        ],
+        for (final lookup in [
+          ProfileLookup.countries,
+          ProfileLookup.cities,
+          ProfileLookup.languages,
+        ])
+          lookup: const [ProfileLookupOption(value: 1, label: 'One')],
+        ProfileLookup.languageProficiencies: const [
+          ProfileLookupOption(value: 'a1', label: 'A1'),
+        ],
+      },
+    );
+    draft.cv = PlatformFile(
+      name: 'mine.pdf',
+      size: 3,
+      bytes: Uint8List.fromList([37, 80, 68]),
+    );
+    expect(await draft.savePersonalInformation(), isTrue);
+    expect(api.saved!.files.single.value.filename, 'mine.pdf');
+
+    // Next: the app reloads the progress, then the talent goes back.
+    await draft.restoreProgress();
+    draft.go(1);
+    expect(draft.cv?.name, 'mine.pdf');
+  });
   test(
     'hydrates all steps, nested IDs, enum values, files and string numbers',
     () async {

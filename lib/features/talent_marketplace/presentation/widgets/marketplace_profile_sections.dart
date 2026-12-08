@@ -4,6 +4,7 @@ import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/marketplace_talent.dart';
 import 'marketplace_card.dart';
 import 'marketplace_talent_parts.dart';
+import 'project_dialog.dart';
 
 const _label = TextStyle(
   fontSize: 12,
@@ -11,6 +12,43 @@ const _label = TextStyle(
   fontWeight: FontWeight.w500,
   color: AppColors.neutral600,
 );
+
+/// The short facts of the Expert Opinion pages' header.
+List<(String, Widget)> marketplaceCompactFacts(
+  BuildContext context,
+  MarketplaceTalent talent,
+) {
+  const value = TextStyle(
+    fontSize: 12,
+    height: 1.5,
+    fontWeight: FontWeight.w600,
+  );
+  return [
+    if (talent.yearsOfExperience case final years?)
+      (
+        'marketplace_fact_experience',
+        Text(
+          'marketplace_years'.tr(
+            context: context,
+            namedArgs: {'count': '$years'},
+          ),
+          style: value,
+        ),
+      ),
+    if (talent.workTypes.isNotEmpty)
+      (
+        'marketplace_fact_work_type',
+        Text(talent.workTypes.join(', '), style: value),
+      ),
+    if (talent.workModes.isNotEmpty)
+      (
+        'marketplace_fact_work_mode',
+        Text(talent.workModes.join(', '), style: value),
+      ),
+    if (talent.location.isNotEmpty)
+      ('marketplace_fact_location', Text(talent.location, style: value)),
+  ];
+}
 
 /// Picture, title, code and [facts] (label key, value, emphasized).
 class MarketplaceProfileHeader extends StatelessWidget {
@@ -183,6 +221,7 @@ class MarketplaceSkillsSection extends StatelessWidget {
   );
 }
 
+/// Each project shows its first lines; a tap opens it in full.
 class MarketplaceProjectsSection extends StatelessWidget {
   const MarketplaceProjectsSection({super.key, required this.projects});
   final List<TalentProject> projects;
@@ -193,21 +232,32 @@ class MarketplaceProjectsSection extends StatelessWidget {
     children: [
       for (final (i, project) in projects.indexed) ...[
         if (i > 0) const SizedBox(height: 24),
-        Text(
-          project.name,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            fontWeight: FontWeight.w600,
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => showProjectDetails(context, project),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                project.name,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (project.description.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  project.description,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: marketplaceBody.copyWith(color: AppColors.neutral500),
+                ),
+              ],
+            ],
           ),
         ),
-        if (project.description.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          MarketplaceWritten(
-            project.description,
-            style: marketplaceBody.copyWith(color: AppColors.neutral500),
-          ),
-        ],
         if (project.url.isNotEmpty) ...[
           const SizedBox(height: 4),
           SelectableText(

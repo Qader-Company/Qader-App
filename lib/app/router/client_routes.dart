@@ -4,10 +4,22 @@ import 'package:go_router/go_router.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/router/app_router.dart';
 import '../../core/storage/app_preferences.dart';
+import '../../features/access_control/presentation/preview/preview_access_control_repository.dart';
+import '../../features/access_control/presentation/view/team_members_view.dart';
 import '../../features/auth/domain/entities/account_role.dart';
+import '../../features/help_requests/presentation/preview/preview_help_requests_repository.dart';
+import '../../features/help_requests/presentation/view/help_request_view.dart';
+import '../../features/hiring/presentation/preview/preview_hiring_repository.dart';
+import '../../features/hiring/presentation/view/build_team_view.dart';
+import '../../features/hiring/presentation/view/hiring_item_view.dart';
+import '../../features/hiring/presentation/view/hiring_request_view.dart';
+import '../../features/hiring/presentation/view/hiring_requests_view.dart';
+import '../../features/hiring/presentation/view/payment_review_view.dart';
 import '../../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
 import '../../features/talent_marketplace/presentation/preview/preview_marketplace_repository.dart';
+import '../../features/talent_marketplace/presentation/preview/expert_report_preview_data.dart';
 import '../../features/talent_marketplace/presentation/view/expert_opinion_view.dart';
+import '../../features/talent_marketplace/presentation/view/expert_report_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_profile_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_view.dart';
 import '../../features/workspaces/domain/repositories/workspaces_repository.dart';
@@ -72,6 +84,11 @@ final List<RouteBase> clientRoutes = [
           workspaceId: _workspaceOf(state),
           talentId: state.pathParameters['id']!,
           preview: !_signedIn,
+          // Replacing a talent is preview only until the API is connected.
+          replacing:
+              !_signedIn && state.uri.queryParameters['replacement'] == 'true'
+              ? previewPreviousOffer
+              : null,
         ),
         routes: [
           GoRoute(
@@ -83,12 +100,105 @@ final List<RouteBase> clientRoutes = [
               talentId: state.pathParameters['id']!,
               preview: !_signedIn,
             ),
+            routes: [
+              GoRoute(
+                path: 'report',
+                redirect: _previewOnly,
+                builder: (context, state) => ExpertReportView(
+                  key: _dataKey(state),
+                  repository: _marketplace(context, state),
+                  report: previewExpertReport,
+                  workspaceId: _workspaceOf(state),
+                  talentId: state.pathParameters['id']!,
+                  preview: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     ],
   ),
+  GoRoute(
+    path: AppRouter.teamMembers,
+    redirect: _previewOnly,
+    builder: (context, state) => TeamMembersView(
+      key: _dataKey(state),
+      repository: const PreviewAccessControlRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.helpRequest,
+    redirect: _previewOnly,
+    builder: (context, state) => HelpRequestView(
+      key: _dataKey(state),
+      repository: const PreviewHelpRequestsRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.hiringTeam,
+    redirect: _previewOnly,
+    builder: (context, state) => BuildTeamView(
+      key: _dataKey(state),
+      repository: const PreviewHiringRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.hiringRequests,
+    redirect: _previewOnly,
+    builder: (context, state) => HiringRequestsView(
+      key: _dataKey(state),
+      repository: const PreviewHiringRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: '${AppRouter.hiringRequests}/:id',
+    redirect: _previewOnly,
+    builder: (context, state) => HiringRequestView(
+      key: _dataKey(state),
+      repository: const PreviewHiringRepository(),
+      workspaceId: _workspaceOf(state),
+      requestId: state.pathParameters['id']!,
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: '${AppRouter.hiringRequests}/:id/payment',
+    redirect: _previewOnly,
+    builder: (context, state) => PaymentReviewView(
+      key: _dataKey(state),
+      repository: const PreviewHiringRepository(),
+      workspaceId: _workspaceOf(state),
+      requestId: state.pathParameters['id']!,
+      preview: true,
+    ),
+  ),
+  GoRoute(
+    path: '${AppRouter.hiringItems}/:id',
+    redirect: _previewOnly,
+    builder: (context, state) => HiringItemView(
+      key: _dataKey(state),
+      repository: const PreviewHiringRepository(),
+      workspaceId: _workspaceOf(state),
+      itemId: state.pathParameters['id']!,
+      preview: true,
+    ),
+  ),
 ];
+
+/// Hiring, assistance and roles are built from Figma and not connected to the API
+/// yet: only the signed-out preview opens them, so no client sees sample data.
+String? _previewOnly(BuildContext context, GoRouterState state) =>
+    _workspaceOnly(context, state) ??
+    (_signedIn ? AppRouter.dashboardOf(_workspaceOf(state)) : null);
 
 /// Another workspace, talent or session is another screen: without a key the
 /// router keeps the old one (and its data) on the same path.
