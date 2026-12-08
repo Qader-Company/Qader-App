@@ -17,6 +17,7 @@ import '../widgets/marketplace_messages.dart';
 import '../widgets/marketplace_profile_sections.dart';
 import '../widgets/marketplace_skeleton.dart';
 import '../widgets/marketplace_talent_parts.dart';
+import '../widgets/replacement_offer_dialog.dart';
 
 /// One talent of the marketplace. Pops `true` when the squad changed.
 class MarketplaceProfileView extends StatelessWidget {
@@ -26,11 +27,16 @@ class MarketplaceProfileView extends StatelessWidget {
     required this.workspaceId,
     required this.talentId,
     this.preview = false,
+    this.replacing,
   });
   final MarketplaceRepository repository;
   final String workspaceId;
   final String talentId;
   final bool preview;
+
+  /// The offer made to the talent being replaced: the talent is then
+  /// offered that place instead of joining the squad.
+  final PreviousOffer? replacing;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -78,6 +84,7 @@ class MarketplaceProfileView extends StatelessWidget {
         busy: state.busy,
         workspaceId: workspaceId,
         preview: preview,
+        replacing: replacing,
       );
     }
     if (state.failure case final failure?) {
@@ -105,11 +112,13 @@ class _Profile extends StatelessWidget {
     required this.busy,
     required this.workspaceId,
     required this.preview,
+    required this.replacing,
   });
   final MarketplaceProfile profile;
   final bool busy;
   final String workspaceId;
   final bool preview;
+  final PreviousOffer? replacing;
 
   static const _value = TextStyle(
     fontSize: 16,
@@ -214,7 +223,18 @@ class _Profile extends StatelessWidget {
               ),
             ),
           ],
-          if (talent.canRemove) ...[
+          if (replacing case final previous?) ...[
+            const SizedBox(height: 12),
+            DefaultButton.compact(
+              height: 44,
+              text: 'marketplace_use_as_replacement'.tr(context: context),
+              onPressed: () => showReplacementOffer(
+                context,
+                talent: talent,
+                previous: previous,
+              ),
+            ),
+          ] else if (talent.canRemove) ...[
             const SizedBox(height: 12),
             DefaultButton.compact(
               height: 44,

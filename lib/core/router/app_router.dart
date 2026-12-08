@@ -54,16 +54,22 @@ abstract class AppRouter {
         preview,
       );
 
+  /// [expertReport] is the bought Expert Opinion and [replacement] the
+  /// profile of a talent offered someone's place; both are preview only.
   static String marketplaceOf(
     String workspaceId, {
     bool preview = false,
     String? talentId,
     bool expertOpinion = false,
+    bool expertReport = false,
+    bool replacement = false,
   }) => withPreview(
     '$marketplace'
     '${talentId == null ? '' : '/${Uri.encodeComponent(talentId)}'}'
-    '${expertOpinion ? '/expert-opinion' : ''}'
-    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    '${expertOpinion || expertReport ? '/expert-opinion' : ''}'
+    '${expertReport ? '/report' : ''}'
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}'
+    '${replacement ? '&replacement=true' : ''}',
     preview,
   );
 

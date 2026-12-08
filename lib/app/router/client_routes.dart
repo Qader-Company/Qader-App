@@ -17,7 +17,9 @@ import '../../features/hiring/presentation/view/hiring_requests_view.dart';
 import '../../features/hiring/presentation/view/payment_review_view.dart';
 import '../../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
 import '../../features/talent_marketplace/presentation/preview/preview_marketplace_repository.dart';
+import '../../features/talent_marketplace/presentation/preview/expert_report_preview_data.dart';
 import '../../features/talent_marketplace/presentation/view/expert_opinion_view.dart';
+import '../../features/talent_marketplace/presentation/view/expert_report_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_profile_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_view.dart';
 import '../../features/workspaces/domain/repositories/workspaces_repository.dart';
@@ -82,6 +84,11 @@ final List<RouteBase> clientRoutes = [
           workspaceId: _workspaceOf(state),
           talentId: state.pathParameters['id']!,
           preview: !_signedIn,
+          // Replacing a talent is preview only until the API is connected.
+          replacing:
+              !_signedIn && state.uri.queryParameters['replacement'] == 'true'
+              ? previewPreviousOffer
+              : null,
         ),
         routes: [
           GoRoute(
@@ -93,6 +100,20 @@ final List<RouteBase> clientRoutes = [
               talentId: state.pathParameters['id']!,
               preview: !_signedIn,
             ),
+            routes: [
+              GoRoute(
+                path: 'report',
+                redirect: _previewOnly,
+                builder: (context, state) => ExpertReportView(
+                  key: _dataKey(state),
+                  repository: _marketplace(context, state),
+                  report: previewExpertReport,
+                  workspaceId: _workspaceOf(state),
+                  talentId: state.pathParameters['id']!,
+                  preview: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),

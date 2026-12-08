@@ -14,6 +14,8 @@ import 'package:qader/core/locale/language_manager.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/core/router/app_router.dart';
+import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
+import 'package:qader/features/talent_marketplace/presentation/view/expert_report_view.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_query.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_talent.dart';
@@ -216,6 +218,98 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('the preview shows the screens that wait for the API', (
+    tester,
+  ) async {
+    await start(tester);
+    // "New Hiring Request" turns the squad into a request.
+    await go(tester, AppRouter.marketplaceOf('1', preview: true));
+    await tester.tap(find.text('New Hiring Request'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BuildTeamView), findsOneWidget);
+
+    // A project opens in full.
+    await go(
+      tester,
+      AppRouter.marketplaceOf('1', talentId: '2847', preview: true),
+    );
+    await tester.scrollUntilVisible(find.text('FinanceHub Dashboard'), 300);
+    await tester.tap(find.text('FinanceHub Dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project Description'), findsOneWidget);
+    await capture(tester, 'marketplace_project');
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Project Description'), findsNothing);
+
+    // A replacement starts from the last offer's terms.
+    await go(
+      tester,
+      AppRouter.marketplaceOf(
+        '1',
+        talentId: '2847',
+        replacement: true,
+        preview: true,
+      ),
+    );
+    expect(find.text('Add to squad'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Use as Replacement'), 300);
+    await tester.tap(find.text('Use as Replacement'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement Offer'), findsOneWidget);
+    expect(find.text('6,500'), findsOneWidget);
+    expect(find.text('Hybrid Days'), findsNothing);
+    await capture(tester, 'marketplace_replacement');
+    await tester.tap(
+      find.descendant(of: find.byType(Dialog), matching: find.text('Hybrid')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hybrid Days'), findsOneWidget);
+    await tester.tap(find.text('Create New Offer'));
+    await tester.pumpAndSettle();
+    expect(find.text('6,500'), findsNothing);
+    expect(
+      find.text(
+        'These are the terms from your last offer to the previous talent.',
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.text('Send Replacement Offer'));
+    await tester.pumpAndSettle();
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replacement Offer'), findsNothing);
+
+    // Buying the Expert Opinion shows the report.
+    await go(
+      tester,
+      AppRouter.marketplaceOf(
+        '1',
+        talentId: '2847',
+        expertOpinion: true,
+        preview: true,
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('Buy Expert Review'), 300);
+    await tester.tap(find.text('Buy Expert Review'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExpertReportView), findsOneWidget);
+    expect(find.text('Evaluation Criteria'), findsOneWidget);
+    expect(find.bySemanticsLabel('Score 4 of 5'), findsWidgets);
+    await capture(tester, 'marketplace_expert_report');
+    await tester.scrollUntilVisible(find.text('Final Feedback *'), 300);
+    await capture(tester, 'marketplace_expert_report_feedback');
+
+    await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
+    await tester.pumpAndSettle();
+    await capture(tester, 'marketplace_expert_report_arabic');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('signed-in clients search, filter and build their squad', (
     tester,
   ) async {
@@ -282,6 +376,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MarketplaceView), findsOneWidget);
     expect(find.text('Add to squad'), findsOneWidget);
+
+    // What waits for the API stays out of a signed-in client's way.
+    await go(
+      tester,
+      AppRouter.marketplaceOf('3', talentId: '1', replacement: true),
+    );
+    expect(find.text('Use as Replacement'), findsNothing);
+    await go(
+      tester,
+      AppRouter.marketplaceOf('3', talentId: '1', expertReport: true),
+    );
+    expect(location(), AppRouter.dashboardOf('3'));
+    await go(tester, AppRouter.marketplaceOf('3'));
+    await tester.tap(find.text('New Hiring Request'));
+    await tester.pumpAndSettle();
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
 
     // Without a workspace there is nothing to show.
     await go(tester, AppRouter.marketplace);
