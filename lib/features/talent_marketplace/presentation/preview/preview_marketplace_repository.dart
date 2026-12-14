@@ -1,5 +1,7 @@
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../../domain/entities/expert_checkout.dart';
+import '../../domain/entities/expert_report.dart';
 import '../../domain/entities/marketplace_query.dart';
 import '../../domain/entities/marketplace_talent.dart';
 import '../../domain/repositories/marketplace_repository.dart';
@@ -139,4 +141,27 @@ class PreviewMarketplaceRepository implements MarketplaceRepository {
     String workspaceId,
     String talentId,
   ) async => const Right(null);
+
+  // The preview opens the sample report instead of buying.
+  static const _pending = Left<Failure, Never>(
+    ServerFailure(message: 'service_pending'),
+  );
+
+  @override
+  Future<Either<Failure, ExpertReport?>> expertOpinion(
+    String workspaceId,
+    String talentId,
+  ) async => const Right(null);
+
+  @override
+  Future<Either<Failure, ExpertCheckout>> buyExpertOpinion(
+    String workspaceId,
+    String talentId,
+  ) async => _pending;
+
+  @override
+  Future<Either<Failure, PaymentState>> payment(
+    String workspaceId,
+    String reference,
+  ) async => _pending;
 }

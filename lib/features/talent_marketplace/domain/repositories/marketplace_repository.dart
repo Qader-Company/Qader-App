@@ -1,5 +1,7 @@
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../entities/expert_checkout.dart';
+import '../entities/expert_report.dart';
 import '../entities/marketplace_query.dart';
 import '../entities/marketplace_talent.dart';
 
@@ -21,5 +23,23 @@ abstract class MarketplaceRepository {
   Future<Either<Failure, void>> removeFromSquad(
     String workspaceId,
     String talentId,
+  );
+
+  /// The talent's Expert Opinion; `null` while it is not bought (403).
+  Future<Either<Failure, ExpertReport?>> expertOpinion(
+    String workspaceId,
+    String talentId,
+  );
+
+  /// Starts buying the Expert Opinion; nothing is paid until the client
+  /// pays on the checkout page.
+  Future<Either<Failure, ExpertCheckout>> buyExpertOpinion(
+    String workspaceId,
+    String talentId,
+  );
+
+  Future<Either<Failure, PaymentState>> payment(
+    String workspaceId,
+    String reference,
   );
 }

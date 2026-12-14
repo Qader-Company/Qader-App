@@ -56,7 +56,10 @@ class MarketplaceProfileView extends StatelessWidget {
                 if (!popped) context.pop(true);
               },
               child: ClientPage(
-                fab: const ClientSupportButton(),
+                fab: ClientSupportButton(
+                  workspaceId: workspaceId,
+                  preview: preview,
+                ),
                 drawer: ClientDrawer(
                   workspaceId: workspaceId,
                   preview: preview,
@@ -66,7 +69,7 @@ class MarketplaceProfileView extends StatelessWidget {
                   child: Column(
                     children: [
                       const SizedBox(height: 4),
-                      const AppHomeHeader(),
+                      AppHomeHeader(workspaceId: workspaceId),
                       Expanded(child: _content(context, state)),
                     ],
                   ),
@@ -121,7 +124,7 @@ class _Profile extends StatelessWidget {
   final PreviousOffer? replacing;
 
   static const _value = TextStyle(
-    fontSize: 16,
+    fontSize: 14,
     height: 1.5,
     fontWeight: FontWeight.w600,
   );
@@ -249,6 +252,11 @@ class _Profile extends StatelessWidget {
             DefaultButton.compact(
               height: 44,
               isLoading: busy,
+              icon: const Icon(
+                Icons.person_add_alt_outlined,
+                size: 18,
+                color: Colors.white,
+              ),
               text: 'marketplace_add_to_squad'.tr(context: context),
               onPressed: preview
                   ? () =>

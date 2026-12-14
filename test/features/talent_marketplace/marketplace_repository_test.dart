@@ -3,6 +3,7 @@ import 'package:qader/core/network/api_consumer.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/talent_marketplace/data/repositories/api_marketplace_repository.dart';
+import 'package:qader/features/talent_marketplace/domain/entities/expert_checkout.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_query.dart';
 
 class _Api extends Fake implements ApiConsumer {
@@ -315,5 +316,132 @@ void main() {
     expect(toggled.isFiltered, isTrue);
     expect(toggled.toggled('skill_ids', '3').isFiltered, isFalse);
     expect(query.withValue('sort', ' ').isFiltered, isFalse);
+  });
+
+  group('expert opinion', () {
+    // Apidog examples of Get / Purchase Qader Expert Opinion and the
+    // payment status.
+    const opinion = {
+      'success': true,
+      'data': {
+        'talent_code': 'QDR-9102',
+        'ratings': {
+          'technical_skills': 4,
+          'communication_skills': 5,
+          'problem_solving': 4,
+          'soft_skills': 5,
+        },
+        'average_rating': 4.5,
+        'recommended_salary': {
+          'min': '6500.0000',
+          'max': '8500.0000',
+          'currency': {'id': 1, 'code': 'USD', 'symbol': r'$'},
+        },
+        'reports': {
+          'hr': 'Demonstrates strong leadership and collaboration.',
+          'technical': 'Exhibits advanced technical proficiency.',
+          'psychology': 'Displays adaptability and composure under pressure.',
+        },
+        'final_feedback': 'Recommended for hiring.',
+        'tips': [
+          {
+            'title': 'Expand project details',
+            'priority': 'medium',
+            'description': 'Explain your role.',
+            'display_order': 2,
+          },
+          {
+            'title': 'Highlight measurable impact',
+            'priority': 'high',
+            'description': 'Add measurable outcomes.',
+            'display_order': 1,
+          },
+        ],
+      },
+    };
+
+    test('reads the bought report', () async {
+      final api = _Api(opinion);
+      final report = (await ApiMarketplaceRepository(
+        api,
+      ).expertOpinion('3', '7')).getOrThrow()!;
+      expect(
+        api.path,
+        '/client/workspaces/3/talent-marketplace/7/expert-opinion',
+      );
+      expect(report.criteria.map((c) => (c.name, c.score)), [
+        ('technical_skills', 4),
+        ('communication_skills', 5),
+        ('problem_solving', 4),
+        ('soft_skills', 5),
+      ]);
+      expect(report.hrReport, startsWith('Demonstrates'));
+      expect(report.finalFeedback, 'Recommended for hiring.');
+      expect(report.salary!.min, 6500);
+      expect(report.salary!.currency, r'$');
+      expect(
+        report.tips.map((tip) => tip.title).first,
+        'Highlight measurable impact',
+      );
+    });
+
+    test('403 means not bought yet', () async {
+      final api = _Api(null)
+        ..failure = const ServerFailure(
+          message: 'Purchase the expert opinion to view this report.',
+          statusCode: 403,
+        );
+      final result = await ApiMarketplaceRepository(
+        api,
+      ).expertOpinion('3', '7');
+      expect(result.getOrThrow(), isNull);
+    });
+
+    test('checkout and payment status', () async {
+      final api = _Api({
+        'success': true,
+        'data': {
+          'payment': {
+            'reference': 'e0b12a2f-b56a-47fb-b8ef-554b28c67dda',
+            'service': 'qader_expert_opinion',
+            'amount': '250.0000',
+            'currency': 'EGP',
+            'status': 'processing',
+            'paid_at': null,
+          },
+          'checkout': {
+            'mode': 'redirect',
+            'checkout_url': 'https://gateway.example/checkout/123',
+            'client_token': null,
+            'public_config': [],
+            'expires_at': '2026-11-25T12:30:00+00:00',
+          },
+        },
+      });
+      final repository = ApiMarketplaceRepository(api);
+      final checkout = (await repository.buyExpertOpinion(
+        '3',
+        '7',
+      )).getOrThrow();
+      expect(api.method, 'POST');
+      expect(
+        api.path,
+        '/client/workspaces/3/talent-marketplace/7/expert-opinion/checkout',
+      );
+      expect(checkout.reference, 'e0b12a2f-b56a-47fb-b8ef-554b28c67dda');
+      expect(checkout.url.host, 'gateway.example');
+
+      api.response = {
+        'success': true,
+        'data': {'reference': checkout.reference, 'status': 'paid'},
+      };
+      expect(
+        (await repository.payment('3', checkout.reference)).getOrThrow(),
+        PaymentState.paid,
+      );
+      expect(api.path, '/client/workspaces/3/payments/${checkout.reference}');
+      expect(paymentStateOf('processing'), PaymentState.processing);
+      expect(paymentStateOf('failed'), PaymentState.notPaid);
+    });
   });
 }

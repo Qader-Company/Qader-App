@@ -12,15 +12,20 @@ import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/marketplace_talent.dart';
 import '../../domain/repositories/marketplace_repository.dart';
+import '../cubit/expert_opinion_cubit.dart';
 import '../cubit/marketplace_profile_cubit.dart';
+import '../widgets/expert_purchase_listener.dart';
+import '../widgets/expert_report_body.dart';
 import '../widgets/marketplace_card.dart';
 import '../widgets/marketplace_messages.dart';
 import '../widgets/marketplace_profile_sections.dart';
 import '../widgets/marketplace_skeleton.dart';
 
-/// What the Qader Expert Opinion includes, before it is bought. Figma shows
-/// a price, but no API answer carries one yet, so none is shown; buying and
-/// the report itself come with the payment flow.
+/// The talent's Qader Expert Opinion: the report once bought, otherwise
+/// what it includes and how to buy it. Payment happens on the gateway's
+/// page; back in the app, the payment is checked and the report loads.
+///
+/// The preview never buys: its button opens the sample report.
 class ExpertOpinionView extends StatelessWidget {
   const ExpertOpinionView({
     super.key,
@@ -35,49 +40,36 @@ class ExpertOpinionView extends StatelessWidget {
   final bool preview;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) =>
-        MarketplaceProfileCubit(repository, workspaceId, talentId)..load(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (_) =>
+            MarketplaceProfileCubit(repository, workspaceId, talentId)..load(),
+      ),
+      BlocProvider(
+        create: (_) =>
+            ExpertOpinionCubit(repository, workspaceId, talentId)..load(),
+      ),
+    ],
     child: ClientPage(
-      fab: const ClientSupportButton(),
+      fab: ClientSupportButton(workspaceId: workspaceId, preview: preview),
       drawer: ClientDrawer(workspaceId: workspaceId, preview: preview),
       child: Builder(
         builder: (context) => LocaleChangeListener(
-          onChanged: context.read<MarketplaceProfileCubit>().load,
-          child: Column(
-            children: [
-              const SizedBox(height: 4),
-              const AppHomeHeader(),
-              Expanded(
-                child:
-                    BlocBuilder<
-                      MarketplaceProfileCubit,
-                      MarketplaceProfileState
-                    >(
-                      builder: (context, state) {
-                        if (state.profile case final profile?) {
-                          return _Opinion(
-                            talent: profile.talent,
-                            workspaceId: workspaceId,
-                            preview: preview,
-                          );
-                        }
-                        if (state.failure case final failure?) {
-                          return MarketplaceFailure(
-                            failure: failure,
-                            onRetry: context
-                                .read<MarketplaceProfileCubit>()
-                                .load,
-                          );
-                        }
-                        return const SingleChildScrollView(
-                          padding: EdgeInsets.all(16),
-                          child: MarketplaceProfileSkeleton(),
-                        );
-                      },
-                    ),
-              ),
-            ],
+          onChanged: () {
+            context.read<MarketplaceProfileCubit>().load();
+            context.read<ExpertOpinionCubit>().load();
+          },
+          child: ExpertPurchaseListener(
+            child: Column(
+              children: [
+                const SizedBox(height: 4),
+                AppHomeHeader(workspaceId: workspaceId),
+                Expanded(
+                  child: _Body(workspaceId: workspaceId, preview: preview),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -85,15 +77,66 @@ class ExpertOpinionView extends StatelessWidget {
   );
 }
 
+class _Body extends StatelessWidget {
+  const _Body({required this.workspaceId, required this.preview});
+  final String workspaceId;
+  final bool preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final profileCubit = context.read<MarketplaceProfileCubit>();
+    final expertCubit = context.read<ExpertOpinionCubit>();
+    final profile = context.watch<MarketplaceProfileCubit>().state;
+    final expert = context.watch<ExpertOpinionCubit>().state;
+    final talent = profile.profile?.talent;
+    if (talent == null && profile.failure != null) {
+      return MarketplaceFailure(
+        failure: profile.failure!,
+        onRetry: profileCubit.load,
+      );
+    }
+    if (expert.failure case final failure?) {
+      return MarketplaceFailure(failure: failure, onRetry: expertCubit.load);
+    }
+    if (talent == null || expert.loading) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: MarketplaceProfileSkeleton(),
+      );
+    }
+    if (expert.report case final report?) {
+      return ExpertReportBody(
+        talent: talent,
+        report: report,
+        busy: profile.busy,
+        onAddToSquad: talent.canAdd ? profileCubit.addToSquad : null,
+      );
+    }
+    return _Opinion(
+      talent: talent,
+      workspaceId: workspaceId,
+      preview: preview,
+      waiting: expert.checkout != null,
+      busy: expert.busy,
+    );
+  }
+}
+
 class _Opinion extends StatelessWidget {
   const _Opinion({
     required this.talent,
     required this.workspaceId,
     required this.preview,
+    required this.waiting,
+    required this.busy,
   });
   final MarketplaceTalent talent;
   final String workspaceId;
   final bool preview;
+
+  /// A checkout is open: the client may have paid on its page.
+  final bool waiting;
+  final bool busy;
 
   static const _included = [
     'scores',
@@ -196,7 +239,12 @@ class _Opinion extends StatelessWidget {
               const SizedBox(height: 12),
               DefaultButton.compact(
                 height: 48,
-                text: 'marketplace_expert_buy'.tr(context: context),
+                isLoading: busy,
+                text:
+                    (waiting
+                            ? 'marketplace_expert_check_payment'
+                            : 'marketplace_expert_buy')
+                        .tr(context: context),
                 // A preview shows what the bought report looks like.
                 onPressed: preview
                     ? () => context.push(
@@ -207,8 +255,9 @@ class _Opinion extends StatelessWidget {
                           preview: true,
                         ),
                       )
-                    : () =>
-                          showPendingFeature(context, 'marketplace_expert_buy'),
+                    : waiting
+                    ? context.read<ExpertOpinionCubit>().checkPayment
+                    : context.read<ExpertOpinionCubit>().buy,
               ),
             ],
           ),
@@ -243,8 +292,8 @@ class _Included extends StatelessWidget {
             Text(
               'marketplace_expert_${name}_body'.tr(context: context),
               style: const TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
+                fontSize: 12,
+                height: 1.5,
                 color: AppColors.neutral500,
               ),
             ),

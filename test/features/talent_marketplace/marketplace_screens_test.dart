@@ -391,9 +391,7 @@ void main() {
     await go(tester, AppRouter.marketplaceOf('3'));
     await tester.tap(find.text('New Hiring Request'));
     await tester.pumpAndSettle();
-    expect(find.text('This service is not connected yet.'), findsOneWidget);
-    await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
+    expect(find.byType(BuildTeamView), findsOneWidget);
 
     // Without a workspace there is nothing to show.
     await go(tester, AppRouter.marketplace);

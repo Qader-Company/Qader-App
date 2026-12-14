@@ -45,7 +45,7 @@ class _Pill extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: AppColors.blueSoft,
       borderRadius: BorderRadius.circular(100),
@@ -53,7 +53,7 @@ class _Pill extends StatelessWidget {
     child: Text(
       text,
       style: const TextStyle(
-        fontSize: 10,
+        fontSize: 12,
         height: 1.5,
         color: QaderDesign.primary,
       ),
@@ -67,7 +67,7 @@ class _Criterion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(8),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: AppColors.neutral100,
       borderRadius: BorderRadius.circular(12),
@@ -76,9 +76,9 @@ class _Criterion extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          criterion.name,
+          _label(context, criterion.name),
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: 14,
             height: 1.5,
             fontWeight: FontWeight.w600,
           ),
@@ -97,8 +97,20 @@ class _Criterion extends StatelessWidget {
             child: Row(
               children: [
                 for (var score = 1; score <= 5; score++) ...[
-                  if (score > 1) const SizedBox(width: 8),
-                  _Score(score, selected: score == criterion.score),
+                  if (score > 1) const SizedBox(width: 10),
+                  // Figma's 44 px boxes, narrower only on small screens.
+                  Flexible(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 44),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: _Score(
+                          score,
+                          selected: score == criterion.score,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -109,23 +121,41 @@ class _Criterion extends StatelessWidget {
   );
 }
 
+/// The four ratings Apidog shows get translated labels; any other key is
+/// shown in words, and preview labels as they are.
+const _knownRatings = {
+  'technical_skills',
+  'communication_skills',
+  'problem_solving',
+  'soft_skills',
+};
+
+String _label(BuildContext context, String name) {
+  if (_knownRatings.contains(name)) {
+    return 'marketplace_rating_$name'.tr(context: context);
+  }
+  return name
+      .split('_')
+      .where((word) => word.isNotEmpty)
+      .map((word) => word[0].toUpperCase() + word.substring(1))
+      .join(' ');
+}
+
 class _Score extends StatelessWidget {
   const _Score(this.score, {required this.selected});
   final int score;
   final bool selected;
   @override
   Widget build(BuildContext context) => Container(
-    width: 26,
-    height: 26,
     alignment: Alignment.center,
     decoration: BoxDecoration(
       color: selected ? AppColors.yellow50 : Colors.white,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(8),
     ),
     child: Text(
       '$score',
       style: TextStyle(
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: FontWeight.w500,
         color: selected ? AppColors.yellow600 : QaderDesign.ink,
       ),
