@@ -4,6 +4,7 @@ import '../../domain/entities/help_request_options.dart';
 import '../../domain/repositories/help_requests_repository.dart';
 
 /// Sample choices for the preview route only: never real account data.
+/// Sending says that the service is not connected.
 class PreviewHelpRequestsRepository implements HelpRequestsRepository {
   const PreviewHelpRequestsRepository();
 
@@ -11,6 +12,12 @@ class PreviewHelpRequestsRepository implements HelpRequestsRepository {
   Future<Either<Failure, HelpRequestOptions>> options(
     String workspaceId,
   ) async => const Right(previewHelpOptions);
+
+  @override
+  Future<Either<Failure, void>> send(
+    String workspaceId,
+    HelpRequestDraft request,
+  ) async => const Left(ServerFailure(message: 'service_pending'));
 }
 
 const previewHelpOptions = HelpRequestOptions(

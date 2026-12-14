@@ -147,11 +147,12 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'A QA engineer');
     await tester.enterText(find.byType(TextFormField).last, 'a@b.co');
     await capture(tester, 'help_request_other');
+    // The preview sends nothing: it says so.
     await tester.tap(find.text('Submit Request'));
     await tester.pumpAndSettle();
-    expect(find.text('Request Submitted Successfully'), findsOneWidget);
-    await capture(tester, 'help_request_sent');
-    await tester.tapAt(const Offset(10, 10));
+    expect(find.text('Request Submitted Successfully'), findsNothing);
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     // WhatsApp takes a phone number instead.
@@ -166,16 +167,52 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('signed-in clients never see the sample form', (tester) async {
+  testWidgets('signed-in clients send their request', (tester) async {
     await start(tester);
     final preferences = sl<AppPreferences>();
     await preferences.setAccountRole('client');
     await preferences.saveToken('access');
+    final repository = _Own();
+    sl.unregister<HelpRequestsRepository>();
+    sl.registerSingleton<HelpRequestsRepository>(repository);
     await go(tester, AppRouter.helpRequestOf('3'));
-    expect(
-      AppRouter.router.routerDelegate.currentConfiguration.uri.toString(),
-      AppRouter.dashboardOf('3'),
-    );
+    expect(find.byType(HelpRequestView), findsOneWidget);
+    // The account's own address is filled in.
+    expect(find.text('client@qader.test'), findsOneWidget);
+
+    await tester.tap(find.text('select an option'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hiring Support').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Request'));
+    await tester.pumpAndSettle();
+    expect(repository.sent?.type, 'hiring_support');
+    expect(repository.sent?.email, 'client@qader.test');
+    expect(find.text('Request Submitted Successfully'), findsOneWidget);
+    await capture(tester, 'help_request_sent');
     await tester.pumpWidget(const SizedBox.shrink());
   });
+}
+
+/// A client's own form, as the API repository gives it.
+class _Own extends PreviewHelpRequestsRepository {
+  HelpRequestDraft? sent;
+
+  @override
+  Future<Either<Failure, HelpRequestOptions>> options(String id) async =>
+      const Right(
+        HelpRequestOptions(
+          types: [HelpType(value: 'hiring_support', label: 'Hiring Support')],
+          email: 'client@qader.test',
+        ),
+      );
+
+  @override
+  Future<Either<Failure, void>> send(
+    String workspaceId,
+    HelpRequestDraft request,
+  ) async {
+    sent = request;
+    return const Right(null);
+  }
 }

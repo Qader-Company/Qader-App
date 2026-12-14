@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/helpers/validators.dart';
 import '../../../../core/widgets/app_home_header.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
 import '../../../../core/widgets/default_button.dart';
@@ -14,10 +15,11 @@ import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/help_request_options.dart';
 import '../../domain/repositories/help_requests_repository.dart';
 import '../cubit/help_request_cubit.dart';
+import '../widgets/help_phone.dart';
 import '../widgets/help_request_parts.dart';
 
-/// "Request Qader Assistance". Built from Figma; only the preview route
-/// opens it, and sending shows the success message without calling the API.
+/// "Request Qader Assistance": the client tells Qader what they need and how
+/// to reach them, and the request goes to the Qader team.
 class HelpRequestView extends StatelessWidget {
   const HelpRequestView({
     super.key,
@@ -40,12 +42,19 @@ class HelpRequestView extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 4),
-              const AppHomeHeader(),
+              AppHomeHeader(workspaceId: workspaceId),
               Expanded(
-                child: BlocBuilder<HelpRequestCubit, HelpRequestState>(
+                child: BlocConsumer<HelpRequestCubit, HelpRequestState>(
+                  listenWhen: (before, now) =>
+                      now.sent || now.sendFailure != null,
+                  listener: _onSent,
+                  buildWhen: (before, now) =>
+                      before.options != now.options ||
+                      before.failure != now.failure ||
+                      before.sending != now.sending,
                   builder: (context, state) {
                     if (state.options case final options?) {
-                      return _Form(options: options);
+                      return _Form(options: options, sending: state.sending);
                     }
                     if (state.failure case final failure?) {
                       return HelpRequestFailure(
@@ -63,11 +72,31 @@ class HelpRequestView extends StatelessWidget {
       ),
     ),
   );
+
+  Future<void> _onSent(BuildContext context, HelpRequestState state) async {
+    if (state.sendFailure case final failure?) {
+      final message = failure.message;
+      showAppToast(
+        context,
+        message == 'service_pending' || message.startsWith('help_request_')
+            ? message.tr(context: context)
+            : message,
+        type: ToastType.error,
+      );
+      return;
+    }
+    await showHelpRequestSent(context);
+    // The request is with Qader now: back to where the client came from.
+    if (context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 }
 
 class _Form extends StatefulWidget {
-  const _Form({required this.options});
+  const _Form({required this.options, required this.sending});
   final HelpRequestOptions options;
+  final bool sending;
   @override
   State<_Form> createState() => _FormState();
 }
@@ -75,9 +104,13 @@ class _Form extends StatefulWidget {
 class _FormState extends State<_Form> {
   final _form = GlobalKey<FormState>();
   final _details = TextEditingController();
-  final _contact = TextEditingController();
+  late final _contact = TextEditingController(
+    text: widget.options.contact == HelpContact.email
+        ? widget.options.email
+        : null,
+  );
   HelpType? _type;
-  var _via = HelpContact.email;
+  late var _via = widget.options.contact;
 
   /// Errors show after the first try, then follow each change.
   var _validate = AutovalidateMode.disabled;
@@ -94,7 +127,27 @@ class _FormState extends State<_Form> {
       setState(() => _validate = AutovalidateMode.onUserInteraction);
       return;
     }
-    await showHelpRequestSent(context);
+    final email = _via == HelpContact.email;
+    final phone = email ? null : splitPhone(_contact.text);
+    await context.read<HelpRequestCubit>().send(
+      HelpRequestDraft(
+        type: _type!.value,
+        contact: _via,
+        details: _type!.needsDetails ? _details.text : '',
+        email: email ? _contact.text : '',
+        phoneCode: phone?.$1 ?? '',
+        phoneNumber: phone?.$2 ?? '',
+      ),
+    );
+  }
+
+  /// A WhatsApp number needs its country code, which the API takes apart.
+  String? _whatsapp(String? value) {
+    final text = value?.replaceAll(RegExp(r'[\s-]'), '');
+    return Validators.phone(text) ??
+        (splitPhone(text!) == null
+            ? 'help_request_whatsapp_code'.tr(context: context)
+            : null);
   }
 
   @override
@@ -167,7 +220,9 @@ class _FormState extends State<_Form> {
                   value: _via,
                   onChanged: (via) => setState(() {
                     _via = via;
-                    _contact.clear();
+                    _contact.text = via == HelpContact.email
+                        ? widget.options.email
+                        : '';
                   }),
                 ),
                 const SizedBox(height: 8),
@@ -190,7 +245,7 @@ class _FormState extends State<_Form> {
                     keyboardType: email
                         ? TextInputType.emailAddress
                         : TextInputType.phone,
-                    validator: email ? Validators.email : Validators.phone,
+                    validator: email ? Validators.email : _whatsapp,
                   ),
                 ),
               ],
@@ -201,6 +256,7 @@ class _FormState extends State<_Form> {
             child: DefaultButton.compact(
               height: 44,
               text: t('help_request_submit'),
+              isLoading: widget.sending,
               onPressed: _submit,
             ),
           ),
