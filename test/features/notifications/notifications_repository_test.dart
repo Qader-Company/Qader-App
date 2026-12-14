@@ -160,4 +160,57 @@ void main() {
     expect(notificationRoute(of('talent_application_accepted')), '/home');
     expect(notificationRoute(of('something_new')), isNull);
   });
+
+  test(
+    'a client workspace reads its own path (no workspaces/ segment)',
+    () async {
+      // Real GET /client/3/notifications test-env item: the talent shape plus
+      // `workspace_id`.
+      final api = _Api()
+        ..reply = {
+          'success': true,
+          'data': {
+            'notifications': [
+              {
+                'id': 'db5480f6-ecb3-45e8-ac15-67364edfc5ca',
+                'type': 'hiring_decision_deadline_reminder',
+                'title': 'Hiring decision due soon',
+                'body': 'Less than an hour is left to submit your decision.',
+                'target_id': 36,
+                'workspace_id': 3,
+                'read_at': null,
+                'created_at': '2026-12-03T22:56:02+00:00',
+              },
+            ],
+            'meta': {
+              'current_page': 1,
+              'last_page': 1,
+              'per_page': 20,
+              'total': 13,
+            },
+          },
+        };
+      final repository = ApiNotificationsRepository.client(api, '3');
+
+      final page = (await repository.loadNotifications()).getOrThrow();
+      expect(api.gets.single.$1, '/client/3/notifications');
+      expect(page.items.single.targetId, '36');
+      expect(page.total, 13);
+
+      await repository.markRead('db5480f6');
+      await repository.markAllRead();
+      expect(api.patches, [
+        '/client/3/notifications/db5480f6/read',
+        '/client/3/notifications/read-all',
+      ]);
+    },
+  );
+
+  test('client taps open the workspace hiring requests', () {
+    expect(
+      workspaceNotificationRoute('3', 'hiring_decision_required'),
+      '/hiring/requests?workspace=3',
+    );
+    expect(workspaceNotificationRoute('3', 'something_new'), isNull);
+  });
 }

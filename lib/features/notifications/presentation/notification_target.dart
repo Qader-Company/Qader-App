@@ -27,6 +27,13 @@ String? notificationRouteFor(String type, String? target) {
   return null;
 }
 
+/// Where tapping a notification of client workspace [workspaceId] leads.
+///
+/// `hiring_*` ones carry the hiring item (`target_id`) but not its request,
+/// which the item screen needs, so they open the workspace's requests.
+String? workspaceNotificationRoute(String workspaceId, String type) =>
+    type.startsWith('hiring_') ? AppRouter.hiringRequestsOf(workspaceId) : null;
+
 /// An icon for the kind of event; new backend types get the plain bell.
 IconData notificationIcon(String type) {
   if (type.contains('interview')) return Icons.event_outlined;

@@ -79,8 +79,7 @@ abstract class AppRouter {
         preview,
       );
 
-  /// "Team Members": the workspace's roles (`?workspace=`). Built from
-  /// Figma, not connected yet.
+  /// "Team Members": the workspace's roles (`?workspace=`).
   static const teamMembers = '/team-members';
 
   static String teamMembersOf(String workspaceId, {bool preview = false}) =>
@@ -89,8 +88,13 @@ abstract class AppRouter {
         preview,
       );
 
-  /// "Request Qader Assistance" (`?workspace=`). Built from Figma, not
-  /// connected yet.
+  /// A client workspace's notifications (`?workspace=`).
+  static const workspaceNotifications = '/workspace-notifications';
+
+  static String workspaceNotificationsOf(String workspaceId) =>
+      '$workspaceNotifications?workspace=${Uri.encodeQueryComponent(workspaceId)}';
+
+  /// "Request Qader Assistance" (`?workspace=`).
   static const helpRequest = '/help-request';
 
   static String helpRequestOf(String workspaceId, {bool preview = false}) =>
@@ -121,13 +125,16 @@ abstract class AppRouter {
     preview,
   );
 
+  /// Talent [itemId] of hiring request [requestId].
   static String hiringItemOf(
     String workspaceId,
+    String requestId,
     String itemId, {
     bool preview = false,
   }) => withPreview(
     '$hiringItems/${Uri.encodeComponent(itemId)}'
-    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
+    '?workspace=${Uri.encodeQueryComponent(workspaceId)}'
+    '&request=${Uri.encodeQueryComponent(requestId)}',
     preview,
   );
 

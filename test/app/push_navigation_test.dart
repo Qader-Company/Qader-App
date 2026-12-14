@@ -48,6 +48,29 @@ void main() {
     );
   });
 
+  test('a client push opens its workspace', () {
+    expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_interview_confirmed',
+          'target_id': 36,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      '/hiring/requests?workspace=3',
+    );
+    expect(
+      pushRoute(_push({'type': 'other', 'workspace_id': '3'}), client: true),
+      AppRouter.workspaceNotificationsOf('3'),
+    );
+    // No workspace: the client picks one.
+    expect(
+      pushRoute(_push({'type': 'hiring_offer_accepted'}), client: true),
+      AppRouter.workspaces,
+    );
+  });
+
   testWidgets('a tap opens the target over the current screen', (tester) async {
     final router = _router();
     addTearDown(router.dispose);
