@@ -13,6 +13,7 @@ import '../../features/notifications/data/repositories/api_notifications_reposit
 import '../../features/notifications/domain/repositories/device_token_repository.dart';
 import '../../features/notifications/domain/repositories/notifications_repository.dart';
 import '../../features/notifications/presentation/cubit/notification_badge_controller.dart';
+import '../../features/notifications/presentation/cubit/workspace_badges.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../core/storage/secure_app_preferences.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
@@ -23,6 +24,12 @@ import '../../features/auth/data/repositories/plugin_google_sign_in_client.dart'
 import '../../features/auth/domain/repositories/google_sign_in_client.dart';
 import '../../features/auth/presentation/cubit/auth_session_cubit.dart';
 import '../../features/offers/data/repositories/api_offers_repository.dart';
+import '../../features/access_control/data/repositories/api_access_control_repository.dart';
+import '../../features/access_control/domain/repositories/access_control_repository.dart';
+import '../../features/help_requests/data/repositories/api_help_requests_repository.dart';
+import '../../features/help_requests/domain/repositories/help_requests_repository.dart';
+import '../../features/hiring/data/repositories/api_hiring_repository.dart';
+import '../../features/hiring/domain/repositories/hiring_repository.dart';
 import '../../features/offers/domain/repositories/offers_repository.dart';
 import '../../features/talent_profile/data/repositories/api_talent_evaluation_repository.dart';
 import '../../features/talent_profile/data/repositories/api_talent_profile_repository.dart';
@@ -117,13 +124,22 @@ Future<void> initServiceLocator({AppPreferences? preferencesOverride}) async {
   sl.registerLazySingleton<NotificationBadge>(
     () => NotificationBadgeController(
       sl<NotificationsRepository>(),
-      // The bell reads talent notifications; clients get theirs with the
-      // client notification screens.
+      // The talent's bell; a client's belongs to one workspace (below).
       isSignedIn: () =>
           sl<AppPreferences>().isLoggedIn &&
           sl<AppPreferences>().getAccountRole() != 'client',
     ),
     dispose: (badge) => (badge as NotificationBadgeController).dispose(),
+  );
+  sl.registerLazySingleton<WorkspaceNotificationBadges>(
+    () => WorkspaceBadges(
+      (workspace) =>
+          ApiNotificationsRepository.client(sl<ApiConsumer>(), workspace),
+      isSignedIn: () =>
+          sl<AppPreferences>().isLoggedIn &&
+          sl<AppPreferences>().getAccountRole() == 'client',
+    ),
+    dispose: (badges) => (badges as WorkspaceBadges).dispose(),
   );
   sl.registerLazySingleton<TalentProfileRepository>(
     () => ApiTalentProfileRepository(sl<ApiConsumer>()),
@@ -133,6 +149,15 @@ Future<void> initServiceLocator({AppPreferences? preferencesOverride}) async {
   );
   sl.registerLazySingleton<MarketplaceRepository>(
     () => ApiMarketplaceRepository(sl<ApiConsumer>()),
+  );
+  sl.registerLazySingleton<AccessControlRepository>(
+    () => ApiAccessControlRepository(sl<ApiConsumer>()),
+  );
+  sl.registerLazySingleton<HelpRequestsRepository>(
+    () => ApiHelpRequestsRepository(sl<ApiConsumer>()),
+  );
+  sl.registerLazySingleton<HiringRepository>(
+    () => ApiHiringRepository(sl<ApiConsumer>()),
   );
   sl.registerLazySingleton<WorkspacesRepository>(
     () => ApiWorkspacesRepository(sl<ApiConsumer>()),
