@@ -2,8 +2,23 @@ import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
 import '../entities/team_roles.dart';
 
-/// Roles and permissions of a workspace's team. Only reads for now: the
-/// screens are built from Figma and not connected to the API yet.
+/// Roles and permissions of a workspace's team.
 abstract class AccessControlRepository {
   Future<Either<Failure, TeamRoles>> roles(String workspaceId);
+
+  Future<Either<Failure, void>> createRole(String workspaceId, RoleDraft role);
+
+  Future<Either<Failure, void>> updateRole(
+    String workspaceId,
+    String roleId,
+    RoleDraft role,
+  );
+
+  Future<Either<Failure, void>> deleteRole(String workspaceId, String roleId);
+
+  Future<Either<Failure, void>> setRoleActive(
+    String workspaceId,
+    String roleId, {
+    required bool active,
+  });
 }

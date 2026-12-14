@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_home_header.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
 import '../../../../core/widgets/default_button.dart';
@@ -13,8 +14,8 @@ import '../cubit/team_roles_cubit.dart';
 import '../widgets/role_card.dart';
 import '../widgets/role_sheet.dart';
 
-/// "Team Members": the workspace's roles. Built from Figma; only the preview
-/// route opens it, and every change says the service is not connected yet.
+/// "Team Members": the workspace's roles, which the client can add, change,
+/// switch on or off and delete. The owner's role is protected.
 class TeamMembersView extends StatelessWidget {
   const TeamMembersView({
     super.key,
@@ -30,7 +31,7 @@ class TeamMembersView extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => TeamRolesCubit(repository, workspaceId)..load(),
     child: ClientPage(
-      fab: const ClientSupportButton(),
+      fab: ClientSupportButton(workspaceId: workspaceId, preview: preview),
       drawer: ClientDrawer(workspaceId: workspaceId, preview: preview),
       child: Builder(
         builder: (context) => LocaleChangeListener(
@@ -38,12 +39,16 @@ class TeamMembersView extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 4),
-              const AppHomeHeader(),
+              AppHomeHeader(workspaceId: workspaceId),
               Expanded(
-                child: BlocBuilder<TeamRolesCubit, TeamRolesState>(
+                child: BlocConsumer<TeamRolesCubit, TeamRolesState>(
+                  listenWhen: (before, now) =>
+                      now.done != null || now.changeFailure != null,
+                  listener: _onResult,
                   builder: (context, state) => _Roles(
                     roles: state.roles,
                     failure: state.failure?.message,
+                    sending: state.sending,
                     onRetry: context.read<TeamRolesCubit>().load,
                   ),
                 ),
@@ -54,16 +59,54 @@ class TeamMembersView extends StatelessWidget {
       ),
     ),
   );
+
+  void _onResult(BuildContext context, TeamRolesState state) {
+    if (state.done case final done?) {
+      showAppToast(
+        context,
+        'roles_done_${done.name}'.tr(context: context),
+        type: ToastType.success,
+      );
+    } else if (state.changeFailure case final failure?) {
+      final message = failure.message;
+      showAppToast(
+        context,
+        message == 'service_pending' || message.startsWith('roles_')
+            ? message.tr(context: context)
+            : message,
+        type: ToastType.error,
+      );
+    }
+  }
+}
+
+/// Opens the role form and hands what the client asked for to the cubit.
+Future<void> _openRole(
+  BuildContext context,
+  List<PermissionGroup> groups, [
+  TeamRole? role,
+]) async {
+  final cubit = context.read<TeamRolesCubit>();
+  final result = await showRoleSheet(context, groups: groups, role: role);
+  switch (result) {
+    case SaveRole(:final draft):
+      await cubit.save(draft, roleId: role?.id);
+    case DeleteRole() when role != null:
+      await cubit.delete(role.id);
+    default:
+  }
 }
 
 class _Roles extends StatelessWidget {
   const _Roles({
     required this.roles,
     required this.failure,
+    required this.sending,
     required this.onRetry,
   });
   final TeamRoles? roles;
   final String? failure;
+  final bool sending;
   final VoidCallback onRetry;
 
   @override
@@ -78,9 +121,9 @@ class _Roles extends StatelessWidget {
       itemBuilder: (context, index) {
         if (index == 0) {
           return _Header(
-            onAdd: roles == null
+            onAdd: roles == null || sending
                 ? null
-                : () => showRoleSheet(context, groups: roles.groups),
+                : () => _openRole(context, roles.groups),
           );
         }
         if (roles == null) {
@@ -91,9 +134,19 @@ class _Roles extends StatelessWidget {
         final role = items[index - 1];
         return RoleCard(
           role: role,
-          onOpen: () =>
-              showRoleSheet(context, groups: roles.groups, role: role),
-          onActive: (_) => showPendingFeature(context, 'roles_activation'),
+          onOpen: role.protected
+              ? () => showAppToast(
+                  context,
+                  'roles_protected'.tr(context: context),
+                  type: ToastType.info,
+                )
+              : () => _openRole(context, roles.groups, role),
+          onActive: role.protected || sending
+              ? null
+              : (active) => context.read<TeamRolesCubit>().setActive(
+                  role.id,
+                  active: active,
+                ),
         );
       },
     );

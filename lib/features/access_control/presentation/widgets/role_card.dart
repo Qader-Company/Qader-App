@@ -14,7 +14,10 @@ class RoleCard extends StatelessWidget {
   });
   final TeamRole role;
   final VoidCallback onOpen;
-  final ValueChanged<bool> onActive;
+
+  /// `null` while the switch can't be used (a protected role, a change on
+  /// its way).
+  final ValueChanged<bool>? onActive;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -35,7 +38,7 @@ class RoleCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    role.name,
+                    role.nameIn(context.locale.languageCode),
                     style: const TextStyle(
                       fontSize: 18,
                       height: 1.5,
@@ -65,7 +68,7 @@ class RoleCard extends StatelessWidget {
 class RoleSwitch extends StatelessWidget {
   const RoleSwitch({super.key, required this.value, required this.onChanged});
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 40,
@@ -73,7 +76,7 @@ class RoleSwitch extends StatelessWidget {
     child: FittedBox(
       child: Switch(
         value: value,
-        activeTrackColor: QaderDesign.primary,
+        activeTrackColor: QaderDesign.blue,
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
         inactiveTrackColor: AppColors.neutral300,

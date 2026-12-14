@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
@@ -7,13 +8,27 @@ import '../../domain/entities/team_roles.dart';
 import 'delete_role_dialog.dart';
 import 'role_card.dart';
 
-/// "Create New Role", or the same form for [role]. Saving and deleting wait
-/// for the API.
-Future<void> showRoleSheet(
+/// What the role form asks for: save the draft, or delete the role.
+sealed class RoleSheetResult {
+  const RoleSheetResult();
+}
+
+class SaveRole extends RoleSheetResult {
+  const SaveRole(this.draft);
+  final RoleDraft draft;
+}
+
+class DeleteRole extends RoleSheetResult {
+  const DeleteRole();
+}
+
+/// "Create New Role", or the same form for [role]. Gives what the client
+/// asked for, or `null` when the sheet was closed.
+Future<RoleSheetResult?> showRoleSheet(
   BuildContext context, {
   required List<PermissionGroup> groups,
   TeamRole? role,
-}) => showModalBottomSheet<void>(
+}) => showModalBottomSheet<RoleSheetResult>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -55,9 +70,32 @@ class _RoleSheetState extends State<_RoleSheet> {
 
   Future<void> _delete() async {
     final role = widget.role!;
-    if (await confirmDeleteRole(context, role.name) && mounted) {
-      await showPendingFeature(context, 'roles_delete_title');
+    final name = role.nameIn(context.locale.languageCode);
+    if (await confirmDeleteRole(context, name) && mounted) {
+      Navigator.pop(context, const DeleteRole());
     }
+  }
+
+  void _save() {
+    if (_nameEn.text.trim().isEmpty) {
+      showAppToast(
+        context,
+        'roles_name_required'.tr(context: context),
+        type: ToastType.error,
+      );
+      return;
+    }
+    Navigator.pop(
+      context,
+      SaveRole(
+        RoleDraft(
+          nameEn: _nameEn.text,
+          nameAr: _nameAr.text,
+          active: _active,
+          permissionIds: _granted,
+        ),
+      ),
+    );
   }
 
   @override
@@ -162,10 +200,7 @@ class _RoleSheetState extends State<_RoleSheet> {
                     child: DefaultButton.compact(
                       height: 44,
                       text: t('roles_save'),
-                      onPressed: () => showPendingFeature(
-                        context,
-                        editing ? 'roles_edit_title' : 'roles_create_title',
-                      ),
+                      onPressed: _save,
                     ),
                   ),
                 ],

@@ -132,11 +132,11 @@ void main() {
     expect(find.text('Recruiter'), findsNWidgets(2));
     await capture(tester, 'team_members');
 
-    // Switching a role waits for the API.
+    // The preview sends nothing: it says so.
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(find.text('This service is not connected yet.'), findsOneWidget);
-    await tester.tap(find.text('Confirm'));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Add new role'));
@@ -166,10 +166,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Yes, Delete!'));
     await tester.pumpAndSettle();
+    expect(find.text('Edit Role'), findsNothing);
     expect(find.text('This service is not connected yet.'), findsOneWidget);
-    await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.text('Edit Role'))).pop();
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
@@ -179,16 +178,45 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('signed-in clients never see the sample roles', (tester) async {
+  testWidgets('signed-in clients see their own roles', (tester) async {
     await start(tester);
     final preferences = sl<AppPreferences>();
     await preferences.setAccountRole('client');
     await preferences.saveToken('access');
+    sl.unregister<AccessControlRepository>();
+    sl.registerSingleton<AccessControlRepository>(_OwnRoles());
     await go(tester, AppRouter.teamMembersOf('3'));
-    expect(
-      AppRouter.router.routerDelegate.currentConfiguration.uri.toString(),
-      AppRouter.dashboardOf('3'),
-    );
+    expect(find.byType(TeamMembersView), findsOneWidget);
+    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Recruiter'), findsNothing);
+
+    // The owner's role is protected.
+    await tester.tap(find.text('Owner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit Role'), findsNothing);
+    expect(find.text("The owner's role can't be changed."), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+}
+
+/// A client's own roles, as the API repository gives them.
+class _OwnRoles extends PreviewAccessControlRepository {
+  @override
+  Future<Either<Failure, TeamRoles>> roles(String workspaceId) async =>
+      const Right(
+        TeamRoles(
+          groups: [],
+          roles: [
+            TeamRole(
+              id: '3',
+              name: 'Owner',
+              nameEn: 'Owner',
+              userType: 'owner',
+              users: 1,
+              protected: true,
+            ),
+          ],
+        ),
+      );
 }

@@ -4,12 +4,43 @@ import '../../domain/entities/team_roles.dart';
 import '../../domain/repositories/access_control_repository.dart';
 
 /// Sample roles for the preview route only: never real account data.
+/// Changes say that the service is not connected.
 class PreviewAccessControlRepository implements AccessControlRepository {
   const PreviewAccessControlRepository();
+
+  static const _pending = Left<Failure, Never>(
+    ServerFailure(message: 'service_pending'),
+  );
 
   @override
   Future<Either<Failure, TeamRoles>> roles(String workspaceId) async =>
       Right(previewTeamRoles);
+
+  @override
+  Future<Either<Failure, void>> createRole(
+    String workspaceId,
+    RoleDraft role,
+  ) async => _pending;
+
+  @override
+  Future<Either<Failure, void>> updateRole(
+    String workspaceId,
+    String roleId,
+    RoleDraft role,
+  ) async => _pending;
+
+  @override
+  Future<Either<Failure, void>> deleteRole(
+    String workspaceId,
+    String roleId,
+  ) async => _pending;
+
+  @override
+  Future<Either<Failure, void>> setRoleActive(
+    String workspaceId,
+    String roleId, {
+    required bool active,
+  }) async => _pending;
 }
 
 PermissionGroup _group(String key, String label, List<String> actions) =>
