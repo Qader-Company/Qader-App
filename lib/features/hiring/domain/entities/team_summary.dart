@@ -14,7 +14,7 @@ class TeamSummary {
   });
 
   /// Talents without a contract type count in [talents] only; salaries not
-  /// typed yet count as zero.
+  /// typed yet count as zero. Each talent adds their contract's fixed fee.
   factory TeamSummary.of(HiringTeam team, List<HiringTerms> terms) {
     var managed = 0, oneTime = 0, interviews = 0;
     num managedSalaries = 0, managementFee = 0;
@@ -27,11 +27,11 @@ class TeamSummary {
       if (type.managed) {
         managed++;
         managedSalaries += salary;
-        managementFee += salary * type.feeRate;
+        managementFee += type.fee ?? 0;
       } else {
         oneTime++;
         oneTimeSalaries += salary;
-        hiringFee += salary * type.feeRate;
+        hiringFee += type.fee ?? 0;
       }
     }
     return TeamSummary(

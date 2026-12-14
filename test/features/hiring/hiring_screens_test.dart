@@ -7,6 +7,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_request.dart';
+import 'package:qader/features/hiring/domain/repositories/hiring_repository.dart';
+import 'package:qader/features/hiring/presentation/preview/preview_hiring_repository.dart';
 import 'package:qader/app/app.dart';
 import 'package:qader/app/di/dependencies.dart';
 import 'package:qader/core/env/app_env.dart';
@@ -15,6 +20,7 @@ import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_request_view.dart';
+import 'package:qader/features/hiring/presentation/cubit/hiring_requests_cubit.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_requests_view.dart';
 import 'package:qader/features/hiring/presentation/view/payment_review_view.dart';
 
@@ -180,7 +186,7 @@ void main() {
   testWidgets('every hiring state follows its Figma frame', (tester) async {
     await start(tester);
     Future<void> open(String id) =>
-        go(tester, AppRouter.hiringItemOf('1', id, preview: true));
+        go(tester, AppRouter.hiringItemOf('1', '1', id, preview: true));
 
     await open('awaitingResponse');
     expect(find.text('Hiring Progress'), findsOneWidget);
@@ -240,12 +246,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Interview — Jun 23, 2025 at 2:00 PM'), findsOneWidget);
     await capture(tester, 'hiring_item_hold_sheet');
+    // The preview sends nothing: the sheet closes and says so.
     await tester.tap(find.text('Put on Hold'));
     await tester.pumpAndSettle();
+    expect(find.text('Put Hiring on Hold?'), findsNothing);
     expect(find.text('This service is not connected yet.'), findsOneWidget);
-    await tester.tap(find.text('Confirm'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Keep Hiring'));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
     await open('interviewCancelledByTalent');
@@ -283,8 +289,25 @@ void main() {
     expect(find.byType(HiringRequestsView), findsOneWidget);
     expect(find.text('Active Workspace: Q3 Hiring Sprint'), findsOneWidget);
     await capture(tester, 'hiring_requests');
-    // Search and filters wait for the API.
+    // The search narrows the list once typing stops.
+    await tester.enterText(find.byType(TextField), '2024-001');
+    await tester.pump(HiringRequestsCubit.searchDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('HR-2024-002'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'nothing');
+    await tester.pump(HiringRequestsCubit.searchDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('No hiring requests match your search.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump(HiringRequestsCubit.searchDelay);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('All Statuses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Completed').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Completed'), findsOneWidget);
+    // Dates have no API yet.
+    await tester.tap(find.text('All Dates'));
     await tester.pumpAndSettle();
     expect(find.text('This service is not connected yet.'), findsOneWidget);
     await tester.tap(find.text('Confirm'));
@@ -316,7 +339,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('signed-in clients never see the sample hiring data', (
+  testWidgets('signed-in clients get their own requests, never the samples', (
     tester,
   ) async {
     await start(tester);
@@ -326,17 +349,80 @@ void main() {
     final preferences = sl<AppPreferences>();
     await preferences.setAccountRole('client');
     await preferences.saveToken('access');
-    for (final path in [
-      AppRouter.hiringTeamOf('3'),
-      AppRouter.hiringPaymentOf('3', 'sample'),
-      AppRouter.hiringItemOf('3', 'accepted'),
-      AppRouter.hiringRequestsOf('3'),
-      AppRouter.hiringRequestsOf('3', requestId: 'HR-2024-001'),
-    ]) {
-      await go(tester, path);
-      expect(location(), AppRouter.dashboardOf('3'));
-    }
+    sl.unregister<HiringRepository>();
+    sl.registerSingleton<HiringRepository>(const _OwnRequests());
+    // The payment review is not connected yet: still the preview only.
+    await go(tester, AppRouter.hiringPaymentOf('3', 'sample'));
+    expect(location(), AppRouter.dashboardOf('3'));
+
+    // The squad comes from the repository, and Confirm creates the request.
+    await go(tester, AppRouter.hiringTeamOf('3'));
+    expect(find.byType(BuildTeamView), findsOneWidget);
+    expect(
+      find.textContaining('QDR-9102', skipOffstage: false),
+      findsOneWidget,
+    );
+    final confirm = find.text('Confirm', skipOffstage: false);
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(find.text('This service is not connected yet.'), findsOneWidget);
+    expect(location(), AppRouter.hiringTeamOf('3'));
+
+    await go(tester, AppRouter.hiringRequestsOf('3'));
+    expect(find.text('HR-OWN-1'), findsOneWidget);
+    expect(find.text('HR-2024-001'), findsNothing);
+    await tester.tap(find.text('HR-OWN-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('QDR-OWN'), findsOneWidget);
     expect(find.text('QDR-9102'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+}
+
+/// A client's own requests, as the API repository gives them.
+class _OwnRequests extends PreviewHiringRepository {
+  const _OwnRequests();
+
+  @override
+  Future<Either<Failure, HiringRequestList>> requests(
+    String workspaceId, {
+    String search = '',
+    HiringRequestStatus? status,
+  }) async => const Right(
+    HiringRequestList(
+      requests: [
+        HiringRequestSummary(
+          id: '1',
+          code: 'HR-OWN-1',
+          statusLabel: 'Active',
+          talents: 1,
+          progress: 0,
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Future<Either<Failure, HiringRequest>> request(
+    String workspaceId,
+    String requestId,
+  ) async => const Right(
+    HiringRequest(
+      id: '1',
+      code: 'HR-OWN-1',
+      statusLabel: 'Active',
+      items: [
+        HiringRequestItem(
+          id: '17',
+          talentCode: 'QDR-OWN',
+          jobTitle: 'Frontend Developer',
+          stage: HiringRequestStage.interviewScheduling,
+          statusLabel: 'Interview',
+          salary: 26500,
+          currency: 'EGP',
+        ),
+      ],
+    ),
+  );
 }

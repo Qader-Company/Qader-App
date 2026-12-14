@@ -38,13 +38,14 @@ class WorkspaceDashboardView extends StatelessWidget {
       // its own "Request Assistance".
       fab: BlocSelector<WorkspaceDashboardCubit, WorkspaceDashboardState, bool>(
         selector: (state) => !(state.dashboard?.isEmpty ?? true),
-        builder: (context, show) =>
-            show ? const ClientSupportButton() : const SizedBox.shrink(),
+        builder: (context, show) => show
+            ? ClientSupportButton(workspaceId: workspaceId, preview: preview)
+            : const SizedBox.shrink(),
       ),
       child: Column(
         children: [
           const SizedBox(height: 4),
-          const AppHomeHeader(),
+          AppHomeHeader(workspaceId: workspaceId),
           // Backend text follows the app language: reload on change.
           Builder(
             builder: (context) => LocaleChangeListener(
@@ -65,41 +66,21 @@ class WorkspaceDashboardView extends StatelessWidget {
                             preview: preview,
                           ),
                         ),
-                        // Hiring is not connected yet: only the preview opens
-                        // its screens.
-                        onNewRequest: preview
-                            ? () => context.push(
-                                AppRouter.hiringTeamOf(
-                                  workspaceId,
-                                  preview: true,
-                                ),
-                              )
-                            : () => showPendingFeature(
-                                context,
-                                'workspace_new_hiring_request',
-                              ),
-                        onAssistance: preview
-                            ? () => context.push(
-                                AppRouter.helpRequestOf(
-                                  workspaceId,
-                                  preview: true,
-                                ),
-                              )
-                            : () => showPendingFeature(
-                                context,
-                                'workspace_get_help',
-                              ),
-                        onViewRequests: preview
-                            ? () => context.push(
-                                AppRouter.hiringRequestsOf(
-                                  workspaceId,
-                                  preview: true,
-                                ),
-                              )
-                            : () => showPendingFeature(
-                                context,
-                                'workspace_recent_requests',
-                              ),
+                        onNewRequest: () => context.push(
+                          AppRouter.hiringTeamOf(workspaceId, preview: preview),
+                        ),
+                        onAssistance: () => context.push(
+                          AppRouter.helpRequestOf(
+                            workspaceId,
+                            preview: preview,
+                          ),
+                        ),
+                        onViewRequests: () => context.push(
+                          AppRouter.hiringRequestsOf(
+                            workspaceId,
+                            preview: preview,
+                          ),
+                        ),
                       );
                     }
                     if (state.failure case final failure?) {

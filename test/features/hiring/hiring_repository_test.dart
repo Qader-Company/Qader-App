@@ -1,0 +1,325 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:qader/core/network/api_consumer.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/hiring/data/repositories/api_hiring_repository.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_item.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_request.dart';
+
+class _Api extends Fake implements ApiConsumer {
+  _Api(this.response);
+  Object? response;
+  Failure? failure;
+  String? path;
+  Map<String, dynamic>? query;
+
+  @override
+  Future<Either<Failure, T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    required T Function(dynamic) fromJson,
+  }) async {
+    this.path = path;
+    query = queryParameters;
+    return failure == null ? Right(fromJson(response)) : Left(failure!);
+  }
+
+  Object? body;
+
+  @override
+  Future<Either<Failure, T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    String? authToken,
+    String? contentType,
+    required T Function(dynamic) fromJson,
+  }) async {
+    this.path = path;
+    body = data;
+    return failure == null ? Right(fromJson(response)) : Left(failure!);
+  }
+}
+
+// Answers of the test server (GET, 2026-12-13), shortened.
+const _list = <String, Object?>{
+  'success': true,
+  'data': {
+    'requests': [
+      {
+        'id': 36,
+        'reference': 'HR-2026-MRL2CSMA',
+        'status': 'active',
+        'status_label': 'Active',
+        'workspace': null,
+        'items_count': 1,
+        'progress': 0,
+        'status_counts': <String, Object?>{},
+        'available_actions': ['view'],
+        'submitted_at': '2026-12-02T09:38:14.000000Z',
+        'created_at': '2026-12-02T09:38:14.000000Z',
+      },
+    ],
+    'meta': {'current_page': 1, 'last_page': 1, 'per_page': 15, 'total': 1},
+  },
+};
+
+Map<String, Object?> _item({
+  String status = 'interview',
+  Map<String, Object?>? interview = _interview,
+  String offerStatus = 'accepted',
+}) => {
+  'id': 17,
+  'reference': 'RI-2026-ZPLDWY2K',
+  'status': status,
+  'status_label': 'Interview',
+  'contract_type': 'managed',
+  'contract_configuration': {'name': 'Managed Contract', 'type': 'managed'},
+  'interview_required': true,
+  'talent': {
+    'id': 31,
+    'talent_code': 'QDR-MBSNYK40',
+    'job_title': {'id': 2, 'name': 'Frontend Developer'},
+  },
+  'offer': {
+    'id': 31,
+    'salary_amount': '26500.0000',
+    'currency': {'id': 1, 'code': 'EGP', 'symbol': 'E£'},
+    'work_type': 'full_time',
+    'work_mode': 'hybrid',
+    'work_start_day': 'sunday',
+    'work_end_day': 'thursday',
+    'work_start_time': '09:00:00',
+    'work_end_time': '17:00:00',
+    'notice_period_days': 30,
+    'work_location': 'Cairo, Egypt',
+    'status': offerStatus,
+    'sent_at': '2026-12-02T09:38:18.000000Z',
+    'responded_at': '2026-12-02T09:38:50.000000Z',
+  },
+  'interview': interview,
+  'available_actions': ['view', 'hold', 'cancel', 'submit_decision'],
+  'cancellation_reason': null,
+  'cancelled_by': null,
+  'cancelled_at': null,
+  'updated_at': '2026-12-03T10:58:30.000000Z',
+};
+
+const _interview = <String, Object?>{
+  'id': 11,
+  'status': 'completed',
+  'status_label': 'Completed',
+  'start': '2026-12-02T22:55:00.000000Z',
+  'end': '2026-12-02T23:55:00.000000Z',
+  'duration_minutes': 60,
+  'talent_response': {'status': 'accepted', 'reason': null},
+  'meeting_url': 'https://meet.google.com/abc-defg-hij',
+  'can_join': false,
+};
+
+Map<String, Object?> _request(Map<String, Object?> item) => {
+  'success': true,
+  'data': {
+    'id': 36,
+    'reference': 'HR-2026-MRL2CSMA',
+    'status': 'active',
+    'status_label': 'Active',
+    'workspace': {'id': 3, 'name': 'UI Test Workspace'},
+    'items_count': 1,
+    'progress': 0,
+    'items': [item],
+    'submitted_at': '2026-12-02T09:38:14.000000Z',
+  },
+};
+
+void main() {
+  test('reads the list of a workspace in one page', () async {
+    final api = _Api(_list);
+    final list = (await ApiHiringRepository(api).requests('3')).getOrThrow();
+
+    expect(api.path, '/client/workspaces/3/hiring-requests');
+    expect(api.query, {'per_page': 100});
+    final request = list.requests.single;
+    expect(request.id, '36');
+    expect(request.code, 'HR-2026-MRL2CSMA');
+    expect(request.statusLabel, 'Active');
+    expect(request.talents, 1);
+    expect(request.progress, 0);
+    expect(request.createdAt, DateTime.utc(2026, 12, 2, 9, 38, 14).toLocal());
+  });
+
+  test('search and status go to the API', () async {
+    final api = _Api(_list);
+    await ApiHiringRepository(
+      api,
+    ).requests('3', search: '  HR-26 ', status: HiringRequestStatus.completed);
+    expect(api.query, {
+      'per_page': 100,
+      'search': 'HR-26',
+      'status': 'completed',
+    });
+    await ApiHiringRepository(api).requests('3', search: 'x' * 120);
+    expect((api.query!['search'] as String).length, 100);
+  });
+
+  test('progress is a percentage', () async {
+    final data = Map<String, Object?>.from(_list['data']! as Map);
+    final raw = Map<String, Object?>.from((data['requests']! as List).first);
+    raw['progress'] = 50;
+    final api = _Api({
+      'success': true,
+      'data': {
+        'requests': [raw],
+      },
+    });
+    final list = (await ApiHiringRepository(api).requests('3')).getOrThrow();
+    expect(list.requests.single.progress, .5);
+  });
+
+  test('reads one request with its talents', () async {
+    final api = _Api(_request(_item()));
+    final request = (await ApiHiringRepository(
+      api,
+    ).request('3', '36')).getOrThrow();
+
+    expect(api.path, '/client/workspaces/3/hiring-requests/36');
+    expect(request.workspaceName, 'UI Test Workspace');
+    expect(request.managed, 1);
+    expect(request.oneTime, 0);
+    final item = request.items.single;
+    expect(item.id, '17');
+    expect(item.talentCode, 'QDR-MBSNYK40');
+    expect(item.jobTitle, 'Frontend Developer');
+    expect(item.stage, HiringRequestStage.interviewScheduling);
+    expect(item.statusLabel, 'Interview');
+    expect(item.salary, 26500);
+    expect(item.currency, 'EGP');
+    expect(item.contractType, 'Managed Contract');
+    expect(item.interviewRequired, isTrue);
+  });
+
+  test('reads one talent through its request', () async {
+    final api = _Api(_request(_item()));
+    final item = (await ApiHiringRepository(
+      api,
+    ).item('3', '36', '17')).getOrThrow();
+
+    expect(api.path, '/client/workspaces/3/hiring-requests/36');
+    expect(item.requestId, '36');
+    expect(item.talentId, '31');
+    expect(item.status, HiringItemStatus.interviewCompleted);
+    expect(item.workType, 'full_time');
+    expect(item.location, 'Cairo, Egypt');
+    expect(item.offer.salary, 26500);
+    expect(item.offer.noticeDays, 30);
+    expect(item.offer.startDay, 'sunday');
+    expect(item.offer.endTime, '17:00:00');
+    expect(item.interview!.minutes, 60);
+    expect(item.interview!.meetingLink, 'https://meet.google.com/abc-defg-hij');
+  });
+
+  test('maps the item and interview statuses to the screens', () async {
+    Future<HiringItemStatus> status(Map<String, Object?> item) async =>
+        (await ApiHiringRepository(
+          _Api(_request(item)),
+        ).item('3', '36', '17')).getOrThrow().status;
+
+    expect(
+      await status(_item(status: 'offer', interview: null, offerStatus: '')),
+      HiringItemStatus.awaitingResponse,
+    );
+    expect(
+      await status(
+        _item(status: 'offer', interview: null, offerStatus: 'rejected'),
+      ),
+      HiringItemStatus.talentRejected,
+    );
+    expect(await status(_item(status: 'on_hold')), HiringItemStatus.onHold);
+    expect(
+      await status(_item(status: 'cancelled')),
+      HiringItemStatus.cancelled,
+    );
+    expect(await status(_item(status: 'accepted')), HiringItemStatus.accepted);
+    expect(
+      await status(_item(interview: null)),
+      HiringItemStatus.waitingForTimes,
+    );
+    expect(
+      await status(_item(interview: {..._interview, 'status': 'confirmed'})),
+      HiringItemStatus.interviewScheduled,
+    );
+  });
+
+  test('a missing talent or an odd answer is a failure', () async {
+    final api = _Api(_request(_item()));
+    final repository = ApiHiringRepository(api);
+    expect(
+      (await repository.item('3', '36', '99')).getErrorOrThrow().message,
+      'hiring_not_found',
+    );
+
+    api.response = {'success': false};
+    expect(
+      (await repository.requests('3')).getErrorOrThrow().message,
+      'hiring_invalid_response',
+    );
+
+    api.failure = const NetworkFailure(message: 'offline');
+    expect((await repository.request('3', '36')).isError, isTrue);
+  });
+
+  group('actions', () {
+    const ws = '/client/workspaces/3';
+    late _Api api;
+    late ApiHiringRepository repository;
+    setUp(() {
+      api = _Api({'success': true, 'message': 'Done.'});
+      repository = ApiHiringRepository(api);
+    });
+
+    test('hold, resume and cancel post to the item', () async {
+      expect((await repository.hold('3', '17', reason: ' ')).isError, isFalse);
+      expect(api.path, '$ws/hiring-request-items/17/hold');
+      expect(api.body, isNull, reason: 'an empty reason is left out');
+
+      await repository.resume('3', '17');
+      expect(api.path, '$ws/hiring-request-items/17/resume');
+
+      await repository.cancel('3', '17', reason: 'Filled');
+      expect(api.path, '$ws/hiring-request-items/17/cancel');
+      expect(api.body, {'reason': 'Filled'});
+    });
+
+    test('decide sends proceed or reject', () async {
+      await repository.decide('3', '17', proceed: true);
+      expect(api.path, '$ws/hiring-request-items/17/decision');
+      expect(api.body, {'decision': 'proceed'});
+
+      await repository.decide('3', '17', proceed: false, reason: 'Skills');
+      expect(api.body, {'decision': 'reject', 'reason': 'Skills'});
+    });
+
+    test('a new interview time goes to the interview', () async {
+      await repository.requestNewInterviewTime('3', '11', reason: 'Travel');
+      expect(api.path, '$ws/hiring-interviews/11/request-schedule-change');
+      expect(api.body, {'reason': 'Travel'});
+    });
+
+    test('a refused action is a failure', () async {
+      api.response = {'success': false};
+      expect((await repository.resume('3', '17')).isError, isTrue);
+      api.failure = const ServerFailure(message: 'Not allowed.');
+      final result = await repository.resume('3', '17');
+      expect(result.getErrorOrThrow().message, 'Not allowed.');
+    });
+  });
+
+  test('the item keeps the backend actions and the interview id', () async {
+    final api = _Api(_request(_item()));
+    final item = (await ApiHiringRepository(
+      api,
+    ).item('3', '36', '17')).getOrThrow();
+    expect(item.actions, containsAll(['hold', 'cancel', 'submit_decision']));
+    expect(item.interview?.id, '11');
+  });
+}

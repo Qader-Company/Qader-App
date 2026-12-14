@@ -6,6 +6,7 @@ import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../../talent_marketplace/presentation/widgets/marketplace_talent_parts.dart';
 import '../../domain/entities/hiring_team.dart';
+import 'hiring_copy.dart';
 import 'hiring_widgets.dart';
 
 /// One talent of the squad and the offer the client makes them.
@@ -19,7 +20,6 @@ class TeamMemberCard extends StatefulWidget {
     required this.checked,
     required this.onChecked,
     required this.onChanged,
-    required this.onCurrency,
     required this.onRemove,
   });
   final HiringTeam team;
@@ -31,15 +31,15 @@ class TeamMemberCard extends StatefulWidget {
   final bool checked;
   final VoidCallback onChecked;
   final ValueChanged<HiringTerms> onChanged;
-  final ValueChanged<String> onCurrency;
-  final VoidCallback onRemove;
+
+  /// `null` while a change is being sent.
+  final VoidCallback? onRemove;
 
   @override
   State<TeamMemberCard> createState() => _TeamMemberCardState();
 }
 
 class _TeamMemberCardState extends State<TeamMemberCard> {
-  late final _hours = TextEditingController(text: widget.terms.hours);
   late final _offer = TextEditingController(
     text: switch (widget.terms.monthlyOffer) {
       final num offer => NumberFormat('#,##0.##', 'en').format(offer),
@@ -52,7 +52,6 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
 
   @override
   void dispose() {
-    _hours.dispose();
     _offer.dispose();
     super.dispose();
   }
@@ -74,20 +73,20 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
     return null;
   }
 
-  Widget _dropdown(
-    String labelKey,
-    List<HiringOption> options,
+  Widget _contractType(
+    List<ContractTypeOption> options,
     String? value,
     ValueChanged<String> onChanged,
   ) {
-    HiringOption? selected;
+    ContractTypeOption? selected;
     for (final option in options) {
       if (option.value == value) selected = option;
     }
-    return DefaultDropdown<HiringOption>(
+    const labelKey = 'hiring_contract_type';
+    return DefaultDropdown<ContractTypeOption>(
       key: ValueKey((labelKey, selected?.value)),
       compact: true,
-      label: labelKey.isEmpty ? null : labelKey.tr(context: context),
+      label: labelKey.tr(context: context),
       initialValue: selected,
       items: options,
       itemLabel: (option) => option.label,
@@ -187,91 +186,13 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
           ],
         ),
         const SizedBox(height: 12),
-        _dropdown(
-          'hiring_contract_type',
+        _contractType(
           team.contractTypes,
           terms.contractType,
           (value) => change(terms.copyWith(contractType: value)),
         ),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _dropdown(
-                'hiring_work_mode',
-                team.workModes,
-                terms.workMode,
-                (value) => change(terms.copyWith(workMode: value)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _dropdown(
-                'hiring_work_type',
-                team.workTypes,
-                terms.workType,
-                (value) => change(terms.copyWith(workType: value)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'hiring_work_days'.tr(context: context),
-          style: const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.neutral700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _dropdown(
-                '',
-                team.weekdays,
-                terms.firstDay,
-                (value) => change(terms.copyWith(firstDay: value)),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _dropdown(
-                '',
-                team.weekdays,
-                terms.lastDay,
-                (value) => change(terms.copyWith(lastDay: value)),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        DefaultFormField(
-          compact: true,
-          controller: _hours,
-          label: 'hiring_work_hours'.tr(context: context),
-          hint: 'hiring_work_hours_hint'.tr(context: context),
-          textStyle: _small,
-          hintStyle: _small.copyWith(color: AppColors.neutral500),
-          contentPadding: _padding,
-          keyboardType: TextInputType.number,
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(2),
-          ],
-          suffix: Text(
-            'hiring_hours_unit'.tr(context: context),
-            style: _small.copyWith(color: AppColors.neutral500),
-          ),
-          onChanged: (value) => change(terms.copyWith(hours: value.trim())),
-          validator: (value) => (value ?? '').trim().isEmpty
-              ? 'field_required'.tr(context: context)
-              : null,
-        ),
+        if (team.contractType(terms.contractType)?.defaults case final terms?)
+          _ContractTerms(terms),
         const SizedBox(height: 12),
         DefaultFormField(
           compact: true,
@@ -284,10 +205,15 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
             LengthLimitingTextInputFormatter(12),
           ],
-          prefixIcon: _CurrencyPicker(
-            currencies: team.currencies,
-            value: widget.currency,
-            onChanged: widget.onCurrency,
+          prefixIcon: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+            child: Align(
+              widthFactor: 1,
+              child: Text(
+                widget.currency,
+                style: const TextStyle(fontSize: 14),
+              ),
+            ),
           ),
           suffixIcon: Container(
             width: 52,
@@ -323,39 +249,34 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
   }
 }
 
-/// "USD ⌄" at the start of the offer field.
-class _CurrencyPicker extends StatelessWidget {
-  const _CurrencyPicker({
-    required this.currencies,
-    required this.value,
-    required this.onChanged,
-  });
-  final List<HiringOption> currencies;
-  final String value;
-  final ValueChanged<String> onChanged;
+/// What the chosen contract sets for the talent: the client sees it but
+/// does not choose it.
+class _ContractTerms extends StatelessWidget {
+  const _ContractTerms(this.terms);
+  final ContractDefaults terms;
 
   @override
   Widget build(BuildContext context) {
-    String label = '';
-    for (final currency in currencies) {
-      if (currency.value == value) label = currency.label;
-    }
-    return PopupMenuButton<String>(
-      tooltip: 'hiring_currency'.tr(context: context),
-      onSelected: onChanged,
-      itemBuilder: (_) => [
-        for (final currency in currencies)
-          PopupMenuItem(value: currency.value, child: Text(currency.label)),
-      ],
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 14)),
-            const Icon(Icons.keyboard_arrow_down, size: 16),
-          ],
-        ),
+    final facts = [
+      if (terms.workMode.isNotEmpty)
+        ('hiring_work_mode', hiringCode(context, terms.workMode)),
+      if (terms.workType.isNotEmpty)
+        ('hiring_work_type', hiringCode(context, terms.workType)),
+      ('hiring_work_days', hiringDays(context, terms.startDay, terms.endDay)),
+      (
+        'hiring_work_hours',
+        hiringHours(context, terms.startTime, terms.endTime),
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        children: [
+          for (final (label, value) in facts)
+            if (value.isNotEmpty) HiringInlineFact(label, value),
+        ],
       ),
     );
   }

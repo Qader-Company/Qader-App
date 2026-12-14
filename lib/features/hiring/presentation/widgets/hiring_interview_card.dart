@@ -14,11 +14,15 @@ class HiringInterviewCard extends StatelessWidget {
     required this.onJoin,
     required this.onReject,
     required this.onProceed,
+    this.deciding = false,
   });
   final HiringItem item;
   final VoidCallback onJoin;
   final VoidCallback onReject;
   final VoidCallback onProceed;
+
+  /// The decision is on its way: the buttons wait.
+  final bool deciding;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +84,7 @@ class HiringInterviewCard extends StatelessWidget {
               interview: interview,
               onReject: onReject,
               onProceed: onProceed,
+              deciding: deciding,
             ),
             _ => HiringScheduledInterview(
               item: item,
@@ -203,11 +208,17 @@ class _Completed extends StatelessWidget {
     required this.interview,
     required this.onReject,
     required this.onProceed,
+    required this.deciding,
   });
   final HiringItem item;
   final HiringInterview interview;
   final VoidCallback onReject;
   final VoidCallback onProceed;
+  final bool deciding;
+
+  /// The backend says when a decision can be sent; the preview always can.
+  bool get _canDecide => item.actions?.contains('submit_decision') ?? true;
+
   @override
   Widget build(BuildContext context) {
     final (day, hours) = hiringInterviewWhen(context, interview);
@@ -247,29 +258,32 @@ class _Completed extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: DefaultButton.compact(
-                height: 40,
-                isOutlined: true,
-                color: AppColors.red600,
-                textColor: AppColors.red600,
-                text: 'hiring_reject_talent'.tr(context: context),
-                onPressed: onReject,
+        if (_canDecide) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: DefaultButton.compact(
+                  height: 40,
+                  isOutlined: true,
+                  color: AppColors.red600,
+                  textColor: AppColors.red600,
+                  text: 'hiring_reject_talent'.tr(context: context),
+                  onPressed: deciding ? null : onReject,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DefaultButton.compact(
-                height: 40,
-                text: 'hiring_proceed_talent'.tr(context: context),
-                onPressed: onProceed,
+              const SizedBox(width: 8),
+              Expanded(
+                child: DefaultButton.compact(
+                  height: 40,
+                  text: 'hiring_proceed_talent'.tr(context: context),
+                  isLoading: deciding,
+                  onPressed: deciding ? null : onProceed,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }

@@ -27,10 +27,11 @@ class HiringRequestSummary {
   final DateTime? createdAt;
 }
 
-/// Where one talent of a request stands, as the request's cards show it.
-///
-/// The API's values are not known yet (UI only): this is the Figma list, to
-/// be mapped from the backend's when it is connected.
+/// The `status` filter of List Hiring Requests (values from Apidog).
+enum HiringRequestStatus { draft, pending, active, completed, cancelled }
+
+/// Where one talent of a request stands: picks the colour of its card's chip
+/// and its tab. The API's item `status` is mapped to it in the data layer.
 enum HiringRequestStage {
   waitingForResponse,
   interviewScheduling,
@@ -52,6 +53,7 @@ class HiringRequestItem {
     required this.stage,
     required this.salary,
     required this.currency,
+    this.statusLabel = '',
     this.contractType = '',
     this.interviewRequired = false,
     this.updatedAt,
@@ -60,6 +62,10 @@ class HiringRequestItem {
   final String talentCode;
   final String jobTitle;
   final HiringRequestStage stage;
+
+  /// The backend's wording of the status; empty in the preview, which shows
+  /// the app's text for [stage].
+  final String statusLabel;
   final num salary;
   final String currency;
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_team.dart';
 import '../../domain/repositories/hiring_repository.dart';
@@ -12,9 +13,9 @@ import '../widgets/hiring_page.dart';
 import '../widgets/team_member_card.dart';
 import '../widgets/team_summary_card.dart';
 
-/// "Build Your Team": the offer to each talent of the squad and what the
-/// team costs. Built from Figma and not connected yet, so only the preview
-/// routes open it.
+/// "Build Your Team": the offer to each talent of the squad, what the team
+/// costs, and Confirm, which creates the hiring request. The preview goes
+/// on to a sample payment review instead.
 class BuildTeamView extends StatelessWidget {
   const BuildTeamView({
     super.key,
@@ -34,7 +35,14 @@ class BuildTeamView extends StatelessWidget {
         workspaceId: workspaceId,
         preview: preview,
         onLocaleChanged: context.read<BuildTeamCubit>().load,
-        child: BlocBuilder<BuildTeamCubit, BuildTeamState>(
+        child: BlocConsumer<BuildTeamCubit, BuildTeamState>(
+          listenWhen: (before, now) =>
+              now.created != before.created ||
+              (now.sendFailure != null &&
+                  now.sendFailure != before.sendFailure),
+          listener: _onResult,
+          buildWhen: (before, now) =>
+              before.team != now.team || before.failure != now.failure,
           builder: (context, state) => HiringBody<HiringTeam>(
             data: state.team,
             failure: state.failure,
@@ -46,6 +54,30 @@ class BuildTeamView extends StatelessWidget {
       ),
     ),
   );
+
+  /// After creating, the request's page replaces the form, so Back does
+  /// not submit it twice.
+  void _onResult(BuildContext context, BuildTeamState state) {
+    if (state.created) {
+      showAppToast(
+        context,
+        'hiring_request_created'.tr(context: context),
+        type: ToastType.success,
+      );
+      context.pushReplacement(
+        AppRouter.hiringRequestsOf(workspaceId, requestId: state.createdId),
+      );
+    } else if (state.sendFailure case final failure?) {
+      final message = failure.message;
+      showAppToast(
+        context,
+        message == 'service_pending' || message.startsWith('hiring_')
+            ? message.tr(context: context)
+            : message,
+        type: ToastType.error,
+      );
+    }
+  }
 }
 
 class _Form extends StatefulWidget {
@@ -65,16 +97,22 @@ class _FormState extends State<_Form> {
   final _form = GlobalKey<FormState>();
 
   void _confirm() {
+    if (widget.team.candidates.isEmpty) {
+      showAppToast(
+        context,
+        'hiring_team_empty'.tr(context: context),
+        type: ToastType.info,
+      );
+      return;
+    }
     if (_form.currentState!.validateGranularly().isNotEmpty) return;
-    // Creating the request is not connected: the preview goes on to the
-    // payment review of a sample request.
-    context.push(
-      AppRouter.hiringPaymentOf(
-        widget.workspaceId,
-        'sample',
-        preview: widget.preview,
-      ),
-    );
+    if (widget.preview) {
+      context.push(
+        AppRouter.hiringPaymentOf(widget.workspaceId, 'sample', preview: true),
+      );
+      return;
+    }
+    context.read<BuildTeamCubit>().submit();
   }
 
   @override
@@ -141,7 +179,7 @@ class _FormState extends State<_Form> {
               BlocBuilder<BuildTeamCubit, BuildTeamState>(
                 buildWhen: (a, b) =>
                     a.terms[i] != b.terms[i] ||
-                    a.currency != b.currency ||
+                    a.sending != b.sending ||
                     a.checked.contains(team.candidates[i].talentId) !=
                         b.checked.contains(team.candidates[i].talentId),
                 builder: (context, state) {
@@ -155,12 +193,9 @@ class _FormState extends State<_Form> {
                     checked: state.checked.contains(candidate.talentId),
                     onChecked: () => cubit.toggleChecked(candidate.talentId),
                     onChanged: (terms) => cubit.setTerms(i, terms),
-                    onCurrency: cubit.setCurrency,
-                    // Leaving the squad is a request of its own.
-                    onRemove: () => showPendingFeature(
-                      context,
-                      'marketplace_remove_from_squad',
-                    ),
+                    onRemove: state.sending
+                        ? null
+                        : () => cubit.remove(candidate.talentId),
                   );
                 },
               ),
@@ -168,19 +203,13 @@ class _FormState extends State<_Form> {
             const SizedBox(height: 16),
             BlocBuilder<BuildTeamCubit, BuildTeamState>(
               buildWhen: (a, b) =>
-                  a.summary != b.summary || a.currency != b.currency,
-              builder: (context, state) {
-                var code = '';
-                for (final currency in team.currencies) {
-                  if (currency.value == state.currency) code = currency.label;
-                }
-                return TeamSummaryCard(
-                  summary: state.summary,
-                  currency: state.currency,
-                  currencyName: code,
-                  onConfirm: _confirm,
-                );
-              },
+                  a.summary != b.summary || a.sending != b.sending,
+              builder: (context, state) => TeamSummaryCard(
+                summary: state.summary,
+                currency: state.currency,
+                sending: state.sending,
+                onConfirm: _confirm,
+              ),
             ),
           ],
         ),

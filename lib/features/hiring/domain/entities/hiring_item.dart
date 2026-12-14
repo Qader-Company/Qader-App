@@ -1,7 +1,5 @@
 /// Where hiring one talent of a request stands, as the Figma frames show it.
-///
-/// The API's statuses are not known yet (UI only); this is the screen's own
-/// list, to be mapped from the backend's when it is connected.
+/// The data layer maps the API's item and interview statuses to it.
 enum HiringItemStatus {
   awaitingResponse,
   onHold,
@@ -21,6 +19,7 @@ enum HiringStep { offer, interview, accepted }
 class HiringItem {
   const HiringItem({
     required this.id,
+    this.requestId = '',
     required this.talentId,
     required this.talentCode,
     required this.jobTitle,
@@ -43,8 +42,12 @@ class HiringItem {
     this.cancellation,
     this.contact,
     this.contract,
+    this.actions,
   });
   final String id;
+
+  /// The request it belongs to: the API reads a talent through its request.
+  final String requestId;
   final String talentId;
   final String talentCode;
   final String jobTitle;
@@ -70,6 +73,12 @@ class HiringItem {
   final HiringContact? contact;
   final HiringContract? contract;
 
+  /// The backend's `available_actions` (`hold`, `resume`, `cancel`,
+  /// `submit_decision`), with the interview's own (`request_schedule_change`)
+  /// added. `null` in the preview, where the screen derives them from
+  /// [status].
+  final List<String>? actions;
+
   HiringStep get step => switch (status) {
     HiringItemStatus.awaitingResponse ||
     HiringItemStatus.onHold ||
@@ -94,21 +103,41 @@ class HiringOffer {
     required this.currency,
     this.workMode = '',
     this.noticePeriod = '',
+    this.noticeDays,
     this.sentAt,
     this.workingDays = '',
     this.workingHours = '',
+    this.startDay = '',
+    this.endDay = '',
+    this.startTime,
+    this.endTime,
   });
   final num salary;
   final String currency;
+
+  /// Backend code (`remote`, `hybrid`) or, in the preview, ready text.
   final String workMode;
+
+  /// Ready text (preview); the API gives [noticeDays].
   final String noticePeriod;
+  final int? noticeDays;
   final DateTime? sentAt;
+
+  /// Ready text (preview); the API gives [startDay] to [endDay] and
+  /// [startTime] to [endTime].
   final String workingDays;
   final String workingHours;
+
+  /// Backend day codes (`sunday`).
+  final String startDay, endDay;
+
+  /// Time of day, `HH:mm:ss`.
+  final String? startTime, endTime;
 }
 
 class HiringInterview {
   const HiringInterview({
+    this.id = '',
     required this.startsAt,
     required this.endsAt,
     this.timeZone = '',
@@ -116,6 +145,7 @@ class HiringInterview {
     this.meetingLink = '',
     this.cancelReason = '',
   });
+  final String id;
   final DateTime startsAt;
   final DateTime endsAt;
 

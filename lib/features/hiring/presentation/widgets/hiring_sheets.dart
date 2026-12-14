@@ -7,13 +7,14 @@ import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
 import 'hiring_widgets.dart';
 
-/// The three questions asked before stopping something: put hiring on hold,
-/// cancel it, or skip a scheduled interview. [key] names the copy keys
-/// (`hiring_<key>_title`...).
+/// The questions asked before stopping something: put hiring on hold,
+/// cancel it, skip a scheduled interview or turn the talent down. [key] names
+/// the copy keys (`hiring_<key>_title`...).
 enum HiringQuestion {
   hold(HiringTone.warning, Icons.pause, 'keep_hiring'),
   cancel(HiringTone.danger, Icons.cancel, 'keep_hiring'),
-  cantAttend(HiringTone.warning, Icons.event_busy, 'keep_interview');
+  cantAttend(HiringTone.warning, Icons.event_busy, 'keep_interview'),
+  reject(HiringTone.danger, Icons.person_remove, 'keep_talent');
 
   const HiringQuestion(this.tone, this.icon, this.keepKey);
   final HiringTone tone;
@@ -23,17 +24,18 @@ enum HiringQuestion {
     hold => 'hold',
     cancel => 'cancel',
     cantAttend => 'cant_attend',
+    reject => 'reject',
   };
 }
 
 /// Asks [question] with an optional reason; [notice] is what it stops
-/// ("Interview — Jun 18, 2025 at 2:00 PM"). Sending the answer is not
-/// connected yet.
-Future<void> showHiringQuestion(
+/// ("Interview — Jun 18, 2025 at 2:00 PM"). Gives the reason (maybe empty)
+/// when confirmed, `null` when the client keeps things as they are.
+Future<String?> showHiringQuestion(
   BuildContext context,
   HiringQuestion question, {
   String? notice,
-}) => showModalBottomSheet(
+}) => showModalBottomSheet<String>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Colors.white,
@@ -140,7 +142,7 @@ class _QuestionSheetState extends State<_QuestionSheet> {
               hintStyle: ClientField.hint.copyWith(fontSize: 12),
               contentPadding: ClientField.padding,
               maxLines: 4,
-              inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+              inputFormatters: [LengthLimitingTextInputFormatter(2000)],
             ),
             const SizedBox(height: 16),
             Row(
@@ -159,14 +161,11 @@ class _QuestionSheetState extends State<_QuestionSheet> {
                 Expanded(
                   child: DefaultButton.compact(
                     height: 44,
-                    color: question == HiringQuestion.cancel
+                    color: question.tone == HiringTone.danger
                         ? AppColors.red600
                         : AppColors.orange500,
                     text: t('confirm'),
-                    onPressed: () => showPendingFeature(
-                      context,
-                      'hiring_${question.key}_title',
-                    ),
+                    onPressed: () => Navigator.pop(context, _reason.text),
                   ),
                 ),
               ],

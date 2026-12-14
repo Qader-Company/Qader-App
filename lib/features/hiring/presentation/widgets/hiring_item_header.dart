@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_item.dart';
+import 'hiring_copy.dart';
 import 'hiring_widgets.dart';
 
 /// What the kebab menu of a hired talent offers.
@@ -19,7 +20,20 @@ class HiringItemHeader extends StatelessWidget {
   final VoidCallback onProfile;
   final ValueChanged<HiringMenuAction> onAction;
 
-  List<HiringMenuAction> get _actions => [
+  /// The backend's actions when it sends them; the preview's from the status.
+  List<HiringMenuAction> get _actions {
+    final backend = item.actions;
+    if (backend == null) return _previewActions;
+    return [
+      if (backend.contains('request_schedule_change'))
+        HiringMenuAction.cantAttend,
+      if (backend.contains('resume')) HiringMenuAction.resume,
+      if (backend.contains('hold')) HiringMenuAction.hold,
+      if (backend.contains('cancel')) HiringMenuAction.cancel,
+    ];
+  }
+
+  List<HiringMenuAction> get _previewActions => [
     if (item.status == HiringItemStatus.interviewScheduled)
       HiringMenuAction.cantAttend,
     if (item.status == HiringItemStatus.onHold)
@@ -111,8 +125,8 @@ class HiringItemHeader extends StatelessWidget {
         const SizedBox(height: 12),
         row([
           ('hiring_relocate', item.relocate),
-          ('hiring_work_type', item.workType),
-          ('hiring_work_mode', item.workMode),
+          ('hiring_work_type', hiringCode(context, item.workType)),
+          ('hiring_work_mode', hiringCode(context, item.workMode)),
         ]),
         const SizedBox(height: 12),
         Row(

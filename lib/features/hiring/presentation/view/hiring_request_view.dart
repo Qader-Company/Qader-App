@@ -28,8 +28,7 @@ enum _Tab {
   };
 }
 
-/// One hiring request: its summary and its talents by tab. Built from Figma;
-/// only the preview routes open it.
+/// One hiring request: its summary and its talents by tab.
 class HiringRequestView extends StatelessWidget {
   const HiringRequestView({
     super.key,
@@ -60,7 +59,12 @@ class HiringRequestView extends StatelessWidget {
             builder: (request) => _Request(
               request: request,
               onDetails: (item) => context.push(
-                AppRouter.hiringItemOf(workspaceId, item.id, preview: preview),
+                AppRouter.hiringItemOf(
+                  workspaceId,
+                  requestId,
+                  item.id,
+                  preview: preview,
+                ),
               ),
             ),
           ),

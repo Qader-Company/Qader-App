@@ -82,7 +82,7 @@ class HiringRequestCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: request.progress.clamp(0, 1).toDouble(),
                         minHeight: 6,
-                        color: QaderDesign.primary,
+                        color: QaderDesign.blue,
                         backgroundColor: AppColors.neutral100,
                       ),
                     ),
@@ -207,7 +207,9 @@ class HiringRequestItemCard extends StatelessWidget {
               ),
             ),
             HiringChip(
-              'hiring_stage_${item.stage.name}'.tr(context: context),
+              item.statusLabel.isNotEmpty
+                  ? item.statusLabel
+                  : 'hiring_stage_${item.stage.name}'.tr(context: context),
               background: background,
               foreground: foreground,
             ),

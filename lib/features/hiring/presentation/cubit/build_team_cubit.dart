@@ -11,8 +11,11 @@ class BuildTeamState {
     this.team,
     this.terms = const [],
     this.checked = const {},
-    this.currency = '',
     this.summary = const TeamSummary(),
+    this.sending = false,
+    this.created = false,
+    this.createdId,
+    this.sendFailure,
   });
   final bool loading;
   final Failure? failure;
@@ -24,9 +27,18 @@ class BuildTeamState {
   /// Talents the "Apply to All Talents" interview choice changes.
   final Set<String> checked;
 
-  /// One currency for the whole team, so the summary adds up.
-  final String currency;
   final TeamSummary summary;
+
+  /// Creating the request.
+  final bool sending;
+
+  /// The request was created; [createdId] when the backend gave its id.
+  final bool created;
+  final String? createdId;
+  final Failure? sendFailure;
+
+  /// Symbol of the offers' currency.
+  String get currency => team?.currency ?? '';
 
   bool get allChecked {
     final team = this.team;
@@ -47,8 +59,8 @@ class BuildTeamState {
   }
 }
 
-/// The "Build Your Team" form: what to offer each talent of the squad, and
-/// what it costs. Nothing is sent: the screen is not connected yet.
+/// The "Build Your Team" form: what to offer each talent of the squad,
+/// what it costs, and creating the hiring request.
 class BuildTeamCubit extends Cubit<BuildTeamState> {
   BuildTeamCubit(this._repository, this._workspaceId)
     : super(const BuildTeamState(loading: true));
@@ -66,15 +78,60 @@ class BuildTeamCubit extends Cubit<BuildTeamState> {
           team: state.team,
           terms: state.terms,
           checked: state.checked,
-          currency: state.currency,
           summary: state.summary,
         ),
       ),
-      (team) => _emit(
-        team,
-        [for (final candidate in team.candidates) candidate.terms],
-        checked: const {},
-        currency: team.currencies.isEmpty ? '' : team.currencies.first.value,
+      (team) => _emit(team, [
+        for (final candidate in team.candidates) candidate.terms,
+      ], checked: const {}),
+    );
+  }
+
+  /// Takes a talent out of the squad, then reloads it.
+  Future<void> remove(String talentId) async {
+    final team = state.team;
+    if (team == null || state.sending) return;
+    _emit(team, state.terms, sending: true);
+    final result = await _repository.removeFromTeam(_workspaceId, talentId);
+    if (isClosed) return;
+    await result.fold(
+      (failure) async => _emit(team, state.terms, sendFailure: failure),
+      (_) => load(),
+    );
+  }
+
+  /// Creates the request from the form; the view checks the form first.
+  Future<void> submit() async {
+    final team = state.team;
+    if (team == null || state.sending) return;
+    final items = <HiringDraftItem>[
+      for (var i = 0; i < team.candidates.length; i++)
+        if ((state.terms[i].contractType, state.terms[i].monthlyOffer) case (
+          final String type,
+          final num salary,
+        ))
+          HiringDraftItem(
+            talentId: team.candidates[i].talentId,
+            contractType: type,
+            interview: state.terms[i].interview,
+            salary: salary,
+          ),
+    ];
+    if (items.isEmpty || items.length != team.candidates.length) return;
+    _emit(team, state.terms, sending: true);
+    final result = await _repository.createRequest(_workspaceId, items);
+    if (isClosed) return;
+    result.fold(
+      (failure) => _emit(team, state.terms, sendFailure: failure),
+      (id) => emit(
+        BuildTeamState(
+          team: team,
+          terms: state.terms,
+          checked: state.checked,
+          summary: state.summary,
+          created: true,
+          createdId: id,
+        ),
       ),
     );
   }
@@ -117,24 +174,20 @@ class BuildTeamCubit extends Cubit<BuildTeamState> {
     ]);
   }
 
-  void setCurrency(String currency) {
-    final team = state.team;
-    if (team == null) return;
-    _emit(team, state.terms, currency: currency);
-  }
-
   void _emit(
     HiringTeam team,
     List<HiringTerms> terms, {
     Set<String>? checked,
-    String? currency,
+    bool sending = false,
+    Failure? sendFailure,
   }) => emit(
     BuildTeamState(
       team: team,
       terms: terms,
       checked: checked ?? state.checked,
-      currency: currency ?? state.currency,
       summary: TeamSummary.of(team, terms),
+      sending: sending,
+      sendFailure: sendFailure,
     ),
   );
 }

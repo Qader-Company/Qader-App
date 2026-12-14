@@ -1,22 +1,46 @@
-/// One choice of a hiring field (contract type, work mode, day...).
-class HiringOption {
-  const HiringOption({required this.value, required this.label});
+/// A contract the client can pick for a talent
+/// (`contract_types` of `GET …/talent-selections`).
+class ContractTypeOption {
+  const ContractTypeOption({
+    required this.value,
+    required this.label,
+    required this.managed,
+    this.fee,
+    this.feeCurrency = '',
+    this.defaults = const ContractDefaults(),
+  });
+
+  /// `managed` or `one_time`: what Create Hiring Request takes.
   final String value;
   final String label;
+  final bool managed;
+
+  /// Qader's fixed fee per talent (`fee.fixed_amount`), in [feeCurrency].
+  final num? fee;
+  final String feeCurrency;
+
+  /// The terms the backend applies: the client does not choose them.
+  final ContractDefaults defaults;
 }
 
-/// A contract the client can pick for a talent. [feeRate] is Qader's share of
-/// the monthly salary: every month for a managed contract, once for a
-/// one-time placement.
-class ContractTypeOption extends HiringOption {
-  const ContractTypeOption({
-    required super.value,
-    required super.label,
-    required this.managed,
-    required this.feeRate,
+/// Working terms of a contract type, set by the backend.
+class ContractDefaults {
+  const ContractDefaults({
+    this.workMode = '',
+    this.workType = '',
+    this.startDay = '',
+    this.endDay = '',
+    this.startTime,
+    this.endTime,
+    this.hours,
   });
-  final bool managed;
-  final double feeRate;
+
+  /// Backend codes: `hybrid`, `full_time`, `sunday`…
+  final String workMode, workType, startDay, endDay;
+
+  /// `HH:mm:ss`.
+  final String? startTime, endTime;
+  final num? hours;
 }
 
 /// A talent of the squad, as the "Build Your Team" screen shows it.
@@ -30,6 +54,7 @@ class HiringCandidate {
     this.yearsOfExperience,
     this.salaryMinimum,
     this.salaryMaximum,
+    this.salaryCurrency = '',
     this.noticePeriod = '',
     this.terms = const HiringTerms(),
   });
@@ -41,72 +66,46 @@ class HiringCandidate {
   final int? yearsOfExperience;
   final num? salaryMinimum;
   final num? salaryMaximum;
+
+  /// Symbol of the indicative salary's currency; the offer is in it too.
+  final String salaryCurrency;
   final String noticePeriod;
 
   /// What the form starts with.
   final HiringTerms terms;
 }
 
-/// What the client offers one talent.
+/// What the client offers one talent: all Create Hiring Request takes.
 class HiringTerms {
   const HiringTerms({
     this.contractType,
-    this.workMode,
-    this.workType,
-    this.firstDay,
-    this.lastDay,
-    this.hours = '',
     this.monthlyOffer,
     this.interview = true,
   });
   final String? contractType;
-  final String? workMode;
-  final String? workType;
-  final String? firstDay;
-  final String? lastDay;
-  final String hours;
   final num? monthlyOffer;
   final bool interview;
 
   HiringTerms copyWith({
     String? contractType,
-    String? workMode,
-    String? workType,
-    String? firstDay,
-    String? lastDay,
-    String? hours,
     num? Function()? monthlyOffer,
     bool? interview,
   }) => HiringTerms(
     contractType: contractType ?? this.contractType,
-    workMode: workMode ?? this.workMode,
-    workType: workType ?? this.workType,
-    firstDay: firstDay ?? this.firstDay,
-    lastDay: lastDay ?? this.lastDay,
-    hours: hours ?? this.hours,
     monthlyOffer: monthlyOffer == null ? this.monthlyOffer : monthlyOffer(),
     interview: interview ?? this.interview,
   );
 }
 
-/// The squad and the choices of the hiring form.
+/// The squad and the contracts it can be hired on.
 class HiringTeam {
-  const HiringTeam({
-    required this.candidates,
-    this.contractTypes = const [],
-    this.workModes = const [],
-    this.workTypes = const [],
-    this.weekdays = const [],
-    this.currencies = const [],
-  });
+  const HiringTeam({required this.candidates, this.contractTypes = const []});
   final List<HiringCandidate> candidates;
   final List<ContractTypeOption> contractTypes;
-  final List<HiringOption> workModes;
-  final List<HiringOption> workTypes;
-  final List<HiringOption> weekdays;
 
-  /// Codes (USD, EGP); the first is the default.
-  final List<HiringOption> currencies;
+  /// The offers' currency: the squad's salaries share one in practice.
+  String get currency =>
+      candidates.isEmpty ? '' : candidates.first.salaryCurrency;
 
   ContractTypeOption? contractType(String? value) {
     for (final type in contractTypes) {
@@ -114,4 +113,18 @@ class HiringTeam {
     }
     return null;
   }
+}
+
+/// One talent of a new hiring request (Confirm and Submit Hiring Request).
+class HiringDraftItem {
+  const HiringDraftItem({
+    required this.talentId,
+    required this.contractType,
+    required this.interview,
+    required this.salary,
+  });
+  final String talentId;
+  final String contractType;
+  final bool interview;
+  final num salary;
 }

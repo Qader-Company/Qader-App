@@ -24,14 +24,14 @@ class HiringPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClientPage(
-    fab: const ClientSupportButton(),
+    fab: ClientSupportButton(workspaceId: workspaceId, preview: preview),
     drawer: ClientDrawer(workspaceId: workspaceId, preview: preview),
     child: LocaleChangeListener(
       onChanged: onLocaleChanged,
       child: Column(
         children: [
           const SizedBox(height: 4),
-          const AppHomeHeader(),
+          AppHomeHeader(workspaceId: workspaceId),
           Expanded(child: child),
         ],
       ),

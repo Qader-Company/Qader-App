@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_item.dart';
+import 'hiring_copy.dart';
 import 'hiring_widgets.dart';
 
 /// "Hiring Progress": Offer, Interview, Accepted.
@@ -26,7 +27,7 @@ class HiringProgress extends StatelessWidget {
               if (step.index > 0)
                 const Expanded(
                   child: Padding(
-                    padding: EdgeInsets.only(bottom: 18),
+                    padding: EdgeInsets.only(bottom: 25),
                     child: Divider(color: AppColors.neutral200),
                   ),
                 ),
@@ -58,26 +59,26 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (state) {
-      _StepState.done || _StepState.current => QaderDesign.primary,
+      _StepState.done || _StepState.current => QaderDesign.blue,
       _StepState.failed => AppColors.red600,
       _StepState.pending => AppColors.neutral400,
     };
     return Column(
       children: [
         Container(
-          width: 24,
-          height: 24,
+          width: 30,
+          height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: switch (state) {
-              _StepState.done => QaderDesign.primary,
+              _StepState.done => QaderDesign.blue,
               _StepState.failed => AppColors.red100,
               _ => AppColors.blueSoft,
             },
           ),
           alignment: Alignment.center,
           child: state == _StepState.done
-              ? const Icon(Icons.check, size: 14, color: Colors.white)
+              ? const Icon(Icons.check, size: 16, color: Colors.white)
               : Container(
                   width: 8,
                   height: 8,
@@ -91,7 +92,7 @@ class _Step extends StatelessWidget {
         Text(
           labelKey.tr(context: context),
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 14,
             height: 1.5,
             fontWeight: state == _StepState.pending
                 ? FontWeight.w400
@@ -148,8 +149,8 @@ class HiringOfferCard extends StatelessWidget {
           ),
           const Divider(height: 24, color: AppColors.neutral200),
           for (final (label, value) in [
-            ('hiring_work_mode_inline', offer.workMode),
-            ('hiring_notice_period_inline', offer.noticePeriod),
+            ('hiring_work_mode_inline', hiringCode(context, offer.workMode)),
+            ('hiring_notice_period_inline', hiringNotice(context, offer)),
             (
               'hiring_sent_inline',
               offer.sentAt == null
@@ -162,8 +163,8 @@ class HiringOfferCard extends StatelessWidget {
                       },
                     ),
             ),
-            ('hiring_working_days_inline', offer.workingDays),
-            ('hiring_working_hours_inline', offer.workingHours),
+            ('hiring_working_days_inline', hiringWorkingDays(context, offer)),
+            ('hiring_working_hours_inline', hiringWorkingHours(context, offer)),
           ])
             if (value.isNotEmpty)
               Padding(

@@ -13,9 +13,34 @@ import 'package:qader/features/hiring/presentation/preview/preview_hiring_reposi
 
 class _Repo extends Fake implements HiringRepository {
   Failure? failure;
+  Failure? sendFailure;
+  List<HiringDraftItem>? sent;
+  String? removed;
+  int loads = 0;
+
   @override
-  Future<Either<Failure, HiringTeam>> team(String workspaceId) async =>
-      failure == null ? const Right(previewTeam) : Left(failure!);
+  Future<Either<Failure, HiringTeam>> team(String workspaceId) async {
+    loads++;
+    return failure == null ? const Right(previewTeam) : Left(failure!);
+  }
+
+  @override
+  Future<Either<Failure, String?>> createRequest(
+    String workspaceId,
+    List<HiringDraftItem> items,
+  ) async {
+    sent = items;
+    return sendFailure == null ? const Right('42') : Left(sendFailure!);
+  }
+
+  @override
+  Future<Either<Failure, void>> removeFromTeam(
+    String workspaceId,
+    String talentId,
+  ) async {
+    removed = talentId;
+    return sendFailure == null ? const Right(null) : Left(sendFailure!);
+  }
 }
 
 void main() {
@@ -34,13 +59,15 @@ void main() {
     expect(summary.hiringFee, closeTo(2520, .001));
   });
 
-  test('a talent without contract type or salary adds nothing', () {
+  test('a talent without a contract adds nothing; the fee is fixed', () {
     final summary = TeamSummary.of(previewTeam, const [
       HiringTerms(),
       HiringTerms(contractType: 'managed', interview: false),
     ]);
     expect((summary.talents, summary.managed, summary.interviews), (2, 1, 1));
-    expect(summary.managedTotal, 0);
+    expect(summary.managedSalaries, 0);
+    // The contract's fee does not depend on the salary.
+    expect(summary.managedTotal, 1350);
   });
 
   test('the interview choice changes the checked talents only', () async {
@@ -76,11 +103,55 @@ void main() {
     expect(cubit.state.summary.managedSalaries, 14500);
     cubit.setTerms(0, cubit.state.terms[0].copyWith(monthlyOffer: () => null));
     expect(cubit.state.summary.managedSalaries, 7000);
-    cubit.setCurrency('E£');
-    expect(cubit.state.currency, 'E£');
     // Out of range: ignored.
     cubit.setTerms(9, const HiringTerms());
     expect(cubit.state.terms, hasLength(3));
+  });
+
+  test('submit sends every offer and reports the new request', () async {
+    final repo = _Repo();
+    final cubit = BuildTeamCubit(repo, '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    await cubit.submit();
+    expect(
+      [
+        for (final item in repo.sent!)
+          (item.talentId, item.contractType, item.interview, item.salary),
+      ],
+      [
+        ('9102', 'managed', true, 6500),
+        ('9103', 'managed', true, 7000),
+        ('9104', 'one_time', false, 4200),
+      ],
+    );
+    expect((cubit.state.created, cubit.state.createdId), (true, '42'));
+    expect(cubit.state.sending, isFalse);
+  });
+
+  test('an incomplete offer is not sent; a failure keeps the form', () async {
+    final repo = _Repo()..sendFailure = const ServerFailure(message: 'nope');
+    final cubit = BuildTeamCubit(repo, '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    cubit.setTerms(1, cubit.state.terms[1].copyWith(monthlyOffer: () => null));
+    await cubit.submit();
+    expect(repo.sent, isNull);
+
+    cubit.setTerms(1, cubit.state.terms[1].copyWith(monthlyOffer: () => 6000));
+    await cubit.submit();
+    expect(cubit.state.sendFailure?.message, 'nope');
+    expect(cubit.state.created, isFalse);
+    expect(cubit.state.terms[1].monthlyOffer, 6000);
+  });
+
+  test('removing a talent reloads the squad', () async {
+    final repo = _Repo();
+    final cubit = BuildTeamCubit(repo, '1');
+    addTearDown(cubit.close);
+    await cubit.load();
+    await cubit.remove('9103');
+    expect((repo.removed, repo.loads), ('9103', 2));
   });
 
   test('a failed load can be retried', () async {
@@ -98,11 +169,11 @@ void main() {
   test('the preview has every hiring state and no other', () async {
     const repository = PreviewHiringRepository();
     for (final status in HiringItemStatus.values) {
-      final item = (await repository.item('1', status.name)).getOrThrow();
+      final item = (await repository.item('1', '1', status.name)).getOrThrow();
       expect(item.status, status);
     }
     expect(
-      (await repository.item('1', 'x')).getErrorOrThrow().message,
+      (await repository.item('1', '1', 'x')).getErrorOrThrow().message,
       'hiring_not_found',
     );
     final cubit = HiringLoadCubit<PaymentReview>(
@@ -123,7 +194,7 @@ void main() {
     expect(request.code, 'HR-2024-002');
     expect(request.items.where((i) => i.stage.inProgress), hasLength(3));
     for (final item in request.items) {
-      expect((await repository.item('1', item.id)).isError, isFalse);
+      expect((await repository.item('1', '1', item.id)).isError, isFalse);
     }
   });
 

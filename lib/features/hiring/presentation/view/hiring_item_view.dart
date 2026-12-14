@@ -2,11 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/repositories/hiring_repository.dart';
-import '../cubit/hiring_load_cubit.dart';
+import '../cubit/hiring_item_cubit.dart';
 import '../widgets/hiring_accepted_cards.dart';
 import '../widgets/hiring_interview_card.dart';
 import '../widgets/hiring_item_header.dart';
@@ -14,45 +16,79 @@ import '../widgets/hiring_item_sections.dart';
 import '../widgets/hiring_page.dart';
 import '../widgets/hiring_sheets.dart';
 
-typedef _Cubit = HiringLoadCubit<HiringItem>;
-typedef _State = HiringLoadState<HiringItem>;
-
-/// One talent of a hiring request: the offer, the interview and the outcome.
-/// Built from Figma; only the preview routes open it, and every action says
-/// that the service is not connected yet.
+/// One talent of a hiring request: the offer, the interview and the outcome,
+/// with what the client can do to it (hold, resume, cancel, decide, ask for
+/// a new interview time).
 class HiringItemView extends StatelessWidget {
   const HiringItemView({
     super.key,
     required this.repository,
     required this.workspaceId,
+    required this.requestId,
     required this.itemId,
     this.preview = false,
   });
   final HiringRepository repository;
   final String workspaceId;
+  final String requestId;
   final String itemId;
   final bool preview;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => _Cubit(() => repository.item(workspaceId, itemId))..load(),
+    create: (_) => HiringItemCubit(
+      repository,
+      workspaceId: workspaceId,
+      requestId: requestId,
+      itemId: itemId,
+    )..load(),
     child: Builder(
       builder: (context) => HiringPage(
         workspaceId: workspaceId,
         preview: preview,
-        onLocaleChanged: context.read<_Cubit>().load,
-        child: BlocBuilder<_Cubit, _State>(
+        onLocaleChanged: context.read<HiringItemCubit>().load,
+        child: BlocConsumer<HiringItemCubit, HiringItemState>(
+          listenWhen: (before, now) =>
+              now.done != null || now.actionFailure != null,
+          listener: _onResult,
+          buildWhen: (before, now) =>
+              before.item != now.item ||
+              before.failure != now.failure ||
+              before.sending != now.sending,
           builder: (context, state) => HiringBody<HiringItem>(
-            data: state.data,
+            data: state.item,
             failure: state.failure,
-            onRetry: context.read<_Cubit>().load,
-            builder: (item) =>
-                _Item(item: item, workspaceId: workspaceId, preview: preview),
+            onRetry: context.read<HiringItemCubit>().load,
+            builder: (item) => _Item(
+              item: item,
+              workspaceId: workspaceId,
+              preview: preview,
+              sending: state.sending,
+            ),
           ),
         ),
       ),
     ),
   );
+
+  void _onResult(BuildContext context, HiringItemState state) {
+    if (state.done case final done?) {
+      showAppToast(
+        context,
+        'hiring_done_${done.name}'.tr(context: context),
+        type: ToastType.success,
+      );
+    } else if (state.actionFailure case final failure?) {
+      final message = failure.message;
+      showAppToast(
+        context,
+        message == 'service_pending' || message.startsWith('hiring_')
+            ? message.tr(context: context)
+            : message,
+        type: ToastType.error,
+      );
+    }
+  }
 }
 
 class _Item extends StatelessWidget {
@@ -60,10 +96,12 @@ class _Item extends StatelessWidget {
     required this.item,
     required this.workspaceId,
     required this.preview,
+    required this.sending,
   });
   final HiringItem item;
   final String workspaceId;
   final bool preview;
+  final HiringItemAction? sending;
 
   /// "Interview — Jun 18, 2025 at 2:00 PM", what holding or skipping stops.
   String? _scheduled(BuildContext context) {
@@ -82,25 +120,32 @@ class _Item extends StatelessWidget {
     );
   }
 
-  void _onAction(BuildContext context, HiringMenuAction action) {
-    switch (action) {
-      case HiringMenuAction.hold:
-        showHiringQuestion(
-          context,
-          HiringQuestion.hold,
-          notice: _scheduled(context),
-        );
-      case HiringMenuAction.cancel:
-        showHiringQuestion(context, HiringQuestion.cancel);
-      case HiringMenuAction.cantAttend:
-        showHiringQuestion(
-          context,
-          HiringQuestion.cantAttend,
-          notice: _scheduled(context),
-        );
-      case HiringMenuAction.resume:
-        showPendingFeature(context, 'hiring_menu_resume');
+  Future<void> _onAction(BuildContext context, HiringMenuAction action) async {
+    final cubit = context.read<HiringItemCubit>();
+    if (action == HiringMenuAction.resume) {
+      return cubit.run(HiringItemAction.resume);
     }
+    final (question, run) = switch (action) {
+      HiringMenuAction.hold => (HiringQuestion.hold, HiringItemAction.hold),
+      HiringMenuAction.cancel => (
+        HiringQuestion.cancel,
+        HiringItemAction.cancel,
+      ),
+      _ => (HiringQuestion.cantAttend, HiringItemAction.newInterviewTime),
+    };
+    final reason = await showHiringQuestion(
+      context,
+      question,
+      notice: question == HiringQuestion.cancel ? null : _scheduled(context),
+    );
+    if (reason != null) await cubit.run(run, reason: reason);
+  }
+
+  Future<void> _onReject(BuildContext context) async {
+    final cubit = context.read<HiringItemCubit>();
+    final reason = await showHiringQuestion(context, HiringQuestion.reject);
+    if (reason == null) return;
+    await cubit.run(HiringItemAction.reject, reason: reason);
   }
 
   @override
@@ -131,10 +176,16 @@ class _Item extends StatelessWidget {
         if (interviewStep)
           HiringInterviewCard(
             item: item,
-            onJoin: () => showPendingFeature(context, 'hiring_join_interview'),
-            onReject: () => showPendingFeature(context, 'hiring_reject_talent'),
+            // The sample link leads nowhere: the preview only says so.
+            onJoin: preview
+                ? () => showPendingFeature(context, 'hiring_join_interview')
+                : () => _join(context, item.interview?.meetingLink ?? ''),
+            onReject: () => _onReject(context),
             onProceed: () =>
-                showPendingFeature(context, 'hiring_proceed_talent'),
+                context.read<HiringItemCubit>().run(HiringItemAction.proceed),
+            deciding:
+                sending == HiringItemAction.proceed ||
+                sending == HiringItemAction.reject,
           )
         else if (item.status == HiringItemStatus.accepted)
           HiringAcceptedCards(item: item)
@@ -152,4 +203,24 @@ class _Item extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Opens the interview's meeting in its own app (Meet, Zoom) or the browser.
+Future<void> _join(BuildContext context, String link) async {
+  final uri = Uri.tryParse(link.trim());
+  if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) {
+    showAppToast(
+      context,
+      'hiring_join_no_link'.tr(context: context),
+      type: ToastType.info,
+    );
+    return;
+  }
+  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (opened || !context.mounted) return;
+  showAppToast(
+    context,
+    'hiring_join_failed'.tr(context: context),
+    type: ToastType.error,
+  );
 }

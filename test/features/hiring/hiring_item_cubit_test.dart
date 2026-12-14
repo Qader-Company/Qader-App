@@ -1,0 +1,76 @@
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_item.dart';
+import 'package:qader/features/hiring/presentation/cubit/hiring_item_cubit.dart';
+import 'package:qader/features/hiring/presentation/preview/preview_hiring_repository.dart';
+
+/// Counts reads and records the last decision; fails actions on demand.
+class _Repository extends PreviewHiringRepository {
+  _Repository();
+  int reads = 0;
+  bool? proceed;
+  String? reason;
+  Failure? failure;
+
+  @override
+  Future<Either<Failure, HiringItem>> item(
+    String workspaceId,
+    String requestId,
+    String itemId,
+  ) {
+    reads++;
+    return super.item(workspaceId, requestId, 'interviewCompleted');
+  }
+
+  @override
+  Future<Either<Failure, void>> decide(
+    String workspaceId,
+    String itemId, {
+    required bool proceed,
+    String? reason,
+  }) async {
+    this.proceed = proceed;
+    this.reason = reason;
+    return failure == null ? const Right(null) : Left(failure!);
+  }
+}
+
+void main() {
+  late _Repository repository;
+  late HiringItemCubit cubit;
+  setUp(() async {
+    repository = _Repository();
+    cubit = HiringItemCubit(
+      repository,
+      workspaceId: '3',
+      requestId: '36',
+      itemId: '17',
+    );
+    await cubit.load();
+  });
+  tearDown(() => cubit.close());
+
+  test('a decision is sent, then the talent is read again', () async {
+    final states = <HiringItemState>[];
+    final sub = cubit.stream.listen(states.add);
+    await cubit.run(HiringItemAction.reject, reason: 'Skills');
+    await sub.cancel();
+
+    expect(repository.proceed, isFalse);
+    expect(repository.reason, 'Skills');
+    expect(states.first.sending, HiringItemAction.reject);
+    expect(states.any((s) => s.done == HiringItemAction.reject), isTrue);
+    expect(repository.reads, 2);
+    expect(cubit.state.item, isNotNull);
+  });
+
+  test('a refused action keeps the talent and does not reload', () async {
+    repository.failure = const ServerFailure(message: 'Not allowed.');
+    await cubit.run(HiringItemAction.proceed);
+
+    expect(cubit.state.actionFailure?.message, 'Not allowed.');
+    expect(cubit.state.item, isNotNull);
+    expect(repository.reads, 1);
+  });
+}

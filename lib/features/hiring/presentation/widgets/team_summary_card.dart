@@ -12,15 +12,17 @@ class TeamSummaryCard extends StatelessWidget {
     super.key,
     required this.summary,
     required this.currency,
-    required this.currencyName,
     required this.onConfirm,
+    this.sending = false,
   });
   final TeamSummary summary;
 
-  /// Symbol ($) and code (USD) of the team's currency.
+  /// Symbol of the team's currency ($).
   final String currency;
-  final String currencyName;
   final VoidCallback onConfirm;
+
+  /// Creating the request.
+  final bool sending;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +67,7 @@ class TeamSummaryCard extends StatelessWidget {
           child: Text(
             'hiring_amounts_in'.tr(
               context: context,
-              namedArgs: {'currency': currencyName},
+              namedArgs: {'currency': currency},
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(
@@ -79,7 +81,8 @@ class TeamSummaryCard extends StatelessWidget {
         DefaultButton.compact(
           height: 44,
           text: t('hiring_confirm'),
-          onPressed: onConfirm,
+          isLoading: sending,
+          onPressed: sending ? null : onConfirm,
         ),
       ],
     );

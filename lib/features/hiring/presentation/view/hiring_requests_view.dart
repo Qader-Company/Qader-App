@@ -1,20 +1,21 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/network/failure.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/default_button.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_request.dart';
 import '../../domain/repositories/hiring_repository.dart';
-import '../cubit/hiring_load_cubit.dart';
+import '../cubit/hiring_requests_cubit.dart';
 import '../widgets/hiring_page.dart';
 import '../widgets/hiring_request_cards.dart';
 
-typedef _Cubit = HiringLoadCubit<HiringRequestList>;
-typedef _State = HiringLoadState<HiringRequestList>;
-
-/// "Hiring Requests" of the workspace. Built from Figma; only the preview
-/// routes open it, and the search and filters say they are not connected yet.
+/// "Hiring Requests" of the workspace, searched and filtered by status
+/// through the API. The date filter has no API yet.
 class HiringRequestsView extends StatelessWidget {
   const HiringRequestsView({
     super.key,
@@ -28,18 +29,30 @@ class HiringRequestsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => _Cubit(() => repository.requests(workspaceId))..load(),
+    create: (_) => HiringRequestsCubit(repository, workspaceId)..load(),
     child: Builder(
       builder: (context) => HiringPage(
         workspaceId: workspaceId,
         preview: preview,
-        onLocaleChanged: context.read<_Cubit>().load,
-        child: BlocBuilder<_Cubit, _State>(
-          builder: (context, state) => HiringBody<HiringRequestList>(
-            data: state.data,
-            failure: state.failure,
-            onRetry: context.read<_Cubit>().load,
-            builder: (list) => _List(
+        onLocaleChanged: context.read<HiringRequestsCubit>().load,
+        child: BlocBuilder<HiringRequestsCubit, HiringRequestsState>(
+          buildWhen: (a, b) =>
+              a.list != b.list ||
+              a.loading != b.loading ||
+              a.failure != b.failure,
+          builder: (context, state) {
+            final list = state.list;
+            // The first load fills the screen; later ones keep the header.
+            if (list == null) {
+              return HiringBody<HiringRequestList>(
+                data: null,
+                failure: state.loading ? null : state.failure,
+                onRetry: context.read<HiringRequestsCubit>().load,
+                builder: (_) => const SizedBox.shrink(),
+              );
+            }
+            return _List(
+              state: state,
               list: list,
               onOpen: (request) => context.push(
                 AppRouter.hiringRequestsOf(
@@ -48,8 +61,8 @@ class HiringRequestsView extends StatelessWidget {
                   preview: preview,
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     ),
@@ -57,34 +70,108 @@ class HiringRequestsView extends StatelessWidget {
 }
 
 class _List extends StatelessWidget {
-  const _List({required this.list, required this.onOpen});
+  const _List({required this.state, required this.list, required this.onOpen});
+  final HiringRequestsState state;
   final HiringRequestList list;
   final ValueChanged<HiringRequestSummary> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final requests = list.requests;
+    final Widget? note = switch (state) {
+      HiringRequestsState(loading: true) => const _CardsSkeleton(),
+      HiringRequestsState(failure: final failure?) => _Failure(failure),
+      _ when requests.isEmpty => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32),
+        child: Text(
+          'hiring_requests_none'.tr(context: context),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.neutral600),
+        ),
+      ),
+      _ => null,
+    };
     return ListView.separated(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 96),
-      itemCount: requests.length + 1,
+      itemCount: 1 + (note == null ? requests.length : 1),
       separatorBuilder: (_, _) => const SizedBox(height: 16),
-      itemBuilder: (context, index) => index == 0
-          ? _Header(workspaceName: list.workspaceName)
-          : HiringRequestCard(
-              request: requests[index - 1],
-              onTap: () => onOpen(requests[index - 1]),
-            ),
+      itemBuilder: (context, index) {
+        if (index == 0) return _Header(workspaceName: list.workspaceName);
+        if (note != null) return note;
+        final request = requests[index - 1];
+        return HiringRequestCard(
+          request: request,
+          onTap: () => onOpen(request),
+        );
+      },
     );
   }
 }
 
-class _Header extends StatelessWidget {
+class _Failure extends StatelessWidget {
+  const _Failure(this.failure);
+  final Failure failure;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        failure.message.startsWith('hiring_')
+            ? failure.message.tr(context: context)
+            : failure.message,
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 12),
+      DefaultButton.compact(
+        text: 'auth_retry'.tr(context: context),
+        onPressed: context.read<HiringRequestsCubit>().load,
+      ),
+    ],
+  );
+}
+
+/// Two request cards while a search or filter loads.
+class _CardsSkeleton extends StatelessWidget {
+  const _CardsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Shimmer(
+    child: Column(children: [_card, SizedBox(height: 16), _card]),
+  );
+
+  static const _card = SkeletonCard(
+    padding: EdgeInsets.all(16),
+    children: [
+      SkeletonBox(width: 160, height: 16),
+      SkeletonBox(height: 12),
+      SkeletonBox(height: 8, radius: 4),
+    ],
+  );
+}
+
+class _Header extends StatefulWidget {
   const _Header({required this.workspaceName});
   final String workspaceName;
 
   @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  late final _search = TextEditingController(
+    text: context.read<HiringRequestsCubit>().state.search,
+  );
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     void pending() => showPendingFeature(context, 'hiring_requests_title');
+    final cubit = context.read<HiringRequestsCubit>();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -96,11 +183,11 @@ class _Header extends StatelessWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (workspaceName.isNotEmpty)
+        if (widget.workspaceName.isNotEmpty)
           Text(
             'hiring_active_workspace_name'.tr(
               context: context,
-              namedArgs: {'name': workspaceName},
+              namedArgs: {'name': widget.workspaceName},
             ),
             style: const TextStyle(
               fontSize: 12,
@@ -110,8 +197,10 @@ class _Header extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         TextField(
-          readOnly: true,
-          onTap: pending,
+          controller: _search,
+          onChanged: cubit.search,
+          textInputAction: TextInputAction.search,
+          inputFormatters: [LengthLimitingTextInputFormatter(100)],
           style: const TextStyle(fontSize: 14, height: 20 / 14),
           decoration: InputDecoration(
             hintText: 'marketplace_search_hint'.tr(context: context),
@@ -125,6 +214,7 @@ class _Header extends StatelessWidget {
               size: 22,
               color: QaderDesign.ink,
             ),
+            // More filters need the API (dates).
             suffixIcon: IconButton(
               tooltip: 'marketplace_filters'.tr(context: context),
               onPressed: pending,
@@ -139,9 +229,48 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _Selector('hiring_all_statuses', onTap: pending)),
+            Expanded(
+              child:
+                  BlocSelector<
+                    HiringRequestsCubit,
+                    HiringRequestsState,
+                    HiringRequestStatus?
+                  >(
+                    selector: (state) => state.status,
+                    builder: (context, status) => PopupMenuButton<String>(
+                      tooltip: 'hiring_all_statuses'.tr(context: context),
+                      onSelected: (value) => cubit.filter(
+                        HiringRequestStatus.values.asNameMap()[value],
+                      ),
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: '',
+                          child: Text(
+                            'hiring_all_statuses'.tr(context: context),
+                          ),
+                        ),
+                        for (final option in HiringRequestStatus.values)
+                          PopupMenuItem(
+                            value: option.name,
+                            child: Text(_statusLabel(context, option)),
+                          ),
+                      ],
+                      child: _Selector(
+                        status == null
+                            ? 'hiring_all_statuses'.tr(context: context)
+                            : _statusLabel(context, status),
+                      ),
+                    ),
+                  ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: _Selector('hiring_all_dates', onTap: pending)),
+            Expanded(
+              child: InkWell(
+                onTap: pending,
+                borderRadius: BorderRadius.circular(8),
+                child: _Selector('hiring_all_dates'.tr(context: context)),
+              ),
+            ),
           ],
         ),
       ],
@@ -149,45 +278,41 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// A closed dropdown ("All Statuses"); the choices come with the API.
+String _statusLabel(BuildContext context, HiringRequestStatus status) =>
+    'hiring_request_status_${status.name}'.tr(context: context);
+
+/// A closed dropdown ("All Statuses").
 class _Selector extends StatelessWidget {
-  const _Selector(this.labelKey, {required this.onTap});
-  final String labelKey;
-  final VoidCallback onTap;
+  const _Selector(this.text);
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
       borderRadius: BorderRadius.circular(8),
-      side: const BorderSide(color: AppColors.neutral300),
+      border: Border.all(color: AppColors.neutral300),
     ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                labelKey.tr(context: context),
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  color: AppColors.neutral600,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.keyboard_arrow_down,
-              size: 20,
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
               color: AppColors.neutral600,
             ),
-          ],
+          ),
         ),
-      ),
+        const Icon(
+          Icons.keyboard_arrow_down,
+          size: 20,
+          color: AppColors.neutral600,
+        ),
+      ],
     ),
   );
 }
