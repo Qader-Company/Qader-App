@@ -6,7 +6,6 @@ import '../../../../../core/widgets/app_drawer.dart';
 import '../../../../../core/resources/qader_design.dart';
 import '../../../../../core/router/app_router.dart';
 import '../../../../../core/storage/app_preferences.dart';
-import '../../../../../core/widgets/language_toggle_button.dart';
 import '../../../../auth/presentation/cubit/auth_session_cubit.dart';
 import '../../../../talent_profile/presentation/widgets/profile_previews_sheet.dart';
 import '../../current_talent.dart';
@@ -33,19 +32,6 @@ class HomeDrawer extends StatelessWidget {
   void _open(BuildContext context, String route) {
     Navigator.pop(context);
     context.push(route);
-  }
-
-  void _settings(BuildContext context) {
-    Navigator.pop(context);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => const SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 16),
-          child: LanguageToggleButton(),
-        ),
-      ),
-    );
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -149,7 +135,10 @@ class HomeDrawer extends StatelessWidget {
             DrawerItem(
               icon: Icons.settings_outlined,
               label: 'drawer_settings'.tr(context: context),
-              onTap: () => _settings(context),
+              selected: current == AppDrawerItem.settings,
+              onTap: current == AppDrawerItem.settings
+                  ? () => Navigator.pop(context)
+                  : () => _open(context, AppRouter.settings),
             ),
             DrawerItem(
               icon: Icons.logout_rounded,

@@ -35,6 +35,8 @@ import '../../features/talent_profile/data/repositories/api_talent_evaluation_re
 import '../../features/talent_profile/data/repositories/api_talent_profile_repository.dart';
 import '../../features/talent_profile/domain/repositories/talent_evaluation_repository.dart';
 import '../../features/talent_profile/domain/repositories/talent_profile_repository.dart';
+import '../../features/settings/data/repositories/api_account_repository.dart';
+import '../../features/settings/domain/repositories/account_repository.dart';
 import '../../features/profile_setup/data/repositories/api_profile_edit_repository.dart';
 import '../../features/profile_setup/domain/repositories/profile_edit_repository.dart';
 import '../../features/profile_setup/domain/repositories/professional_fields_repository.dart';
@@ -140,6 +142,9 @@ Future<void> initServiceLocator({AppPreferences? preferencesOverride}) async {
           sl<AppPreferences>().getAccountRole() == 'client',
     ),
     dispose: (badges) => (badges as WorkspaceBadges).dispose(),
+  );
+  sl.registerLazySingleton<AccountRepository>(
+    () => ApiAccountRepository(sl<ApiConsumer>()),
   );
   sl.registerLazySingleton<TalentProfileRepository>(
     () => ApiTalentProfileRepository(sl<ApiConsumer>()),

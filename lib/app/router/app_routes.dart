@@ -34,6 +34,7 @@ import '../../features/offers/presentation/view/live_offer_details_view.dart';
 import '../../features/offers/presentation/view/preview_offer_details_view.dart';
 import '../../features/offers/presentation/view/offers_view.dart';
 import '../../features/notifications/presentation/view/notifications_view.dart';
+import '../../features/settings/presentation/view/settings_view.dart';
 import '../../features/talent_profile/presentation/preview/talent_profile_preview.dart';
 import '../../core/router/app_router.dart';
 import 'client_routes.dart';
@@ -50,6 +51,7 @@ const _talentOnly = [
   AppRouter.profileReport,
   AppRouter.offers,
   AppRouter.notifications,
+  AppRouter.settings,
 ];
 
 /// Every route of the app. Registered through [AppRouter.configure] by the
@@ -187,6 +189,11 @@ GoRouter buildAppRouter() => GoRouter(
           ? null
           : '${AppRouter.signIn}?role=talent',
       builder: (context, state) => const NotificationsView(),
+    ),
+    // Signed out (the drawer's previews) it offers only the language.
+    GoRoute(
+      path: AppRouter.settings,
+      builder: (context, state) => const SettingsView(),
     ),
     GoRoute(
       path: AppRouter.profileEdit,

@@ -26,6 +26,7 @@ abstract class AppRouter {
   static const profileReview = '/profile-review';
   static const profileReport = '/profile-report';
   static const notifications = '/notifications';
+  static const settings = '/settings';
 
   /// Client: pick or create a workspace, then its dashboard (`?id=`).
   static const workspaces = '/workspaces';
