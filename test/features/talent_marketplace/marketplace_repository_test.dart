@@ -51,6 +51,7 @@ class _Api extends Fake implements ApiConsumer {
   @override
   Future<Either<Failure, T>> delete<T>(
     String path, {
+    Object? data,
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic) fromJson,
   }) async => _answer('DELETE', path, fromJson);
