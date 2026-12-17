@@ -3,8 +3,8 @@ import 'package:qader/core/network/api_consumer.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/talent_marketplace/data/repositories/api_marketplace_repository.dart';
-import 'package:qader/features/talent_marketplace/domain/entities/expert_checkout.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_query.dart';
+import 'package:qader/features/talent_marketplace/domain/entities/replacement_offer.dart';
 
 class _Api extends Fake implements ApiConsumer {
   _Api(this.response);
@@ -386,7 +386,7 @@ void main() {
       );
     });
 
-    test('403 means not bought yet', () async {
+    test('403 means no access yet', () async {
       final api = _Api(null)
         ..failure = const ServerFailure(
           message: 'Purchase the expert opinion to view this report.',
@@ -397,52 +397,54 @@ void main() {
       ).expertOpinion('3', '7');
       expect(result.getOrThrow(), isNull);
     });
+  });
 
-    test('checkout and payment status', () async {
-      final api = _Api({
-        'success': true,
-        'data': {
-          'payment': {
-            'reference': 'e0b12a2f-b56a-47fb-b8ef-554b28c67dda',
-            'service': 'qader_expert_opinion',
-            'amount': '250.0000',
-            'currency': 'EGP',
-            'status': 'processing',
-            'paid_at': null,
-          },
-          'checkout': {
-            'mode': 'redirect',
-            'checkout_url': 'https://gateway.example/checkout/123',
-            'client_token': null,
-            'public_config': [],
-            'expires_at': '2026-11-25T12:30:00+00:00',
-          },
-        },
-      });
-      final repository = ApiMarketplaceRepository(api);
-      final checkout = (await repository.buyExpertOpinion(
-        '3',
-        '7',
-      )).getOrThrow();
-      expect(api.method, 'POST');
-      expect(
-        api.path,
-        '/client/workspaces/3/talent-marketplace/7/expert-opinion/checkout',
-      );
-      expect(checkout.reference, 'e0b12a2f-b56a-47fb-b8ef-554b28c67dda');
-      expect(checkout.url.host, 'gateway.example');
+  test('a replacement offer posts to the rejected item', () async {
+    final api = _Api({'success': true, 'data': <String, Object?>{}});
+    final repository = ApiMarketplaceRepository(api);
 
-      api.response = {
-        'success': true,
-        'data': {'reference': checkout.reference, 'status': 'paid'},
-      };
-      expect(
-        (await repository.payment('3', checkout.reference)).getOrThrow(),
-        PaymentState.paid,
-      );
-      expect(api.path, '/client/workspaces/3/payments/${checkout.reference}');
-      expect(paymentStateOf('processing'), PaymentState.processing);
-      expect(paymentStateOf('failed'), PaymentState.notPaid);
+    await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.previous('25'),
+    );
+    expect(
+      (api.method, api.path),
+      (
+        'POST',
+        '/client/workspaces/3/hiring-request-items/17/replacement-offers',
+      ),
+    );
+    expect(api.body, {'talent_id': 25, 'use_previous_offer': true});
+
+    final result = await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.terms(
+        '25',
+        contractType: 'managed',
+        interviewRequired: true,
+        salary: 6500,
+      ),
+    );
+    expect(result.isError, isFalse);
+    expect(api.body, {
+      'talent_id': 25,
+      'use_previous_offer': false,
+      'contract_type': 'managed',
+      'interview_required': true,
+      'salary_amount': 6500,
     });
+
+    api.failure = const ServerFailure(
+      message: 'The salary is outside the talent range.',
+      statusCode: 422,
+    );
+    final refused = await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.previous('25'),
+    );
+    expect(refused.getErrorOrThrow().statusCode, 422);
   });
 }

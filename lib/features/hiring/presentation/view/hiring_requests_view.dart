@@ -14,8 +14,8 @@ import '../cubit/hiring_requests_cubit.dart';
 import '../widgets/hiring_page.dart';
 import '../widgets/hiring_request_cards.dart';
 
-/// "Hiring Requests" of the workspace, searched and filtered by status
-/// through the API. The date filter has no API yet.
+/// "Hiring Requests" of the workspace, searched and filtered by status and
+/// created date through the API.
 class HiringRequestsView extends StatelessWidget {
   const HiringRequestsView({
     super.key,
@@ -170,8 +170,22 @@ class _HeaderState extends State<_Header> {
 
   @override
   Widget build(BuildContext context) {
-    void pending() => showPendingFeature(context, 'hiring_requests_title');
     final cubit = context.read<HiringRequestsCubit>();
+    Future<void> pickDates() async {
+      final now = DateTime.now();
+      final state = cubit.state;
+      final from = state.from, to = state.to;
+      final range = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(now.year - 5),
+        lastDate: DateTime(now.year + 1, 12, 31),
+        initialDateRange: from != null && to != null
+            ? DateTimeRange(start: from, end: to)
+            : null,
+      );
+      if (range != null) cubit.filterDates(range.start, range.end);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -214,10 +228,10 @@ class _HeaderState extends State<_Header> {
               size: 22,
               color: QaderDesign.ink,
             ),
-            // More filters need the API (dates).
+            // The one filter that is not a dropdown below: the dates.
             suffixIcon: IconButton(
-              tooltip: 'marketplace_filters'.tr(context: context),
-              onPressed: pending,
+              tooltip: 'hiring_pick_dates'.tr(context: context),
+              onPressed: pickDates,
               icon: const Icon(
                 Icons.tune,
                 size: 18,
@@ -265,10 +279,24 @@ class _HeaderState extends State<_Header> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: InkWell(
-                onTap: pending,
-                borderRadius: BorderRadius.circular(8),
-                child: _Selector('hiring_all_dates'.tr(context: context)),
+              child: BlocBuilder<HiringRequestsCubit, HiringRequestsState>(
+                buildWhen: (a, b) => a.from != b.from || a.to != b.to,
+                builder: (context, state) => PopupMenuButton<bool>(
+                  tooltip: 'hiring_all_dates'.tr(context: context),
+                  onSelected: (pick) =>
+                      pick ? pickDates() : cubit.filterDates(null, null),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: false,
+                      child: Text('hiring_all_dates'.tr(context: context)),
+                    ),
+                    PopupMenuItem(
+                      value: true,
+                      child: Text('hiring_pick_dates'.tr(context: context)),
+                    ),
+                  ],
+                  child: _Selector(_datesLabel(context, state.from, state.to)),
+                ),
               ),
             ),
           ],
@@ -276,6 +304,17 @@ class _HeaderState extends State<_Header> {
       ],
     );
   }
+}
+
+/// "All Dates", or the chosen days.
+String _datesLabel(BuildContext context, DateTime? from, DateTime? to) {
+  if (from == null || to == null) {
+    return 'hiring_all_dates'.tr(context: context);
+  }
+  final format = DateFormat.yMMMd(context.locale.toString());
+  return from == to
+      ? format.format(from)
+      : '${format.format(from)} - ${format.format(to)}';
 }
 
 String _statusLabel(BuildContext context, HiringRequestStatus status) =>

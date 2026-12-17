@@ -12,12 +12,17 @@ class HiringRequestsState {
     this.failure,
     this.search = '',
     this.status,
+    this.from,
+    this.to,
   });
   final bool loading;
   final HiringRequestList? list;
   final Failure? failure;
   final String search;
   final HiringRequestStatus? status;
+
+  /// Created between these days, both included.
+  final DateTime? from, to;
 
   HiringRequestsState _copyWith({
     required bool loading,
@@ -29,6 +34,8 @@ class HiringRequestsState {
     failure: failure,
     search: search,
     status: status,
+    from: from,
+    to: to,
   );
 }
 
@@ -52,6 +59,8 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
       _workspaceId,
       search: state.search,
       status: state.status,
+      from: state.from,
+      to: state.to,
     );
     if (isClosed || call != _latest) return;
     emit(
@@ -78,16 +87,30 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
     load();
   }
 
+  /// Requests created from [from] to [to]; `null`s show every date.
+  void filterDates(DateTime? from, DateTime? to) {
+    if (from == state.from && to == state.to) return;
+    _typing?.cancel();
+    emit(_with(dates: () => (from, to)));
+    load();
+  }
+
   HiringRequestsState _with({
     String? search,
     HiringRequestStatus? Function()? status,
-  }) => HiringRequestsState(
-    loading: state.loading,
-    list: state.list,
-    failure: state.failure,
-    search: search ?? state.search,
-    status: status == null ? state.status : status(),
-  );
+    (DateTime?, DateTime?) Function()? dates,
+  }) {
+    final (from, to) = dates == null ? (state.from, state.to) : dates();
+    return HiringRequestsState(
+      loading: state.loading,
+      list: state.list,
+      failure: state.failure,
+      search: search ?? state.search,
+      status: status == null ? state.status : status(),
+      from: from,
+      to: to,
+    );
+  }
 
   @override
   Future<void> close() {

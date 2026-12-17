@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/route_args.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
@@ -34,9 +36,9 @@ class MarketplaceProfileView extends StatelessWidget {
   final String talentId;
   final bool preview;
 
-  /// The offer made to the talent being replaced: the talent is then
-  /// offered that place instead of joining the squad.
-  final PreviousOffer? replacing;
+  /// The rejected talent this one may replace: the talent is then offered
+  /// that place instead of joining the squad. Pops `true` once offered.
+  final ReplacementTarget? replacing;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -121,7 +123,32 @@ class _Profile extends StatelessWidget {
   final bool busy;
   final String workspaceId;
   final bool preview;
-  final PreviousOffer? replacing;
+  final ReplacementTarget? replacing;
+
+  Future<void> _replace(
+    BuildContext context,
+    MarketplaceTalent talent,
+    ReplacementTarget target,
+  ) async {
+    final cubit = context.read<MarketplaceProfileCubit>();
+    final sent = await showReplacementOffer(
+      context,
+      talent: talent,
+      target: target,
+      send: (offer) async {
+        if (!preview) return cubit.sendReplacement(target.itemId, offer);
+        showPendingFeature(context, 'marketplace_replacement_send');
+        return false;
+      },
+    );
+    if (!sent || !context.mounted) return;
+    showAppToast(
+      context,
+      'marketplace_replacement_sent'.tr(context: context),
+      type: ToastType.success,
+    );
+    context.pop(true);
+  }
 
   static const _value = TextStyle(
     fontSize: 14,
@@ -226,16 +253,12 @@ class _Profile extends StatelessWidget {
               ),
             ),
           ],
-          if (replacing case final previous?) ...[
+          if (replacing case final target?) ...[
             const SizedBox(height: 12),
             DefaultButton.compact(
               height: 44,
               text: 'marketplace_use_as_replacement'.tr(context: context),
-              onPressed: () => showReplacementOffer(
-                context,
-                talent: talent,
-                previous: previous,
-              ),
+              onPressed: () => _replace(context, talent, target),
             ),
           ] else if (talent.canRemove) ...[
             const SizedBox(height: 12),

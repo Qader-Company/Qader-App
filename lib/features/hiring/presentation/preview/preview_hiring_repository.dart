@@ -1,28 +1,23 @@
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../../domain/entities/hiring_follow_up.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/entities/hiring_request.dart';
 import '../../domain/entities/hiring_team.dart';
-import '../../domain/entities/payment_review.dart';
 import '../../domain/repositories/hiring_repository.dart';
 import 'hiring_preview_data.dart';
 import 'hiring_request_preview_data.dart';
 
 /// Sample hiring data from the Figma frames, for preview routes only: never
-/// real account data. Actions say that the service is not connected. A talent's id is the name of its [HiringItemStatus]
-/// (`awaitingResponse`, `onHold`...), so every frame can be opened.
+/// real account data. Actions say that the service is not connected. A
+/// talent's id is the name of its [HiringItemStatus] (`awaitingResponse`,
+/// `onHold`...), so every frame can be opened.
 class PreviewHiringRepository implements HiringRepository {
   const PreviewHiringRepository();
 
   @override
   Future<Either<Failure, HiringTeam>> team(String workspaceId) async =>
       const Right(previewTeam);
-
-  @override
-  Future<Either<Failure, PaymentReview>> paymentReview(
-    String workspaceId,
-    String requestId,
-  ) async => const Right(previewPayment);
 
   @override
   Future<Either<Failure, HiringItem>> item(
@@ -41,6 +36,8 @@ class PreviewHiringRepository implements HiringRepository {
     String workspaceId, {
     String search = '',
     HiringRequestStatus? status,
+    DateTime? from,
+    DateTime? to,
   }) async {
     // The samples have no status codes: only the search narrows them.
     final text = search.trim().toLowerCase();
@@ -61,6 +58,19 @@ class PreviewHiringRepository implements HiringRepository {
     String workspaceId,
     String requestId,
   ) async => Right(previewRequest(requestId));
+
+  @override
+  Future<Either<Failure, List<ReplacementSuggestion>>> suggestedReplacements(
+    String workspaceId,
+    String itemId,
+  ) async => const Right(previewSuggestions);
+
+  /// The sample accepted talent already carries its details.
+  @override
+  Future<Either<Failure, HiredTalent?>> hiredTalent(
+    String workspaceId,
+    String itemId,
+  ) async => const Right(null);
 
   static const _pending = Left<Failure, Never>(
     ServerFailure(message: 'service_pending'),

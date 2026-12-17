@@ -3,11 +3,9 @@ import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/hiring/domain/entities/hiring_item.dart';
 import 'package:qader/features/hiring/domain/entities/hiring_team.dart';
-import 'package:qader/features/hiring/domain/entities/payment_review.dart';
 import 'package:qader/features/hiring/domain/entities/team_summary.dart';
 import 'package:qader/features/hiring/domain/repositories/hiring_repository.dart';
 import 'package:qader/features/hiring/presentation/cubit/build_team_cubit.dart';
-import 'package:qader/features/hiring/presentation/cubit/hiring_load_cubit.dart';
 import 'package:qader/features/hiring/presentation/preview/hiring_preview_data.dart';
 import 'package:qader/features/hiring/presentation/preview/preview_hiring_repository.dart';
 
@@ -176,13 +174,6 @@ void main() {
       (await repository.item('1', '1', 'x')).getErrorOrThrow().message,
       'hiring_not_found',
     );
-    final cubit = HiringLoadCubit<PaymentReview>(
-      () => repository.paymentReview('1', 'sample'),
-    );
-    addTearDown(cubit.close);
-    await cubit.load();
-    expect(cubit.state.data?.salaries, 19500);
-    expect(cubit.state.loading, isFalse);
   });
 
   test('the preview requests open every item page', () async {

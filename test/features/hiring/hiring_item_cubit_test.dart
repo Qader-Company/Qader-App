@@ -73,4 +73,29 @@ void main() {
     expect(cubit.state.item, isNotNull);
     expect(repository.reads, 1);
   });
+
+  test('a rejected talent brings its suggested replacements', () async {
+    final rejected = HiringItemCubit(
+      const _Rejected(),
+      workspaceId: '3',
+      requestId: '36',
+      itemId: '17',
+    );
+    addTearDown(rejected.close);
+    await rejected.load();
+    expect(rejected.state.item?.status, HiringItemStatus.talentRejected);
+    expect(rejected.state.suggestions, isNotEmpty);
+    // Other talents have none to show.
+    expect(cubit.state.suggestions, isEmpty);
+  });
+}
+
+class _Rejected extends PreviewHiringRepository {
+  const _Rejected();
+  @override
+  Future<Either<Failure, HiringItem>> item(
+    String workspaceId,
+    String requestId,
+    String itemId,
+  ) => super.item(workspaceId, requestId, 'talentRejected');
 }

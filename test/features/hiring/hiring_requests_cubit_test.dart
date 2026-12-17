@@ -9,6 +9,7 @@ import 'package:qader/features/hiring/presentation/cubit/hiring_requests_cubit.d
 
 class _Repo extends Fake implements HiringRepository {
   final calls = <(String, HiringRequestStatus?)>[];
+  final dates = <(DateTime?, DateTime?)>[];
 
   /// Answers wait here until the test completes them.
   final answers = <Completer<Either<Failure, HiringRequestList>>>[];
@@ -18,8 +19,11 @@ class _Repo extends Fake implements HiringRepository {
     String workspaceId, {
     String search = '',
     HiringRequestStatus? status,
+    DateTime? from,
+    DateTime? to,
   }) {
     calls.add((search, status));
+    dates.add((from, to));
     final answer = Completer<Either<Failure, HiringRequestList>>();
     answers.add(answer);
     return answer.future;
@@ -81,5 +85,19 @@ void main() {
     expect(cubit.state.failure?.message, 'offline');
     expect(cubit.state.status, isNull);
     expect(cubit.state.list?.requests.single.code, 'ACTIVE');
+  });
+
+  test('choosing dates reloads with them; clearing them shows all', () async {
+    final repo = _Repo();
+    final cubit = HiringRequestsCubit(repo, '3');
+    addTearDown(cubit.close);
+    final from = DateTime(2026, 12), to = DateTime(2026, 12, 31);
+
+    cubit.filterDates(from, to);
+    expect(repo.dates, [(from, to)]);
+    expect((cubit.state.from, cubit.state.to), (from, to));
+
+    cubit.filterDates(null, null);
+    expect(repo.dates.last, (null, null));
   });
 }

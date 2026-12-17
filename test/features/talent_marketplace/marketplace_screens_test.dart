@@ -15,7 +15,6 @@ import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/core/router/app_router.dart';
 import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
-import 'package:qader/features/talent_marketplace/presentation/view/expert_report_view.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_query.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_talent.dart';
@@ -187,20 +186,6 @@ void main() {
 
     await go(
       tester,
-      AppRouter.marketplaceOf(
-        '1',
-        talentId: '2847',
-        expertOpinion: true,
-        preview: true,
-      ),
-    );
-    expect(find.text('Expert Evaluation Scores'), findsOneWidget);
-    // No API answer carries a price yet.
-    expect(find.textContaining('EGP'), findsNothing);
-    await capture(tester, 'marketplace_expert');
-
-    await go(
-      tester,
       '${AppRouter.marketplaceOf('1', preview: true)}&empty=true',
     );
     expect(find.text('No talents found'), findsOneWidget);
@@ -258,13 +243,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Replacement Offer'), findsOneWidget);
     expect(find.text('6,500'), findsOneWidget);
-    expect(find.text('Hybrid Days'), findsNothing);
-    await capture(tester, 'marketplace_replacement');
-    await tester.tap(
-      find.descendant(of: find.byType(Dialog), matching: find.text('Hybrid')),
+    // The API takes no work mode: the backend fills it from the contract.
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.text('Work Mode'),
+      ),
+      findsNothing,
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Hybrid Days'), findsOneWidget);
+    await capture(tester, 'marketplace_replacement');
     await tester.tap(find.text('Create New Offer'));
     await tester.pumpAndSettle();
     expect(find.text('6,500'), findsNothing);
@@ -274,6 +261,18 @@ void main() {
       ),
       findsNothing,
     );
+    // New terms need the salary, contract and interview first.
+    await tester.tap(find.text('Send Replacement Offer'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Enter the salary and choose the contract type and interview '
+        'preference.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Use Previous Offer'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Send Replacement Offer'));
     await tester.pumpAndSettle();
     expect(find.text('This service is not connected yet.'), findsOneWidget);
@@ -283,7 +282,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Replacement Offer'), findsNothing);
 
-    // Buying the Expert Opinion shows the report.
+    // The preview has access to the sample Expert Opinion: nothing to buy.
     await go(
       tester,
       AppRouter.marketplaceOf(
@@ -293,10 +292,7 @@ void main() {
         preview: true,
       ),
     );
-    await tester.scrollUntilVisible(find.text('Buy Expert Review'), 300);
-    await tester.tap(find.text('Buy Expert Review'));
-    await tester.pumpAndSettle();
-    expect(find.byType(ExpertReportView), findsOneWidget);
+    expect(find.text('Buy Expert Review'), findsNothing);
     expect(find.text('Evaluation Criteria'), findsOneWidget);
     expect(find.bySemanticsLabel('Score 4 of 5'), findsWidgets);
     await capture(tester, 'marketplace_expert_report');
@@ -383,11 +379,6 @@ void main() {
       AppRouter.marketplaceOf('3', talentId: '1', replacement: true),
     );
     expect(find.text('Use as Replacement'), findsNothing);
-    await go(
-      tester,
-      AppRouter.marketplaceOf('3', talentId: '1', expertReport: true),
-    );
-    expect(location(), AppRouter.dashboardOf('3'));
     await go(tester, AppRouter.marketplaceOf('3'));
     await tester.tap(find.text('New Hiring Request'));
     await tester.pumpAndSettle();

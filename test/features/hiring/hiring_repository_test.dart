@@ -322,4 +322,145 @@ void main() {
     expect(item.actions, containsAll(['hold', 'cancel', 'submit_decision']));
     expect(item.interview?.id, '11');
   });
+
+  test('dates go to the API as days', () async {
+    final api = _Api(_list);
+    await ApiHiringRepository(
+      api,
+    ).requests('3', from: DateTime(2026, 12, 1), to: DateTime(2026, 12, 31));
+    expect(api.query, {
+      'per_page': 100,
+      'date_from': '2026-12-01',
+      'date_to': '2026-12-31',
+    });
+  });
+
+  // Apidog examples (2026-12-17).
+  test('reads the suggested replacements of a rejected talent', () async {
+    final api = _Api({
+      'success': true,
+      'data': {
+        'suggested_replacements': [
+          {
+            'id': 22,
+            'talent_code': 'QDR-AB12CD34',
+            'job_title': {'id': 10, 'name': 'Backend Developer'},
+            'notice_period_days': 30,
+            'indicative_salary': {
+              'minimum': 5000,
+              'maximum': 7000,
+              'currency': {
+                'id': 1,
+                'code': 'USD',
+                'symbol': r'$',
+                'name': 'US Dollar',
+              },
+            },
+            'is_selected': false,
+            'available_actions': ['view_profile', 'add_to_squad'],
+          },
+          {'talent_code': 'no id'},
+        ],
+      },
+    });
+    final result = await ApiHiringRepository(
+      api,
+    ).suggestedReplacements('3', '17');
+    expect(
+      api.path,
+      '/client/workspaces/3/hiring-request-items/17/suggested-replacements',
+    );
+    final list = result.getOrThrow();
+    expect(list, hasLength(1));
+    final suggestion = list.single;
+    expect(
+      (
+        suggestion.talentId,
+        suggestion.code,
+        suggestion.jobTitle,
+        suggestion.noticeDays,
+        suggestion.salaryMin,
+        suggestion.salaryMax,
+        suggestion.currency,
+      ),
+      ('22', 'QDR-AB12CD34', 'Backend Developer', 30, 5000, 7000, r'$'),
+    );
+
+    api.response = {'success': true, 'data': <String, Object?>{}};
+    expect(
+      (await ApiHiringRepository(api).suggestedReplacements('3', '17')).isError,
+      isTrue,
+    );
+  });
+
+  test('reads a hired talent; 404 means not completed yet', () async {
+    final api = _Api({
+      'success': true,
+      'data': {
+        'id': 12,
+        'reference': 'RI-2026-YQV3VMRE',
+        'talent': {
+          'id': 22,
+          'talent_code': 'QDR-AB12CD34',
+          'full_name': 'Demo Talent',
+          'email': 'talent@qader.test',
+          'phone_country_code': '+20',
+          'phone_number': '1000000000',
+          'linkedin_url': 'https://linkedin.com/in/demo-talent',
+        },
+        'contract_type': 'managed',
+        'salary': {
+          'amount': '6500.0000',
+          'currency': {'id': 1, 'code': 'USD', 'symbol': r'$'},
+        },
+        'notice_period_days': 30,
+        'start_date': '2027-01-15',
+        'available_actions': ['view'],
+      },
+    });
+    final hired = (await ApiHiringRepository(
+      api,
+    ).hiredTalent('3', '12')).getOrThrow()!;
+    expect(api.path, '/client/workspaces/3/hired-talents/12');
+    final contact = hired.contact;
+    expect(
+      (contact.fullName, contact.email, contact.phone, contact.linkedIn),
+      (
+        'Demo Talent',
+        'talent@qader.test',
+        '+20 1000000000',
+        'https://linkedin.com/in/demo-talent',
+      ),
+    );
+    expect((hired.salary, hired.currency), (6500, 'USD'));
+    expect(hired.startDate, DateTime(2027, 1, 15));
+
+    api.failure = const ServerFailure(message: 'Not found', statusCode: 404);
+    expect(
+      (await ApiHiringRepository(api).hiredTalent('3', '12')).getOrThrow(),
+      isNull,
+    );
+    api.failure = const ServerFailure(message: 'Denied', statusCode: 403);
+    expect(
+      (await ApiHiringRepository(api).hiredTalent('3', '12')).isError,
+      isTrue,
+    );
+  });
+
+  test('an item keeps its contract code', () async {
+    final api = _Api({
+      'success': true,
+      'data': {
+        'id': 36,
+        'items': [_item()],
+      },
+    });
+    final item = (await ApiHiringRepository(
+      api,
+    ).item('3', '36', '17')).getOrThrow();
+    expect(
+      (item.contractCode, item.contractType),
+      ('managed', 'Managed Contract'),
+    );
+  });
 }

@@ -58,14 +58,19 @@ class HiringRequestView extends StatelessWidget {
             onRetry: context.read<_Cubit>().load,
             builder: (request) => _Request(
               request: request,
-              onDetails: (item) => context.push(
-                AppRouter.hiringItemOf(
-                  workspaceId,
-                  requestId,
-                  item.id,
-                  preview: preview,
-                ),
-              ),
+              // What was done on the talent's page shows here too.
+              onDetails: (item) async {
+                final cubit = context.read<_Cubit>();
+                await context.push(
+                  AppRouter.hiringItemOf(
+                    workspaceId,
+                    requestId,
+                    item.id,
+                    preview: preview,
+                  ),
+                );
+                if (!cubit.isClosed) await cubit.load();
+              },
             ),
           ),
         ),

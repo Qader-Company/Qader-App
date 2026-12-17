@@ -1,10 +1,10 @@
 import '../../../../core/network/api_consumer.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
-import '../../domain/entities/expert_checkout.dart';
 import '../../domain/entities/expert_report.dart';
 import '../../domain/entities/marketplace_query.dart';
 import '../../domain/entities/marketplace_talent.dart';
+import '../../domain/entities/replacement_offer.dart';
 import '../../domain/repositories/marketplace_repository.dart';
 
 class ApiMarketplaceRepository implements MarketplaceRepository {
@@ -98,7 +98,7 @@ class ApiMarketplaceRepository implements MarketplaceRepository {
   ) async {
     final data = await _get(_expertPath(workspaceId, talentId));
     return data.fold(
-      // 403 is "buy it first", not an error.
+      // 403 is "no access yet", not an error.
       (failure) =>
           failure.statusCode == 403 ? const Right(null) : Left(failure),
       (data) {
@@ -111,36 +111,20 @@ class ApiMarketplaceRepository implements MarketplaceRepository {
   }
 
   @override
-  Future<Either<Failure, ExpertCheckout>> buyExpertOpinion(
+  Future<Either<Failure, void>> sendReplacementOffer(
     String workspaceId,
-    String talentId,
+    String itemId,
+    ReplacementOffer offer,
   ) async {
-    final result = await _api.post<Object?>(
-      '${_expertPath(workspaceId, talentId)}/checkout',
-      fromJson: (raw) => raw,
-    );
-    return result.fold(Left.new, (raw) {
-      final data = raw is Map && raw['success'] == true ? raw['data'] : null;
-      final checkout = data is Map
-          ? ExpertCheckout.fromJson(Map<String, dynamic>.from(data))
-          : null;
-      return checkout == null ? _invalid : Right(checkout);
-    });
-  }
-
-  @override
-  Future<Either<Failure, PaymentState>> payment(
-    String workspaceId,
-    String reference,
-  ) async {
-    final data = await _get(
-      '${_workspace(workspaceId)}/payments/${Uri.encodeComponent(reference)}',
-    );
-    return data.fold(
-      Left.new,
-      (data) => data is Map && data['status'] is String
-          ? Right(paymentStateOf(data['status']))
-          : _invalid,
+    final body = offer.toJson();
+    if (body == null) return _invalid;
+    return _acknowledged(
+      await _api.post<Object?>(
+        '${_workspace(workspaceId)}/hiring-request-items/'
+        '${Uri.encodeComponent(itemId)}/replacement-offers',
+        data: body,
+        fromJson: (raw) => raw,
+      ),
     );
   }
 

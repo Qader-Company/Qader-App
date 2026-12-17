@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/network/api_consumer.dart';
 import '../../core/router/app_router.dart';
+import '../../core/router/route_args.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../features/access_control/domain/repositories/access_control_repository.dart';
 import '../../features/access_control/presentation/preview/preview_access_control_repository.dart';
@@ -18,7 +19,6 @@ import '../../features/hiring/presentation/view/build_team_view.dart';
 import '../../features/hiring/presentation/view/hiring_item_view.dart';
 import '../../features/hiring/presentation/view/hiring_request_view.dart';
 import '../../features/hiring/presentation/view/hiring_requests_view.dart';
-import '../../features/hiring/presentation/view/payment_review_view.dart';
 import '../../features/notifications/data/repositories/api_notifications_repository.dart';
 import '../../features/notifications/presentation/notification_target.dart';
 import '../../features/notifications/presentation/view/notifications_view.dart';
@@ -26,7 +26,6 @@ import '../../features/talent_marketplace/domain/repositories/marketplace_reposi
 import '../../features/talent_marketplace/presentation/preview/preview_marketplace_repository.dart';
 import '../../features/talent_marketplace/presentation/preview/expert_report_preview_data.dart';
 import '../../features/talent_marketplace/presentation/view/expert_opinion_view.dart';
-import '../../features/talent_marketplace/presentation/view/expert_report_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_profile_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_view.dart';
 import '../../features/workspaces/domain/repositories/workspaces_repository.dart';
@@ -91,11 +90,16 @@ final List<RouteBase> clientRoutes = [
           workspaceId: _workspaceOf(state),
           talentId: state.pathParameters['id']!,
           preview: !_signedIn,
-          // Replacing a talent is preview only until the API is connected.
-          replacing:
-              !_signedIn && state.uri.queryParameters['replacement'] == 'true'
-              ? previewPreviousOffer
-              : null,
+          // A rejected item's page passes what is being replaced; the
+          // preview fills in a sample.
+          replacing: switch (state.extra) {
+            final ReplacementTarget target => target,
+            _
+                when !_signedIn &&
+                    state.uri.queryParameters['replacement'] == 'true' =>
+              previewReplacementTarget,
+            _ => null,
+          },
         ),
         routes: [
           GoRoute(
@@ -107,20 +111,6 @@ final List<RouteBase> clientRoutes = [
               talentId: state.pathParameters['id']!,
               preview: !_signedIn,
             ),
-            routes: [
-              GoRoute(
-                path: 'report',
-                redirect: _previewOnly,
-                builder: (context, state) => ExpertReportView(
-                  key: _dataKey(state),
-                  repository: _marketplace(context, state),
-                  report: previewExpertReport,
-                  workspaceId: _workspaceOf(state),
-                  talentId: state.pathParameters['id']!,
-                  preview: true,
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -182,17 +172,6 @@ final List<RouteBase> clientRoutes = [
     ),
   ),
   GoRoute(
-    path: '${AppRouter.hiringRequests}/:id/payment',
-    redirect: _previewOnly,
-    builder: (context, state) => PaymentReviewView(
-      key: _dataKey(state),
-      repository: const PreviewHiringRepository(),
-      workspaceId: _workspaceOf(state),
-      requestId: state.pathParameters['id']!,
-      preview: true,
-    ),
-  ),
-  GoRoute(
     path: '${AppRouter.hiringItems}/:id',
     redirect: _workspaceOnly,
     builder: (context, state) => HiringItemView(
@@ -218,19 +197,16 @@ final List<RouteBase> clientRoutes = [
           sl<ApiConsumer>(),
           workspace,
         ),
-        routeOf: (notification) =>
-            workspaceNotificationRoute(workspace, notification.type),
+        routeOf: (notification) => workspaceNotificationRoute(
+          workspace,
+          notification.type,
+          requestId: notification.hiringRequestId,
+          itemId: notification.targetId,
+        ),
       );
     },
   ),
 ];
-
-/// Building a team, its payment, assistance and roles are built from Figma and
-/// not connected to the API yet: only the signed-out preview opens them, so no
-/// client sees sample data.
-String? _previewOnly(BuildContext context, GoRouterState state) =>
-    _workspaceOnly(context, state) ??
-    (_signedIn ? AppRouter.dashboardOf(_workspaceOf(state)) : null);
 
 /// Another workspace, talent or session is another screen: without a key the
 /// router keeps the old one (and its data) on the same path.

@@ -1,6 +1,7 @@
+import '../../../../core/router/route_args.dart';
 import '../../domain/entities/expert_report.dart';
 
-/// Sample report for the preview routes; the real one waits for payment.
+/// Sample report for the preview routes.
 const previewExpertReport = ExpertReport(
   criteria: [
     ExpertCriterion(name: 'Technical Skills', score: 4, weight: 35),
@@ -30,11 +31,11 @@ const previewExpertReport = ExpertReport(
       'the next stage.',
 );
 
-/// The terms of the client's last offer, prefilled in "Replacement Offer".
-const previewPreviousOffer = (
+/// The rejected item and its last offer, prefilled in "Replacement Offer".
+const previewReplacementTarget = ReplacementTarget(
+  itemId: '1',
+  salary: 6500,
   currency: 'USD',
-  salary: '6,500',
-  workMode: 'remote',
   contractType: 'managed',
-  interview: 'required',
+  interviewRequired: true,
 );

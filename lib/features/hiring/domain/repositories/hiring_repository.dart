@@ -1,9 +1,9 @@
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../entities/hiring_follow_up.dart';
 import '../entities/hiring_item.dart';
 import '../entities/hiring_request.dart';
 import '../entities/hiring_team.dart';
-import '../entities/payment_review.dart';
 
 /// Hiring requests of one workspace and what the client can do to one of
 /// their talents. A [reason] is optional everywhere.
@@ -24,11 +24,6 @@ abstract class HiringRepository {
     List<HiringDraftItem> items,
   );
 
-  Future<Either<Failure, PaymentReview>> paymentReview(
-    String workspaceId,
-    String requestId,
-  );
-
   /// One talent of request [requestId].
   Future<Either<Failure, HiringItem>> item(
     String workspaceId,
@@ -37,10 +32,13 @@ abstract class HiringRepository {
   );
 
   /// [search] is matched by the backend; an empty one lists everything.
+  /// [from] and [to] bound the created date, both days included.
   Future<Either<Failure, HiringRequestList>> requests(
     String workspaceId, {
     String search = '',
     HiringRequestStatus? status,
+    DateTime? from,
+    DateTime? to,
   });
 
   /// One request with its talents.
@@ -77,4 +75,18 @@ abstract class HiringRepository {
     String interviewId, {
     String? reason,
   });
+
+  /// Talents the backend suggests in place of rejected item [itemId]; empty
+  /// when there are none.
+  Future<Either<Failure, List<ReplacementSuggestion>>> suggestedReplacements(
+    String workspaceId,
+    String itemId,
+  );
+
+  /// Accepted item [itemId]'s talent details; `null` until the request is
+  /// completed.
+  Future<Either<Failure, HiredTalent?>> hiredTalent(
+    String workspaceId,
+    String itemId,
+  );
 }

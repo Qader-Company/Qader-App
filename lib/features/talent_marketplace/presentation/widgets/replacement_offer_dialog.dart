@@ -1,56 +1,59 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../core/router/route_args.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/default_dropdown.dart';
 import '../../../../core/widgets/default_form_field.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/marketplace_talent.dart';
+import '../../domain/entities/replacement_offer.dart';
 
-/// The terms of the client's previous offer, which "Use Previous Offer"
-/// starts from.
-typedef PreviousOffer = ({
-  String currency,
-  String salary,
-  String workMode,
-  String contractType,
-  String interview,
-});
-
-/// "Replacement Offer": offers [talent] the place of a talent who left.
-/// Sending waits for the API.
-Future<void> showReplacementOffer(
+/// "Replacement Offer": offers [talent] the place of [target], a rejected
+/// talent. [send] answers whether the offer went through; the dialog then
+/// pops `true`.
+///
+/// It edits only what the API takes (contract, interview, salary): the
+/// backend fills the work terms from the contract and pays in the talent's
+/// salary currency, so Figma's work mode, hybrid days and currency picker
+/// are left out.
+Future<bool> showReplacementOffer(
   BuildContext context, {
   required MarketplaceTalent talent,
-  required PreviousOffer previous,
-}) => showDialog<void>(
-  context: context,
-  builder: (_) => _ReplacementDialog(talent: talent, previous: previous),
-);
+  required ReplacementTarget target,
+  required Future<bool> Function(ReplacementOffer offer) send,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _ReplacementDialog(talent: talent, target: target, send: send),
+    ) ??
+    false;
 
 class _ReplacementDialog extends StatefulWidget {
-  const _ReplacementDialog({required this.talent, required this.previous});
+  const _ReplacementDialog({
+    required this.talent,
+    required this.target,
+    required this.send,
+  });
   final MarketplaceTalent talent;
-  final PreviousOffer previous;
+  final ReplacementTarget target;
+  final Future<bool> Function(ReplacementOffer offer) send;
   @override
   State<_ReplacementDialog> createState() => _ReplacementDialogState();
 }
 
 class _ReplacementDialogState extends State<_ReplacementDialog> {
-  static const _workModes = ['remote', 'onsite', 'hybrid'];
-  static const _hybridDays = ['1', '2', '3', '4'];
   static const _contracts = ['managed', 'one_time'];
   static const _interviews = ['required', 'not_required'];
-  static const _currencies = ['USD', 'EGP'];
   static const _small = TextStyle(fontSize: 12, height: 1.5);
   static const _button = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
   static const _padding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
 
   final _salary = TextEditingController();
   var _usePrevious = true;
-  var _currency = 'USD';
-  String? _workMode;
-  String? _days;
+  var _sending = false;
+  var _invalid = false;
   String? _contract;
   String? _interview;
 
@@ -67,40 +70,71 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
   }
 
   void _fill({required bool previous}) {
-    final offer = widget.previous;
+    final target = widget.target;
     _usePrevious = previous;
-    _currency = offer.currency;
-    _salary.text = previous ? offer.salary : '';
-    _workMode = previous ? offer.workMode : null;
-    _days = null;
-    _contract = previous ? offer.contractType : null;
-    _interview = previous ? offer.interview : null;
+    _invalid = false;
+    _salary.text = previous
+        ? NumberFormat.decimalPattern('en').format(target.salary)
+        : '';
+    _contract = previous ? target.contractType : null;
+    _interview = previous
+        ? (target.interviewRequired ? 'required' : 'not_required')
+        : null;
+  }
+
+  /// The offer to send, or `null` while the new terms are incomplete.
+  ReplacementOffer? get _offer {
+    final talentId = widget.talent.id;
+    if (_usePrevious) return ReplacementOffer.previous(talentId);
+    final salary = num.tryParse(_salary.text.replaceAll(',', ''));
+    final contract = _contract, interview = _interview;
+    if (salary == null ||
+        salary <= 0 ||
+        contract == null ||
+        interview == null) {
+      return null;
+    }
+    return ReplacementOffer.terms(
+      talentId,
+      contractType: contract,
+      interviewRequired: interview == 'required',
+      salary: salary,
+    );
+  }
+
+  Future<void> _send() async {
+    final offer = _offer;
+    if (offer == null) return setState(() => _invalid = true);
+    setState(() => _sending = true);
+    final sent = await widget.send(offer);
+    if (!mounted) return;
+    if (sent) return Navigator.pop(context, true);
+    setState(() => _sending = false);
   }
 
   Widget _dropdown(
-    String label,
     String prefix,
     List<String> values,
     String? value,
-    ValueChanged<String> onChanged, {
-    String? hint,
-  }) => DefaultDropdown<String>(
+    ValueChanged<String> onChanged,
+  ) => DefaultDropdown<String>(
     // A new key resets the field when the tab changes its value.
-    key: ValueKey((label, _usePrevious, value)),
+    key: ValueKey((prefix, _usePrevious, value)),
     compact: true,
-    label: label.tr(context: context),
+    label: prefix.tr(context: context),
     initialValue: value,
     items: values,
-    itemLabel: (value) => prefix == 'marketplace_replacement_days'
-        ? prefix.tr(context: context, namedArgs: {'count': value})
-        : '${prefix}_$value'.tr(context: context),
+    itemLabel: (value) => '${prefix}_$value'.tr(context: context),
     textStyle: _small,
     hintStyle: _small.copyWith(color: AppColors.neutral500),
     contentPadding: _padding,
-    hint: (hint ?? 'hiring_select').tr(context: context),
-    onChanged: (value) {
-      if (value != null) setState(() => onChanged(value));
-    },
+    hint: 'hiring_select'.tr(context: context),
+    // The previous offer is sent as it was.
+    onChanged: _usePrevious
+        ? null
+        : (value) {
+            if (value != null) setState(() => onChanged(value));
+          },
   );
 
   @override
@@ -142,6 +176,7 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
               key: ValueKey(('salary', _usePrevious)),
               compact: true,
               controller: _salary,
+              readOnly: _usePrevious,
               label: t('marketplace_replacement_salary'),
               textStyle: const TextStyle(fontSize: 14),
               contentPadding: _padding,
@@ -152,22 +187,16 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
                 LengthLimitingTextInputFormatter(12),
               ],
-              prefixIcon: PopupMenuButton<String>(
-                tooltip: t('hiring_currency'),
-                onSelected: (value) => setState(() => _currency = value),
-                itemBuilder: (_) => [
-                  for (final currency in _currencies)
-                    PopupMenuItem(value: currency, child: Text(currency)),
-                ],
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(_currency, style: const TextStyle(fontSize: 14)),
-                      const Icon(Icons.keyboard_arrow_down, size: 16),
-                    ],
-                  ),
+              prefixIcon: Padding(
+                padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.target.currency,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ],
                 ),
               ),
               suffixIcon: Container(
@@ -188,61 +217,7 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
               ),
             ),
             const SizedBox(height: 12),
-            Text(
-              t('marketplace_replacement_work_mode'),
-              style: const TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
-                fontWeight: FontWeight.w500,
-                color: AppColors.neutral700,
-              ),
-            ),
-            RadioGroup<String>(
-              groupValue: _workMode,
-              onChanged: (value) => setState(() => _workMode = value),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  for (final mode in _workModes)
-                    // The label selects too.
-                    InkWell(
-                      onTap: () => setState(() => _workMode = mode),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Radio<String>(
-                            value: mode,
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 4),
-                            child: Text(
-                              t('marketplace_replacement_mode_$mode'),
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (_workMode == 'hybrid') ...[
-              const SizedBox(height: 8),
-              _dropdown(
-                'marketplace_replacement_hybrid_days',
-                'marketplace_replacement_days',
-                _hybridDays,
-                _days,
-                (value) => _days = value,
-              ),
-            ],
-            const SizedBox(height: 12),
             _dropdown(
-              'marketplace_replacement_contract',
               'marketplace_replacement_contract',
               _contracts,
               _contract,
@@ -251,11 +226,17 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
             const SizedBox(height: 12),
             _dropdown(
               'marketplace_replacement_interview',
-              'marketplace_replacement_interview',
               _interviews,
               _interview,
               (value) => _interview = value,
             ),
+            if (_invalid) ...[
+              const SizedBox(height: 8),
+              Text(
+                t('marketplace_replacement_incomplete'),
+                style: _small.copyWith(color: AppColors.red600),
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [
@@ -275,11 +256,9 @@ class _ReplacementDialogState extends State<_ReplacementDialog> {
                   child: DefaultButton.compact(
                     height: 40,
                     textStyle: _button,
+                    isLoading: _sending,
                     text: t('marketplace_replacement_send'),
-                    onPressed: () => showPendingFeature(
-                      context,
-                      'marketplace_replacement_send',
-                    ),
+                    onPressed: _send,
                   ),
                 ),
               ],

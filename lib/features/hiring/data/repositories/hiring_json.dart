@@ -107,6 +107,7 @@ abstract final class HiringJson {
       workMode: _string(offer['work_mode']),
       location: _string(offer['work_location']),
       contractType: _string(_map(json['contract_configuration'])['name']),
+      contractCode: _string(json['contract_type']),
       interviewRequired: json['interview_required'] == true,
       offer: HiringOffer(
         salary: _num(offer['salary_amount']) ?? 0,

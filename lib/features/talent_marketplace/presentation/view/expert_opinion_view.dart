@@ -2,30 +2,24 @@ import 'dart:ui';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
-import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/marketplace_talent.dart';
 import '../../domain/repositories/marketplace_repository.dart';
 import '../cubit/expert_opinion_cubit.dart';
 import '../cubit/marketplace_profile_cubit.dart';
-import '../widgets/expert_purchase_listener.dart';
 import '../widgets/expert_report_body.dart';
 import '../widgets/marketplace_card.dart';
 import '../widgets/marketplace_messages.dart';
 import '../widgets/marketplace_profile_sections.dart';
 import '../widgets/marketplace_skeleton.dart';
 
-/// The talent's Qader Expert Opinion: the report once bought, otherwise
-/// what it includes and how to buy it. Payment happens on the gateway's
-/// page; back in the app, the payment is checked and the report loads.
-///
-/// The preview never buys: its button opens the sample report.
+/// The talent's Qader Expert Opinion: the report when the workspace has
+/// access to it, otherwise what it includes. The app sells nothing (store
+/// rules): access is given by the backend.
 class ExpertOpinionView extends StatelessWidget {
   const ExpertOpinionView({
     super.key,
@@ -60,16 +54,12 @@ class ExpertOpinionView extends StatelessWidget {
             context.read<MarketplaceProfileCubit>().load();
             context.read<ExpertOpinionCubit>().load();
           },
-          child: ExpertPurchaseListener(
-            child: Column(
-              children: [
-                const SizedBox(height: 4),
-                AppHomeHeader(workspaceId: workspaceId),
-                Expanded(
-                  child: _Body(workspaceId: workspaceId, preview: preview),
-                ),
-              ],
-            ),
+          child: Column(
+            children: [
+              const SizedBox(height: 4),
+              AppHomeHeader(workspaceId: workspaceId),
+              const Expanded(child: _Body()),
+            ],
           ),
         ),
       ),
@@ -78,9 +68,7 @@ class ExpertOpinionView extends StatelessWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.workspaceId, required this.preview});
-  final String workspaceId;
-  final bool preview;
+  const _Body();
 
   @override
   Widget build(BuildContext context) {
@@ -112,31 +100,13 @@ class _Body extends StatelessWidget {
         onAddToSquad: talent.canAdd ? profileCubit.addToSquad : null,
       );
     }
-    return _Opinion(
-      talent: talent,
-      workspaceId: workspaceId,
-      preview: preview,
-      waiting: expert.checkout != null,
-      busy: expert.busy,
-    );
+    return _Opinion(talent: talent);
   }
 }
 
 class _Opinion extends StatelessWidget {
-  const _Opinion({
-    required this.talent,
-    required this.workspaceId,
-    required this.preview,
-    required this.waiting,
-    required this.busy,
-  });
+  const _Opinion({required this.talent});
   final MarketplaceTalent talent;
-  final String workspaceId;
-  final bool preview;
-
-  /// A checkout is open: the client may have paid on its page.
-  final bool waiting;
-  final bool busy;
 
   static const _included = [
     'scores',
@@ -216,50 +186,13 @@ class _Opinion extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.neutral200),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'marketplace_expert_one_time'.tr(context: context),
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: AppColors.neutral500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'marketplace_expert_payment'.tr(context: context),
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  color: AppColors.neutral500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              DefaultButton.compact(
-                height: 48,
-                isLoading: busy,
-                text:
-                    (waiting
-                            ? 'marketplace_expert_check_payment'
-                            : 'marketplace_expert_buy')
-                        .tr(context: context),
-                // A preview shows what the bought report looks like.
-                onPressed: preview
-                    ? () => context.push(
-                        AppRouter.marketplaceOf(
-                          workspaceId,
-                          talentId: talent.id,
-                          expertReport: true,
-                          preview: true,
-                        ),
-                      )
-                    : waiting
-                    ? context.read<ExpertOpinionCubit>().checkPayment
-                    : context.read<ExpertOpinionCubit>().buy,
-              ),
-            ],
+          child: Text(
+            'marketplace_expert_unavailable'.tr(context: context),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              color: AppColors.neutral600,
+            ),
           ),
         ),
       ],

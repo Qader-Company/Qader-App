@@ -36,6 +36,7 @@ class HiringItem {
     this.location = '',
     this.salaryRange = '',
     this.contractType = '',
+    this.contractCode = '',
     this.interviewRequired = false,
     this.closedAt,
     this.interview,
@@ -62,6 +63,9 @@ class HiringItem {
   final String location;
   final String salaryRange;
   final String contractType;
+
+  /// Backend code of [contractType]: `managed` or `one_time`.
+  final String contractCode;
   final bool interviewRequired;
   final HiringItemStatus status;
   final HiringOffer offer;

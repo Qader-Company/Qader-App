@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../../domain/entities/hiring_follow_up.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/repositories/hiring_repository.dart';
 
@@ -22,10 +23,18 @@ class HiringItemState {
     this.sending,
     this.done,
     this.actionFailure,
+    this.suggestions = const [],
+    this.hired,
   });
   final bool loading;
   final HiringItem? item;
   final Failure? failure;
+
+  /// Talents suggested in place of a rejected one.
+  final List<ReplacementSuggestion> suggestions;
+
+  /// An accepted talent's details, once the request is completed.
+  final HiredTalent? hired;
 
   /// The action on its way to the server.
   final HiringItemAction? sending;
@@ -48,32 +57,69 @@ class HiringItemCubit extends Cubit<HiringItemState> {
   final String workspaceId, requestId, itemId;
 
   Future<void> load() async {
-    emit(HiringItemState(loading: true, item: state.item));
+    emit(_keep(loading: true));
     final result = await _repository.item(workspaceId, requestId, itemId);
     if (isClosed) return;
-    emit(
-      result.fold(
-        (failure) => HiringItemState(failure: failure, item: state.item),
-        (item) => HiringItemState(item: item),
-      ),
-    );
+    if (result.isError) {
+      emit(_keep(failure: result.getErrorOrThrow()));
+      return;
+    }
+    final item = result.getOrThrow();
+    final (suggestions, hired) = await _followUp(item);
+    if (isClosed) return;
+    emit(HiringItemState(item: item, suggestions: suggestions, hired: hired));
   }
+
+  /// What the item's outcome opens. Neither is needed to show the item, so
+  /// a failure leaves it out.
+  Future<(List<ReplacementSuggestion>, HiredTalent?)> _followUp(
+    HiringItem item,
+  ) async => switch (item.status) {
+    HiringItemStatus.talentRejected => (
+      (await _repository.suggestedReplacements(
+        workspaceId,
+        itemId,
+      )).fold((_) => const <ReplacementSuggestion>[], (list) => list),
+      null,
+    ),
+    HiringItemStatus.accepted => (
+      const <ReplacementSuggestion>[],
+      (await _repository.hiredTalent(
+        workspaceId,
+        itemId,
+      )).fold((_) => null, (hired) => hired),
+    ),
+    _ => (const <ReplacementSuggestion>[], null),
+  };
+
+  /// The state with the item and what follows it kept.
+  HiringItemState _keep({
+    bool loading = false,
+    Failure? failure,
+    HiringItemAction? sending,
+    HiringItemAction? done,
+    Failure? actionFailure,
+  }) => HiringItemState(
+    loading: loading,
+    item: state.item,
+    failure: failure,
+    sending: sending,
+    done: done,
+    actionFailure: actionFailure,
+    suggestions: state.suggestions,
+    hired: state.hired,
+  );
 
   Future<void> run(HiringItemAction action, {String? reason}) async {
     if (state.sending != null) return;
-    emit(HiringItemState(item: state.item, sending: action));
+    emit(_keep(sending: action));
     final result = await _call(action, reason);
     if (isClosed) return;
     if (result.isError) {
-      emit(
-        HiringItemState(
-          item: state.item,
-          actionFailure: result.getErrorOrThrow(),
-        ),
-      );
+      emit(_keep(actionFailure: result.getErrorOrThrow()));
       return;
     }
-    emit(HiringItemState(item: state.item, done: action));
+    emit(_keep(done: action));
     await load();
   }
 

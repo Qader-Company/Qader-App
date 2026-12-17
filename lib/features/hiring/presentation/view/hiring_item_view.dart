@@ -4,8 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/route_args.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/qader_design.dart';
+import '../../domain/entities/hiring_follow_up.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/repositories/hiring_repository.dart';
 import '../cubit/hiring_item_cubit.dart';
@@ -14,6 +16,7 @@ import '../widgets/hiring_interview_card.dart';
 import '../widgets/hiring_item_header.dart';
 import '../widgets/hiring_item_sections.dart';
 import '../widgets/hiring_page.dart';
+import '../widgets/hiring_replacements.dart';
 import '../widgets/hiring_sheets.dart';
 
 /// One talent of a hiring request: the offer, the interview and the outcome,
@@ -54,7 +57,9 @@ class HiringItemView extends StatelessWidget {
           buildWhen: (before, now) =>
               before.item != now.item ||
               before.failure != now.failure ||
-              before.sending != now.sending,
+              before.sending != now.sending ||
+              before.suggestions != now.suggestions ||
+              before.hired != now.hired,
           builder: (context, state) => HiringBody<HiringItem>(
             data: state.item,
             failure: state.failure,
@@ -64,6 +69,8 @@ class HiringItemView extends StatelessWidget {
               workspaceId: workspaceId,
               preview: preview,
               sending: state.sending,
+              suggestions: state.suggestions,
+              hired: state.hired,
             ),
           ),
         ),
@@ -97,11 +104,41 @@ class _Item extends StatelessWidget {
     required this.workspaceId,
     required this.preview,
     required this.sending,
+    required this.suggestions,
+    required this.hired,
   });
   final HiringItem item;
   final String workspaceId;
   final bool preview;
   final HiringItemAction? sending;
+  final List<ReplacementSuggestion> suggestions;
+  final HiredTalent? hired;
+
+  /// Opens [suggestion]'s profile to offer it this talent's place. Once
+  /// offered, the request (where the new talent is) shows again.
+  Future<void> _replace(
+    BuildContext context,
+    ReplacementSuggestion suggestion,
+  ) async {
+    final offered = await context.push<Object?>(
+      AppRouter.marketplaceOf(
+        workspaceId,
+        talentId: suggestion.talentId,
+        replacement: preview,
+        preview: preview,
+      ),
+      extra: preview
+          ? null
+          : ReplacementTarget(
+              itemId: item.id,
+              salary: item.offer.salary,
+              currency: item.offer.currency,
+              contractType: item.contractCode,
+              interviewRequired: item.interviewRequired,
+            ),
+    );
+    if (offered == true && context.mounted) context.pop();
+  }
 
   /// "Interview — Jun 18, 2025 at 2:00 PM", what holding or skipping stops.
   String? _scheduled(BuildContext context) {
@@ -188,7 +225,7 @@ class _Item extends StatelessWidget {
                 sending == HiringItemAction.reject,
           )
         else if (item.status == HiringItemStatus.accepted)
-          HiringAcceptedCards(item: item)
+          HiringAcceptedCards(item: item, hired: hired)
         else ...[
           HiringOfferCard(item: item),
           if (cancellation != null) ...[
@@ -198,6 +235,13 @@ class _Item extends StatelessWidget {
           if (!item.failed) ...[
             const SizedBox(height: 16),
             HiringWaitingNotice(item: item),
+          ],
+          if (suggestions.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            HiringReplacements(
+              suggestions: suggestions,
+              onOpen: (suggestion) => _replace(context, suggestion),
+            ),
           ],
         ],
       ],

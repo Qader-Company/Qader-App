@@ -55,20 +55,18 @@ abstract class AppRouter {
         preview,
       );
 
-  /// [expertReport] is the bought Expert Opinion and [replacement] the
-  /// profile of a talent offered someone's place; both are preview only.
+  /// [replacement] shows the preview's sample "Use as Replacement"; a real
+  /// replacement passes a `ReplacementTarget` as `extra`.
   static String marketplaceOf(
     String workspaceId, {
     bool preview = false,
     String? talentId,
     bool expertOpinion = false,
-    bool expertReport = false,
     bool replacement = false,
   }) => withPreview(
     '$marketplace'
     '${talentId == null ? '' : '/${Uri.encodeComponent(talentId)}'}'
-    '${expertOpinion || expertReport ? '/expert-opinion' : ''}'
-    '${expertReport ? '/report' : ''}'
+    '${expertOpinion ? '/expert-opinion' : ''}'
     '?workspace=${Uri.encodeQueryComponent(workspaceId)}'
     '${replacement ? '&replacement=true' : ''}',
     preview,
@@ -112,16 +110,6 @@ abstract class AppRouter {
   }) => withPreview(
     '$hiringRequests'
     '${requestId == null ? '' : '/${Uri.encodeComponent(requestId)}'}'
-    '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
-    preview,
-  );
-
-  static String hiringPaymentOf(
-    String workspaceId,
-    String requestId, {
-    bool preview = false,
-  }) => withPreview(
-    '$hiringRequests/${Uri.encodeComponent(requestId)}/payment'
     '?workspace=${Uri.encodeQueryComponent(workspaceId)}',
     preview,
   );

@@ -1,9 +1,9 @@
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
-import '../entities/expert_checkout.dart';
 import '../entities/expert_report.dart';
 import '../entities/marketplace_query.dart';
 import '../entities/marketplace_talent.dart';
+import '../entities/replacement_offer.dart';
 
 /// The talents a workspace can hire, and its squad.
 abstract class MarketplaceRepository {
@@ -25,21 +25,18 @@ abstract class MarketplaceRepository {
     String talentId,
   );
 
-  /// The talent's Expert Opinion; `null` while it is not bought (403).
+  /// The talent's Expert Opinion; `null` while the workspace has no access
+  /// to it (403). The app sells nothing: access comes from the backend.
   Future<Either<Failure, ExpertReport?>> expertOpinion(
     String workspaceId,
     String talentId,
   );
 
-  /// Starts buying the Expert Opinion; nothing is paid until the client
-  /// pays on the checkout page.
-  Future<Either<Failure, ExpertCheckout>> buyExpertOpinion(
+  /// Offers [talentId] the place of rejected hiring item [itemId]: a new item
+  /// of the same request. Reload the request to see it.
+  Future<Either<Failure, void>> sendReplacementOffer(
     String workspaceId,
-    String talentId,
-  );
-
-  Future<Either<Failure, PaymentState>> payment(
-    String workspaceId,
-    String reference,
+    String itemId,
+    ReplacementOffer offer,
   );
 }

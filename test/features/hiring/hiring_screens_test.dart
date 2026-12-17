@@ -22,7 +22,6 @@ import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_request_view.dart';
 import 'package:qader/features/hiring/presentation/cubit/hiring_requests_cubit.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_requests_view.dart';
-import 'package:qader/features/hiring/presentation/view/payment_review_view.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -156,29 +155,6 @@ void main() {
       -300,
       scrollable: page,
     );
-    expect(find.byType(PaymentReviewView), findsNothing);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('the payment review and its receipt sheet', (tester) async {
-    await start(tester);
-    await go(tester, AppRouter.hiringPaymentOf('1', 'sample', preview: true));
-    expect(find.text('Review and confirm payment'), findsOneWidget);
-    await capture(tester, 'hiring_payment');
-    await tester.scrollUntilVisible(find.text('Confirm payment'), 400);
-    expect(find.textContaining('3,600.00'), findsOneWidget);
-    await capture(tester, 'hiring_payment_bank');
-    await tester.tap(find.text('Confirm payment'));
-    await tester.pumpAndSettle();
-    expect(find.text('Upload transfer receipt'), findsOneWidget);
-    await capture(tester, 'hiring_receipt');
-    // Nothing to send before a file is picked.
-    final submit = find.ancestor(
-      of: find.text('Submit receipt'),
-      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-    );
-    expect(tester.widget<ButtonStyleButton>(submit).enabled, isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -226,6 +202,13 @@ void main() {
     await open('talentRejected');
     expect(find.text('Talent rejected the offer'), findsOneWidget);
     await capture(tester, 'hiring_item_rejected');
+    // The backend suggests talents for the empty place.
+    await tester.scrollUntilVisible(find.text('Suggested Replacements'), 300);
+    expect(find.text('QDR-3120'), findsOneWidget);
+    await capture(tester, 'hiring_item_replacements');
+    await tester.tap(find.text('QDR-3120'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use as Replacement'), findsOneWidget);
 
     await open('waitingForTimes');
     await tester.scrollUntilVisible(
@@ -306,12 +289,13 @@ void main() {
     await tester.tap(find.text('Completed').last);
     await tester.pumpAndSettle();
     expect(find.text('Completed'), findsOneWidget);
-    // Dates have no API yet.
+    // Dates open a menu: all of them, or a range.
     await tester.tap(find.text('All Dates'));
     await tester.pumpAndSettle();
-    expect(find.text('This service is not connected yet.'), findsOneWidget);
-    await tester.tap(find.text('Confirm'));
+    expect(find.text('Choose Dates'), findsOneWidget);
+    await tester.tap(find.text('All Dates').last);
     await tester.pumpAndSettle();
+    expect(find.text('All Dates'), findsOneWidget);
 
     await tester.tap(find.text('HR-2024-001'));
     await tester.pumpAndSettle();
@@ -351,10 +335,6 @@ void main() {
     await preferences.saveToken('access');
     sl.unregister<HiringRepository>();
     sl.registerSingleton<HiringRepository>(const _OwnRequests());
-    // The payment review is not connected yet: still the preview only.
-    await go(tester, AppRouter.hiringPaymentOf('3', 'sample'));
-    expect(location(), AppRouter.dashboardOf('3'));
-
     // The squad comes from the repository, and Confirm creates the request.
     await go(tester, AppRouter.hiringTeamOf('3'));
     expect(find.byType(BuildTeamView), findsOneWidget);
@@ -389,6 +369,8 @@ class _OwnRequests extends PreviewHiringRepository {
     String workspaceId, {
     String search = '',
     HiringRequestStatus? status,
+    DateTime? from,
+    DateTime? to,
   }) async => const Right(
     HiringRequestList(
       requests: [

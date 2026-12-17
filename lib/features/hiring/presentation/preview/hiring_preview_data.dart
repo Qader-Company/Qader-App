@@ -1,6 +1,6 @@
+import '../../domain/entities/hiring_follow_up.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/entities/hiring_team.dart';
-import '../../domain/entities/payment_review.dart';
 
 /// The squad of the "Build Your Team" frame: two managed talents with an
 /// interview and one placement without.
@@ -77,29 +77,6 @@ const _defaults = ContractDefaults(
   hours: 8,
 );
 
-const _item = PaymentItem(
-  title: 'Senior Full Stack Developer',
-  talentCode: 'QDR-9102',
-  contractType: 'Managed Contract',
-  salary: 6500,
-);
-
-/// "Review and confirm payment": fees not set yet.
-const previewPayment = PaymentReview(
-  requestCode: 'HR-2024-001',
-  requestName: 'Q3 Hiring Sprint',
-  currency: r'$',
-  items: [_item, _item, _item],
-  amountToTransfer: 3600,
-  bank: BankDetails(
-    method: 'Bank Transfer',
-    currencyCode: 'USD',
-    iban: 'JO94 ARAB 1234 0000 0018 2456 7890 01',
-    accountName: 'Qader Technologies LLC',
-    accountNumber: '0182-456789-001',
-  ),
-);
-
 /// The talent of the hiring frames, at [status].
 HiringItem previewItem(HiringItemStatus status) {
   final interview = HiringInterview(
@@ -174,3 +151,25 @@ HiringItem previewItem(HiringItemStatus status) {
         : null,
   );
 }
+
+/// Replacements suggested for the rejected sample talent.
+const previewSuggestions = [
+  ReplacementSuggestion(
+    talentId: '2847',
+    code: 'QDR-2847',
+    jobTitle: 'Senior Full Stack Developer',
+    noticeDays: 15,
+    salaryMin: 4500,
+    salaryMax: 6000,
+    currency: r'$',
+  ),
+  ReplacementSuggestion(
+    talentId: '3120',
+    code: 'QDR-3120',
+    jobTitle: 'Full Stack Developer',
+    noticeDays: 30,
+    salaryMin: 4000,
+    salaryMax: 5500,
+    currency: r'$',
+  ),
+];

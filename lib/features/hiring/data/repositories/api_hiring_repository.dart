@@ -1,26 +1,24 @@
 import '../../../../core/network/api_consumer.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../../domain/entities/hiring_follow_up.dart';
 import '../../domain/entities/hiring_item.dart';
 import '../../domain/entities/hiring_request.dart';
 import '../../domain/entities/hiring_team.dart';
-import '../../domain/entities/payment_review.dart';
 import '../../domain/repositories/hiring_repository.dart';
+import 'hiring_follow_up_json.dart';
 import 'hiring_json.dart';
 import 'hiring_team_json.dart';
 
 /// The client hiring-requests API: the requests, their talents and what the
-/// client can do to one, the squad and creating a request. The payment
-/// review has no endpoint yet, so its route stays preview-only.
+/// client can do to one, replacements and hired talents, the squad and
+/// creating a request.
 class ApiHiringRepository implements HiringRepository {
   const ApiHiringRepository(this._api);
   final ApiConsumer _api;
 
   static const _invalid = Left<Failure, Never>(
     ServerFailure(message: 'hiring_invalid_response'),
-  );
-  static const _notConnected = Left<Failure, Never>(
-    ServerFailure(message: 'service_pending'),
   );
 
   /// The list is short: one page holds a workspace's requests.
@@ -87,16 +85,12 @@ class ApiHiringRepository implements HiringRepository {
   }
 
   @override
-  Future<Either<Failure, PaymentReview>> paymentReview(
-    String workspaceId,
-    String requestId,
-  ) async => _notConnected;
-
-  @override
   Future<Either<Failure, HiringRequestList>> requests(
     String workspaceId, {
     String search = '',
     HiringRequestStatus? status,
+    DateTime? from,
+    DateTime? to,
   }) async {
     final text = search.trim();
     final data = await _get(
@@ -107,6 +101,8 @@ class ApiHiringRepository implements HiringRepository {
         if (text.isNotEmpty)
           'search': text.length > 100 ? text.substring(0, 100) : text,
         if (status != null) 'status': status.name,
+        if (from != null) 'date_from': _day(from),
+        if (to != null) 'date_to': _day(to),
       },
     );
     return data.fold(Left.new, (data) {
@@ -181,6 +177,42 @@ class ApiHiringRepository implements HiringRepository {
     '${Uri.encodeComponent(interviewId)}/request-schedule-change',
     _reason(reason),
   );
+
+  @override
+  Future<Either<Failure, List<ReplacementSuggestion>>> suggestedReplacements(
+    String workspaceId,
+    String itemId,
+  ) async {
+    final data = await _get(
+      _item(workspaceId, itemId, 'suggested-replacements'),
+    );
+    return data.fold(Left.new, (data) {
+      final list = HiringFollowUpJson.suggestions(data);
+      return list == null ? _invalid : Right(list);
+    });
+  }
+
+  @override
+  Future<Either<Failure, HiredTalent?>> hiredTalent(
+    String workspaceId,
+    String itemId,
+  ) async {
+    final data = await _get(
+      '${_workspace(workspaceId)}/hired-talents/${Uri.encodeComponent(itemId)}',
+    );
+    return data.fold(
+      // 404 until the item is accepted and its request completed.
+      (failure) =>
+          failure.statusCode == 404 ? const Right(null) : Left(failure),
+      (data) => Right(HiringFollowUpJson.hired(data)),
+    );
+  }
+
+  /// `YYYY-MM-DD`, as the API reads dates.
+  static String _day(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
 
   static String _workspace(String workspaceId) =>
       '/client/workspaces/${Uri.encodeComponent(workspaceId)}';

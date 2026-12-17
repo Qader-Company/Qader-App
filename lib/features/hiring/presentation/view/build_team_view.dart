@@ -106,12 +106,6 @@ class _FormState extends State<_Form> {
       return;
     }
     if (_form.currentState!.validateGranularly().isNotEmpty) return;
-    if (widget.preview) {
-      context.push(
-        AppRouter.hiringPaymentOf(widget.workspaceId, 'sample', preview: true),
-      );
-      return;
-    }
     context.read<BuildTeamCubit>().submit();
   }
 
