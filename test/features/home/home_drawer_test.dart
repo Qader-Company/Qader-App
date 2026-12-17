@@ -88,6 +88,7 @@ Future<GoRouter> _open(
         AppRouter.offers,
         AppRouter.chooseRole,
         AppRouter.profileSetup,
+        AppRouter.settings,
       ])
         GoRoute(path: path, builder: (_, _) => page(path)),
     ],
@@ -160,6 +161,12 @@ void main() {
     await tester.tap(find.text('Projects'));
     await tester.pumpAndSettle();
     expect(find.text('Coming soon'), findsOneWidget);
+
+    scaffold.openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('page ${AppRouter.settings}'), findsOneWidget);
   });
 
   testWidgets('logout ends the session and goes to choose role', (

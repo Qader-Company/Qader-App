@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:qader/features/profile_setup/presentation/widgets/profile_tag_field.dart';
 import 'package:qader/core/widgets/skeleton.dart';
 import 'package:qader/features/profile_setup/domain/repositories/professional_fields_repository.dart';
 import 'package:qader/features/profile_setup/presentation/cubit/profile_setup_cubit.dart';
@@ -96,6 +97,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Shimmer), findsNothing);
     expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'JavaScript'), findsOneWidget);
+    // Nothing chosen yet; the options open from the field.
+    expect(find.byType(ProfileTag), findsNothing);
+    draft.selectValues('skill_ids', {'3'});
+    await pump();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ProfileTag, 'JavaScript'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove JavaScript'));
+    expect(draft.selectedValues('skill_ids'), isEmpty);
   });
 }

@@ -2,7 +2,7 @@ import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
 import '../entities/app_notification.dart';
 
-/// The talent's in-app notifications (`/talent/notifications`).
+/// In-app notifications of the talent, or of one client workspace.
 abstract class NotificationsRepository {
   Future<Either<Failure, NotificationPage>> loadNotifications({
     int page = 1,

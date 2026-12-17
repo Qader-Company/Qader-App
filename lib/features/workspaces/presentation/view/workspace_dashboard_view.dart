@@ -38,13 +38,14 @@ class WorkspaceDashboardView extends StatelessWidget {
       // its own "Request Assistance".
       fab: BlocSelector<WorkspaceDashboardCubit, WorkspaceDashboardState, bool>(
         selector: (state) => !(state.dashboard?.isEmpty ?? true),
-        builder: (context, show) =>
-            show ? const ClientSupportButton() : const SizedBox.shrink(),
+        builder: (context, show) => show
+            ? ClientSupportButton(workspaceId: workspaceId, preview: preview)
+            : const SizedBox.shrink(),
       ),
       child: Column(
         children: [
           const SizedBox(height: 4),
-          const AppHomeHeader(),
+          AppHomeHeader(workspaceId: workspaceId),
           // Backend text follows the app language: reload on change.
           Builder(
             builder: (context) => LocaleChangeListener(
@@ -61,6 +62,21 @@ class WorkspaceDashboardView extends StatelessWidget {
                         dashboard: dashboard,
                         onBrowse: () => context.push(
                           AppRouter.marketplaceOf(
+                            workspaceId,
+                            preview: preview,
+                          ),
+                        ),
+                        onNewRequest: () => context.push(
+                          AppRouter.hiringTeamOf(workspaceId, preview: preview),
+                        ),
+                        onAssistance: () => context.push(
+                          AppRouter.helpRequestOf(
+                            workspaceId,
+                            preview: preview,
+                          ),
+                        ),
+                        onViewRequests: () => context.push(
+                          AppRouter.hiringRequestsOf(
                             workspaceId,
                             preview: preview,
                           ),
@@ -87,13 +103,22 @@ class WorkspaceDashboardView extends StatelessWidget {
 }
 
 class _Dashboard extends StatelessWidget {
-  const _Dashboard({required this.dashboard, required this.onBrowse});
+  const _Dashboard({
+    required this.dashboard,
+    required this.onBrowse,
+    required this.onNewRequest,
+    required this.onViewRequests,
+    required this.onAssistance,
+  });
   final WorkspaceDashboard dashboard;
   final VoidCallback onBrowse;
+  final VoidCallback onNewRequest;
+  final VoidCallback onViewRequests;
+  final VoidCallback onAssistance;
 
   @override
   Widget build(BuildContext context) {
-    // Hiring and assistance come with their own screens.
+    // The team and projects come with their own screens.
     void pending(String key) => showPendingFeature(context, key);
     final empty = dashboard.isEmpty;
     return ListView(
@@ -122,22 +147,19 @@ class _Dashboard extends StatelessWidget {
         DashboardStats(dashboard: dashboard),
         const SizedBox(height: 24),
         if (empty)
-          DashboardBuildTeam(
-            onBrowse: onBrowse,
-            onAssistance: () => pending('workspace_get_help'),
-          )
+          DashboardBuildTeam(onBrowse: onBrowse, onAssistance: onAssistance)
         else ...[
           DefaultButton.compact(
             height: 44,
             text: 'workspace_new_hiring_request'.tr(context: context),
             icon: const Icon(Icons.add, size: 20, color: Colors.white),
-            onPressed: () => pending('workspace_new_hiring_request'),
+            onPressed: onNewRequest,
           ),
           if (dashboard.recentRequests.isNotEmpty) ...[
             const SizedBox(height: 24),
             DashboardSectionHeader(
               titleKey: 'workspace_recent_requests',
-              onViewAll: () => pending('workspace_recent_requests'),
+              onViewAll: onViewRequests,
             ),
             for (final request in dashboard.recentRequests) ...[
               const SizedBox(height: 12),

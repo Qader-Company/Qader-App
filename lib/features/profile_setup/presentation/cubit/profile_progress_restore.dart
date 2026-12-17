@@ -110,7 +110,8 @@ extension ProfileProgressRestore on ProfileSetupCubit {
                 : 'No'
           : null,
     });
-    cv = null;
+    // A CV picked here stays: the step still shows it on the way back and sends
+    // it again when it is saved again.
     savedCv = personal['cv'] is Map
         ? Map<String, dynamic>.from(personal['cv'] as Map)
         : null;

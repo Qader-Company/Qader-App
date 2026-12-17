@@ -3,8 +3,11 @@ part of 'profile_setup_cubit.dart';
 /// Loading the master-data lists (countries, cities, languages, skills…)
 /// that the steps need, with stale responses ignored.
 extension ProfileLookups on ProfileSetupCubit {
-  Future<void> loadRelevantLookups() async {
-    final required = <ProfileLookup>{
+  /// Loads the lists the visible fields need. With [step] (1–3), only that
+  /// step's lists: loading every step's lists at once sent about 14 requests
+  /// together, and the server answered some of them with 500.
+  Future<void> loadRelevantLookups({int? step}) async {
+    final visible = <ProfileLookup>{
       if (showsField('gender')) ProfileLookup.genders,
       if (showsField('religion')) ProfileLookup.religions,
       if (showsField('nationality_country_id') ||
@@ -23,7 +26,14 @@ extension ProfileLookups on ProfileSetupCubit {
       if (showsField('work_types')) ProfileLookup.workTypes,
       if (showsField('work_modes')) ProfileLookup.workModes,
     };
+    final required = step == null
+        ? visible
+        : visible.where((lookup) => _lookupStep[lookup] == step);
     await Future.wait(required.map((lookup) => loadLookup(lookup)));
+    // Cities need the country's id, so they wait for the countries list.
+    if ((step == null || step == 1) && showsField('residence_city_id')) {
+      await loadLookup(ProfileLookup.cities);
+    }
   }
 
   Future<void> loadLookup(ProfileLookup lookup, {bool retry = false}) async {
@@ -83,3 +93,22 @@ extension ProfileLookups on ProfileSetupCubit {
     if (showsField('residence_city_id')) await loadLookup(ProfileLookup.cities);
   }
 }
+
+/// The form step (1 personal, 2 skills, 3 work preferences) that shows each
+/// list.
+const _lookupStep = {
+  ProfileLookup.genders: 1,
+  ProfileLookup.religions: 1,
+  ProfileLookup.countries: 1,
+  ProfileLookup.cities: 1,
+  ProfileLookup.languages: 1,
+  ProfileLookup.languageProficiencies: 1,
+  ProfileLookup.jobTitles: 2,
+  ProfileLookup.skills: 2,
+  ProfileLookup.tools: 2,
+  ProfileLookup.industries: 2,
+  ProfileLookup.seniorityLevels: 2,
+  ProfileLookup.currencies: 3,
+  ProfileLookup.workTypes: 3,
+  ProfileLookup.workModes: 3,
+};

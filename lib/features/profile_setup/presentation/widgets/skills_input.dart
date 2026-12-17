@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../cubit/profile_setup_cubit.dart';
 import '../profile_copy.dart';
+import 'profile_tag_field.dart';
 import 'profile_widgets.dart';
 import '../../../../core/widgets/default_form_field.dart';
 
@@ -18,71 +19,36 @@ class SkillsInput extends StatelessWidget {
       gap: 6,
       children: [
         const ProfileLabel('Skills', required: true),
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: field.hasError
-                  ? Theme.of(context).colorScheme.error
-                  : QaderDesign.border,
-            ),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final skill in draft.skills)
-                Container(
-                  height: 24,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: QaderDesign.paleBlue,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        skill,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.blueStrong,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Tooltip(
-                        message: '${pc(context, 'Remove')} $skill',
-                        child: InkWell(
-                          onTap: () {
-                            draft.removeSkill(skill);
-                            field.didChange(draft.skills);
-                          },
-                          child: const QaderAsset(
-                            'profile_close',
-                            width: 12,
-                            height: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              SizedBox(
-                width: 112,
-                child: DefaultFormField(
-                  compact: true,
-                  borderless: true,
-                  controller: draft.text('newSkill'),
-                  hint: pc(context, 'Add more skills'),
-                  textInputAction: TextInputAction.done,
-                  textStyle: const TextStyle(fontSize: 12, height: 1.5),
-                  contentPadding: EdgeInsets.zero,
-                  onSubmitted: (_) => _add(field),
-                ),
+        ProfileTagBox(
+          hasError: field.hasError,
+          tags: [
+            for (final skill in draft.skills)
+              ProfileTag(
+                label: skill,
+                onRemove: () {
+                  draft.removeSkill(skill);
+                  field.didChange(draft.skills);
+                },
               ),
-            ],
+          ],
+          trailing: SizedBox(
+            width: 148,
+            height: 22,
+            child: DefaultFormField(
+              compact: true,
+              borderless: true,
+              controller: draft.text('newSkill'),
+              hint: pc(context, 'Add more skills'),
+              hintStyle: const TextStyle(
+                fontSize: 14,
+                height: 20 / 14,
+                letterSpacing: 0,
+                color: AppColors.neutral500,
+              ),
+              textInputAction: TextInputAction.done,
+              contentPadding: EdgeInsets.zero,
+              onSubmitted: (_) => _add(field),
+            ),
           ),
         ),
         if (field.hasError)

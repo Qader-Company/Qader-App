@@ -6,9 +6,23 @@ import '../features/notifications/presentation/notification_target.dart';
 /// Where tapping [message] leads: the screen its `type` and `target_id`
 /// point to (the same fields as an in-app notification), otherwise the
 /// notifications list, where every push also appears.
-String pushRoute(PushMessage message) {
+///
+/// A [client]'s push belongs to the workspace in its `workspace_id`;
+/// without one the client picks a workspace.
+String pushRoute(PushMessage message, {bool client = false}) {
   final type = message.data['type']?.toString().trim() ?? '';
   final target = message.data['target_id']?.toString().trim() ?? '';
+  if (client) {
+    final workspace = message.data['workspace_id']?.toString().trim() ?? '';
+    if (workspace.isEmpty) return AppRouter.workspaces;
+    return workspaceNotificationRoute(
+          workspace,
+          type,
+          requestId: message.data['hiring_request_id']?.toString().trim(),
+          itemId: target,
+        ) ??
+        AppRouter.workspaceNotificationsOf(workspace);
+  }
   return notificationRouteFor(type, target.isEmpty ? null : target) ??
       AppRouter.notifications;
 }
@@ -23,9 +37,10 @@ void openPushTarget(
   GoRouter router,
   PushMessage message, {
   required bool signedIn,
+  bool client = false,
 }) {
   if (!signedIn) return;
-  final route = pushRoute(message);
+  final route = pushRoute(message, client: client);
   const startup = {AppRouter.root, AppRouter.profileSetup};
   String location() => router.routerDelegate.currentConfiguration.uri.path;
   if (!startup.contains(location())) {

@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/notifications/notification_badge.dart';
 import '../../domain/repositories/notifications_repository.dart';
 
-/// [NotificationBadge] backed by `GET /talent/notifications/unread-count`.
-/// App-wide: provided once so every header shares the same count.
+/// [NotificationBadge] backed by `GET …/notifications/unread-count`.
+/// The talent's is app-wide, so every header shares the same count.
 class NotificationBadgeController implements NotificationBadge {
   NotificationBadgeController(this._repository, {required this.isSignedIn});
   final NotificationsRepository _repository;

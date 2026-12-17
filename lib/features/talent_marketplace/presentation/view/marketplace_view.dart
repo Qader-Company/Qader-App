@@ -62,16 +62,30 @@ class _Marketplace extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 4),
-            const AppHomeHeader(),
-            const Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(16, 3, 16, 16),
+            AppHomeHeader(
+              workspaceId: context.read<MarketplaceCubit>().workspaceId,
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 16),
               child: Column(
                 children: [
-                  MarketplaceHeading(),
-                  SizedBox(height: 16),
-                  _SearchBar(),
-                  SizedBox(height: 16),
-                  _CountRow(),
+                  const MarketplaceHeading(),
+                  const SizedBox(height: 16),
+                  DefaultButton.compact(
+                    height: 44,
+                    text: 'workspace_new_hiring_request'.tr(context: context),
+                    // The squad becomes a request on the hiring screen.
+                    onPressed: () => context.push(
+                      AppRouter.hiringTeamOf(
+                        context.read<MarketplaceCubit>().workspaceId,
+                        preview: preview,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const _SearchBar(),
+                  const SizedBox(height: 16),
+                  const _CountRow(),
                 ],
               ),
             ),

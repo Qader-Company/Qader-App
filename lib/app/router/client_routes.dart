@@ -2,11 +2,29 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/di/service_locator.dart';
+import '../../core/network/api_consumer.dart';
 import '../../core/router/app_router.dart';
+import '../../core/router/route_args.dart';
 import '../../core/storage/app_preferences.dart';
+import '../../features/access_control/domain/repositories/access_control_repository.dart';
+import '../../features/access_control/presentation/preview/preview_access_control_repository.dart';
+import '../../features/access_control/presentation/view/team_members_view.dart';
 import '../../features/auth/domain/entities/account_role.dart';
+import '../../features/help_requests/domain/repositories/help_requests_repository.dart';
+import '../../features/help_requests/presentation/preview/preview_help_requests_repository.dart';
+import '../../features/help_requests/presentation/view/help_request_view.dart';
+import '../../features/hiring/domain/repositories/hiring_repository.dart';
+import '../../features/hiring/presentation/preview/preview_hiring_repository.dart';
+import '../../features/hiring/presentation/view/build_team_view.dart';
+import '../../features/hiring/presentation/view/hiring_item_view.dart';
+import '../../features/hiring/presentation/view/hiring_request_view.dart';
+import '../../features/hiring/presentation/view/hiring_requests_view.dart';
+import '../../features/notifications/data/repositories/api_notifications_repository.dart';
+import '../../features/notifications/presentation/notification_target.dart';
+import '../../features/notifications/presentation/view/notifications_view.dart';
 import '../../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
 import '../../features/talent_marketplace/presentation/preview/preview_marketplace_repository.dart';
+import '../../features/talent_marketplace/presentation/preview/expert_report_preview_data.dart';
 import '../../features/talent_marketplace/presentation/view/expert_opinion_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_profile_view.dart';
 import '../../features/talent_marketplace/presentation/view/marketplace_view.dart';
@@ -72,6 +90,16 @@ final List<RouteBase> clientRoutes = [
           workspaceId: _workspaceOf(state),
           talentId: state.pathParameters['id']!,
           preview: !_signedIn,
+          // A rejected item's page passes what is being replaced; the
+          // preview fills in a sample.
+          replacing: switch (state.extra) {
+            final ReplacementTarget target => target,
+            _
+                when !_signedIn &&
+                    state.uri.queryParameters['replacement'] == 'true' =>
+              previewReplacementTarget,
+            _ => null,
+          },
         ),
         routes: [
           GoRoute(
@@ -87,6 +115,96 @@ final List<RouteBase> clientRoutes = [
         ],
       ),
     ],
+  ),
+  GoRoute(
+    path: AppRouter.teamMembers,
+    redirect: _workspaceOnly,
+    builder: (context, state) => TeamMembersView(
+      key: _dataKey(state),
+      repository: _signedIn
+          ? context.read<AccessControlRepository>()
+          : const PreviewAccessControlRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: !_signedIn,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.helpRequest,
+    redirect: _workspaceOnly,
+    builder: (context, state) => HelpRequestView(
+      key: _dataKey(state),
+      repository: _signedIn
+          ? context.read<HelpRequestsRepository>()
+          : const PreviewHelpRequestsRepository(),
+      workspaceId: _workspaceOf(state),
+      preview: !_signedIn,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.hiringTeam,
+    redirect: _workspaceOnly,
+    builder: (context, state) => BuildTeamView(
+      key: _dataKey(state),
+      repository: _hiring(context),
+      workspaceId: _workspaceOf(state),
+      preview: !_signedIn,
+    ),
+  ),
+  GoRoute(
+    path: AppRouter.hiringRequests,
+    redirect: _workspaceOnly,
+    builder: (context, state) => HiringRequestsView(
+      key: _dataKey(state),
+      repository: _hiring(context),
+      workspaceId: _workspaceOf(state),
+      preview: !_signedIn,
+    ),
+  ),
+  GoRoute(
+    path: '${AppRouter.hiringRequests}/:id',
+    redirect: _workspaceOnly,
+    builder: (context, state) => HiringRequestView(
+      key: _dataKey(state),
+      repository: _hiring(context),
+      workspaceId: _workspaceOf(state),
+      requestId: state.pathParameters['id']!,
+      preview: !_signedIn,
+    ),
+  ),
+  GoRoute(
+    path: '${AppRouter.hiringItems}/:id',
+    redirect: _workspaceOnly,
+    builder: (context, state) => HiringItemView(
+      key: _dataKey(state),
+      repository: _hiring(context),
+      workspaceId: _workspaceOf(state),
+      requestId: state.uri.queryParameters['request'] ?? '',
+      itemId: state.pathParameters['id']!,
+      preview: !_signedIn,
+    ),
+  ),
+  // Live only: there are no sample notifications.
+  GoRoute(
+    path: AppRouter.workspaceNotifications,
+    redirect: (context, state) => _signedIn
+        ? _workspaceOnly(context, state)
+        : '${AppRouter.signIn}?role=${AccountRole.client.name}',
+    builder: (context, state) {
+      final workspace = _workspaceOf(state);
+      return NotificationsView(
+        key: _dataKey(state),
+        repository: ApiNotificationsRepository.client(
+          sl<ApiConsumer>(),
+          workspace,
+        ),
+        routeOf: (notification) => workspaceNotificationRoute(
+          workspace,
+          notification.type,
+          requestId: notification.hiringRequestId,
+          itemId: notification.targetId,
+        ),
+      );
+    },
   ),
 ];
 
@@ -115,6 +233,10 @@ MarketplaceRepository _marketplace(BuildContext context, GoRouterState state) =>
     : PreviewMarketplaceRepository(
         empty: state.uri.queryParameters['empty'] == 'true',
       );
+
+HiringRepository _hiring(BuildContext context) => _signedIn
+    ? context.read<HiringRepository>()
+    : const PreviewHiringRepository();
 
 bool get _signedIn => sl<AppPreferences>().isLoggedIn;
 
