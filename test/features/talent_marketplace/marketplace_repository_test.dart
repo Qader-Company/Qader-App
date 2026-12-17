@@ -400,7 +400,19 @@ void main() {
   });
 
   test('a replacement offer posts to the rejected item', () async {
-    final api = _Api({'success': true, 'data': <String, Object?>{}});
+    // The 201 body: the new item created for the replacement talent.
+    final api = _Api({
+      'success': true,
+      'message': 'Replacement offer sent successfully.',
+      'data': {
+        'id': 41,
+        'reference': 'RI-2026-RPLC1234',
+        'status': 'offer',
+        'status_label': 'Offer',
+        'contract_type': 'managed',
+        'interview_required': true,
+      },
+    });
     final repository = ApiMarketplaceRepository(api);
 
     await repository.sendReplacementOffer(
