@@ -12,10 +12,18 @@ class _Repository extends PreviewAccessControlRepository {
   Failure? failure;
 
   @override
-  Future<Either<Failure, TeamRoles>> roles(String workspaceId) {
+  Future<Either<Failure, TeamRoles>> roles(
+    String workspaceId, {
+    String search = '',
+    bool? active,
+  }) {
     reads++;
-    return super.roles(workspaceId);
+    asked = (search, active);
+    return super.roles(workspaceId, search: search, active: active);
   }
+
+  /// The search and filter of the last read.
+  (String, bool?)? asked;
 
   @override
   Future<Either<Failure, void>> setRoleActive(
@@ -57,5 +65,25 @@ void main() {
     expect(cubit.state.changeFailure?.message, 'Not allowed.');
     expect(cubit.state.roles, isNotNull);
     expect(repository.reads, 1);
+  });
+
+  test('search waits for a pause; the filter reloads at once', () async {
+    final repo = _Repository();
+    final cubit = TeamRolesCubit(repo, '3');
+    addTearDown(cubit.close);
+
+    cubit
+      ..search('Sa')
+      ..search('Sales ');
+    expect(repo.reads, 0);
+    await Future<void>.delayed(
+      TeamRolesCubit.searchDelay + const Duration(milliseconds: 50),
+    );
+    expect((repo.reads, repo.asked), (1, ('Sales', null)));
+
+    cubit.filterActive(false);
+    await pumpEventQueue();
+    expect((repo.reads, repo.asked), (2, ('Sales', false)));
+    expect(cubit.state.roles?.roles.every((role) => !role.active), isTrue);
   });
 }

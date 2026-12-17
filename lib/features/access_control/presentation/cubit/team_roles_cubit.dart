@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
@@ -28,24 +30,63 @@ class TeamRolesState {
   final Failure? changeFailure;
 }
 
-/// Loads the team's roles, keeps them while they reload, and changes them.
-/// After a change it reads the roles again instead of guessing.
+/// Loads the team's roles, searched and filtered by the backend, keeps them
+/// while they reload, and changes them. After a change it reads the roles
+/// again instead of guessing.
 class TeamRolesCubit extends Cubit<TeamRolesState> {
   TeamRolesCubit(this._repository, this._workspaceId)
     : super(const TeamRolesState(loading: true));
   final AccessControlRepository _repository;
   final String _workspaceId;
+  Timer? _typing;
+
+  /// Answers to an older search are dropped.
+  int _latest = 0;
+
+  static const searchDelay = Duration(milliseconds: 400);
+
+  String _search = '';
+
+  /// Only active (`true`) or inactive (`false`) roles; `null` for all.
+  bool? get active => _active;
+  bool? _active;
 
   Future<void> load() async {
+    final call = ++_latest;
     emit(TeamRolesState(loading: true, roles: state.roles));
-    final result = await _repository.roles(_workspaceId);
-    if (isClosed) return;
+    final result = await _repository.roles(
+      _workspaceId,
+      search: _search,
+      active: _active,
+    );
+    if (isClosed || call != _latest) return;
     emit(
       result.fold(
         (failure) => TeamRolesState(failure: failure, roles: state.roles),
         (roles) => TeamRolesState(roles: roles),
       ),
     );
+  }
+
+  /// Searches once the client stops typing.
+  void search(String text) {
+    if (text.trim() == _search) return;
+    _search = text.trim();
+    _typing?.cancel();
+    _typing = Timer(searchDelay, load);
+  }
+
+  void filterActive(bool? active) {
+    if (active == _active) return;
+    _active = active;
+    _typing?.cancel();
+    load();
+  }
+
+  @override
+  Future<void> close() {
+    _typing?.cancel();
+    return super.close();
   }
 
   /// Creates a role, or saves [roleId] when given.

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/app_toast.dart';
@@ -116,7 +117,7 @@ class _Roles extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 96),
       // The header, then the roles, the skeleton or the failure.
-      itemCount: 1 + (roles == null ? 1 : items.length),
+      itemCount: 1 + (roles == null || items.isEmpty ? 1 : items.length),
       separatorBuilder: (_, _) => const SizedBox(height: 16),
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -130,6 +131,16 @@ class _Roles extends StatelessWidget {
           return failure == null
               ? const RolesSkeleton()
               : _Failure(message: failure!, onRetry: onRetry);
+        }
+        if (items.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+              'roles_none'.tr(context: context),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.neutral600),
+            ),
+          );
         }
         final role = items[index - 1];
         return RoleCard(
@@ -201,8 +212,9 @@ class _Header extends StatelessWidget {
       ),
       const SizedBox(height: 16),
       TextField(
-        readOnly: true,
-        onTap: () => showPendingFeature(context, 'roles_title'),
+        onChanged: context.read<TeamRolesCubit>().search,
+        textInputAction: TextInputAction.search,
+        inputFormatters: [LengthLimitingTextInputFormatter(100)],
         style: const TextStyle(fontSize: 14, height: 20 / 14),
         decoration: InputDecoration(
           hintText: 'roles_search_hint'.tr(context: context),
@@ -216,15 +228,57 @@ class _Header extends StatelessWidget {
             size: 22,
             color: QaderDesign.ink,
           ),
-          suffixIcon: IconButton(
-            tooltip: 'marketplace_filters'.tr(context: context),
-            onPressed: () => showPendingFeature(context, 'roles_title'),
-            icon: const Icon(Icons.tune, size: 18, color: QaderDesign.primary),
-          ),
+          suffixIcon: const _ActiveFilter(),
         ),
       ),
     ],
   );
+}
+
+/// All roles, or only the active or inactive ones.
+class _ActiveFilter extends StatefulWidget {
+  const _ActiveFilter();
+  @override
+  State<_ActiveFilter> createState() => _ActiveFilterState();
+}
+
+class _ActiveFilterState extends State<_ActiveFilter> {
+  static const _all = 'all';
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<TeamRolesCubit>();
+    final selected = switch (cubit.active) {
+      true => 'active',
+      false => 'inactive',
+      null => _all,
+    };
+    return PopupMenuButton<String>(
+      tooltip: 'marketplace_filters'.tr(context: context),
+      initialValue: selected,
+      onSelected: (value) {
+        setState(
+          () => cubit.filterActive(switch (value) {
+            'active' => true,
+            'inactive' => false,
+            _ => null,
+          }),
+        );
+      },
+      itemBuilder: (context) => [
+        for (final value in const [_all, 'active', 'inactive'])
+          PopupMenuItem(
+            value: value,
+            child: Text('roles_filter_$value'.tr(context: context)),
+          ),
+      ],
+      icon: Icon(
+        Icons.tune,
+        size: 18,
+        color: selected == _all ? QaderDesign.primary : AppColors.orange600,
+      ),
+    );
+  }
 }
 
 class _Failure extends StatelessWidget {

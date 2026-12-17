@@ -36,8 +36,11 @@ class _Translations extends AssetLoader {
 class _Repo extends Fake implements AccessControlRepository {
   Failure? failure;
   @override
-  Future<Either<Failure, TeamRoles>> roles(String id) async =>
-      failure == null ? Right(previewTeamRoles) : Left(failure!);
+  Future<Either<Failure, TeamRoles>> roles(
+    String id, {
+    String search = '',
+    bool? active,
+  }) async => failure == null ? Right(previewTeamRoles) : Left(failure!);
 }
 
 void main() {
@@ -203,20 +206,23 @@ void main() {
 /// A client's own roles, as the API repository gives them.
 class _OwnRoles extends PreviewAccessControlRepository {
   @override
-  Future<Either<Failure, TeamRoles>> roles(String workspaceId) async =>
-      const Right(
-        TeamRoles(
-          groups: [],
-          roles: [
-            TeamRole(
-              id: '3',
-              name: 'Owner',
-              nameEn: 'Owner',
-              userType: 'owner',
-              users: 1,
-              protected: true,
-            ),
-          ],
+  Future<Either<Failure, TeamRoles>> roles(
+    String workspaceId, {
+    String search = '',
+    bool? active,
+  }) async => const Right(
+    TeamRoles(
+      groups: [],
+      roles: [
+        TeamRole(
+          id: '3',
+          name: 'Owner',
+          nameEn: 'Owner',
+          userType: 'owner',
+          users: 1,
+          protected: true,
         ),
-      );
+      ],
+    ),
+  );
 }

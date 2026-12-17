@@ -15,9 +15,22 @@ class ApiAccessControlRepository implements AccessControlRepository {
   );
 
   @override
-  Future<Either<Failure, TeamRoles>> roles(String workspaceId) async {
+  Future<Either<Failure, TeamRoles>> roles(
+    String workspaceId, {
+    String search = '',
+    bool? active,
+  }) async {
+    final text = search.trim();
     final (roles, groups) = await (
-      _list('${_workspace(workspaceId)}/roles'),
+      _list(
+        '${_workspace(workspaceId)}/roles',
+        query: {
+          // The API takes up to 100 characters.
+          if (text.isNotEmpty)
+            'search': text.length > 100 ? text.substring(0, 100) : text,
+          if (active != null) 'is_active': active ? 1 : 0,
+        },
+      ),
       _list('${_workspace(workspaceId)}/permissions'),
     ).wait;
     if (roles.isError) return Left(roles.getErrorOrThrow());
@@ -90,8 +103,15 @@ class ApiAccessControlRepository implements AccessControlRepository {
     'permissions': role.permissionIds.toList(),
   };
 
-  Future<Either<Failure, List<Map<String, dynamic>>>> _list(String path) async {
-    final result = await _api.get<Object?>(path, fromJson: (raw) => raw);
+  Future<Either<Failure, List<Map<String, dynamic>>>> _list(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    final result = await _api.get<Object?>(
+      path,
+      queryParameters: query == null || query.isEmpty ? null : query,
+      fromJson: (raw) => raw,
+    );
     if (result.isError) return Left(result.getErrorOrThrow());
     final raw = result.getOrThrow();
     if (raw is! Map || raw['success'] != true || raw['data'] is! List) {

@@ -13,8 +13,27 @@ class PreviewAccessControlRepository implements AccessControlRepository {
   );
 
   @override
-  Future<Either<Failure, TeamRoles>> roles(String workspaceId) async =>
-      Right(previewTeamRoles);
+  Future<Either<Failure, TeamRoles>> roles(
+    String workspaceId, {
+    String search = '',
+    bool? active,
+  }) async {
+    final text = search.trim().toLowerCase();
+    return Right(
+      TeamRoles(
+        groups: previewTeamRoles.groups,
+        roles: [
+          for (final role in previewTeamRoles.roles)
+            if ((active == null || role.active == active) &&
+                (text.isEmpty ||
+                    '${role.nameEn} ${role.nameAr}'.toLowerCase().contains(
+                      text,
+                    )))
+              role,
+        ],
+      ),
+    );
+  }
 
   @override
   Future<Either<Failure, void>> createRole(
