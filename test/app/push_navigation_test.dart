@@ -60,6 +60,19 @@ void main() {
       ),
       '/hiring/requests?workspace=3',
     );
+    // With its request, a hiring push opens the talent.
+    expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_offer_accepted',
+          'target_id': 4,
+          'hiring_request_id': 20,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      AppRouter.hiringItemOf('3', '20', '4'),
+    );
     expect(
       pushRoute(_push({'type': 'other', 'workspace_id': '3'}), client: true),
       AppRouter.workspaceNotificationsOf('3'),

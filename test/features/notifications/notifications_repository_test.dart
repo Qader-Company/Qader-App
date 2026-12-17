@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/network/api_consumer.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
@@ -177,6 +178,7 @@ void main() {
                 'title': 'Hiring decision due soon',
                 'body': 'Less than an hour is left to submit your decision.',
                 'target_id': 36,
+                'hiring_request_id': 20,
                 'workspace_id': 3,
                 'read_at': null,
                 'created_at': '2026-12-03T22:56:02+00:00',
@@ -195,6 +197,7 @@ void main() {
       final page = (await repository.loadNotifications()).getOrThrow();
       expect(api.gets.single.$1, '/client/3/notifications');
       expect(page.items.single.targetId, '36');
+      expect(page.items.single.hiringRequestId, '20');
       expect(page.total, 13);
 
       await repository.markRead('db5480f6');
@@ -206,7 +209,20 @@ void main() {
     },
   );
 
-  test('client taps open the workspace hiring requests', () {
+  test('client taps open the talent, its request or the requests', () {
+    expect(
+      workspaceNotificationRoute(
+        '3',
+        'hiring_offer_accepted',
+        requestId: '20',
+        itemId: '4',
+      ),
+      AppRouter.hiringItemOf('3', '20', '4'),
+    );
+    expect(
+      workspaceNotificationRoute('3', 'hiring_offer_accepted', requestId: '20'),
+      AppRouter.hiringRequestsOf('3', requestId: '20'),
+    );
     expect(
       workspaceNotificationRoute('3', 'hiring_decision_required'),
       '/hiring/requests?workspace=3',

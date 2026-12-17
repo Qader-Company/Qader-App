@@ -9,6 +9,7 @@ class AppNotification {
     required this.title,
     required this.body,
     this.targetId,
+    this.hiringRequestId,
     this.readAt,
     this.createdAt,
   });
@@ -23,6 +24,9 @@ class AppNotification {
 
   /// The record the notification is about (a hiring item for `hiring_*`).
   final String? targetId;
+
+  /// The hiring request of a client's `hiring_*` notification.
+  final String? hiringRequestId;
   final DateTime? readAt;
   final DateTime? createdAt;
 
@@ -32,13 +36,18 @@ class AppNotification {
   static AppNotification? fromJson(Map<String, dynamic> json) {
     final id = _text(json['id']);
     if (id.isEmpty) return null;
-    final target = json['target_id'];
+    String? optional(String key) {
+      final value = _text(json[key]);
+      return value.isEmpty ? null : value;
+    }
+
     return AppNotification(
       id: id,
       type: _text(json['type']),
       title: _text(json['title']),
       body: _text(json['body']),
-      targetId: target == null || _text(target).isEmpty ? null : _text(target),
+      targetId: optional('target_id'),
+      hiringRequestId: optional('hiring_request_id'),
       readAt: _date(json['read_at']),
       createdAt: _date(json['created_at']),
     );

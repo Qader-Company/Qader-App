@@ -29,10 +29,23 @@ String? notificationRouteFor(String type, String? target) {
 
 /// Where tapping a notification of client workspace [workspaceId] leads.
 ///
-/// `hiring_*` ones carry the hiring item (`target_id`) but not its request,
-/// which the item screen needs, so they open the workspace's requests.
-String? workspaceNotificationRoute(String workspaceId, String type) =>
-    type.startsWith('hiring_') ? AppRouter.hiringRequestsOf(workspaceId) : null;
+/// `hiring_*` ones open their talent ([itemId], the `target_id`) in its
+/// request ([requestId], `hiring_request_id`); without both they open the
+/// request or the workspace's requests.
+String? workspaceNotificationRoute(
+  String workspaceId,
+  String type, {
+  String? requestId,
+  String? itemId,
+}) {
+  if (!type.startsWith('hiring_')) return null;
+  if (requestId == null || requestId.isEmpty) {
+    return AppRouter.hiringRequestsOf(workspaceId);
+  }
+  return itemId == null || itemId.isEmpty
+      ? AppRouter.hiringRequestsOf(workspaceId, requestId: requestId)
+      : AppRouter.hiringItemOf(workspaceId, requestId, itemId);
+}
 
 /// An icon for the kind of event; new backend types get the plain bell.
 IconData notificationIcon(String type) {

@@ -15,7 +15,12 @@ String pushRoute(PushMessage message, {bool client = false}) {
   if (client) {
     final workspace = message.data['workspace_id']?.toString().trim() ?? '';
     if (workspace.isEmpty) return AppRouter.workspaces;
-    return workspaceNotificationRoute(workspace, type) ??
+    return workspaceNotificationRoute(
+          workspace,
+          type,
+          requestId: message.data['hiring_request_id']?.toString().trim(),
+          itemId: target,
+        ) ??
         AppRouter.workspaceNotificationsOf(workspace);
   }
   return notificationRouteFor(type, target.isEmpty ? null : target) ??
