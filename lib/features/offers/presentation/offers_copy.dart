@@ -82,6 +82,27 @@ String? offerHours(BuildContext context, Duration? start, Duration? end) {
   return '${format.format(day.add(start))} – ${format.format(day.add(end))}';
 }
 
+/// "9:00 AM – 6:00 PM", else "8 hours / day" from `work_hours`.
+String? offerWorkingHours(
+  BuildContext context,
+  Duration? start,
+  Duration? end,
+  num? perDay,
+) =>
+    offerHours(context, start, end) ??
+    switch (perDay) {
+      final count? => ot(
+        context,
+        'hours_per_day',
+        args: {
+          'count': NumberFormat.decimalPattern(
+            context.locale.toString(),
+          ).format(count),
+        },
+      ),
+      null => null,
+    };
+
 String offerNotice(BuildContext context, int days) =>
     ot(context, 'notice_days', args: {'count': '$days'});
 

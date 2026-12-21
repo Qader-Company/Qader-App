@@ -45,7 +45,8 @@ class _CounterOfferDialogState extends State<_CounterOfferDialog> {
   ];
   final _form = GlobalKey<FormState>();
   late final _salary = TextEditingController(
-    text: NumberFormat('0.##').format(widget.terms.salary),
+    // Always Latin digits: the field is parsed back with `num.parse`.
+    text: NumberFormat('0.##', 'en').format(widget.terms.salary),
   );
   late final _location = TextEditingController(
     text: widget.terms.location ?? '',
