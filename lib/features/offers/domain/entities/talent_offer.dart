@@ -148,21 +148,31 @@ class OfferContract {
     required this.salary,
     required this.currency,
     required this.workMode,
-    required this.workType,
-    required this.startDate,
+    this.workType,
+    this.startDate,
+    this.waitingToStart = false,
     this.firstWorkday,
     this.lastWorkday,
     this.workStart,
     this.workEnd,
+    this.hoursPerDay,
   });
   final num salary;
   final String currency;
 
   /// Backend codes, e.g. `hybrid`, `on_site` / `full_time`.
-  final String workMode, workType;
-  final DateTime startDate;
+  final String workMode;
+  final String? workType;
+
+  /// Not sent by the live API yet (asked for: `start_date` and a contract
+  /// status); only the preview has them.
+  final DateTime? startDate;
+  final bool waitingToStart;
   final int? firstWorkday, lastWorkday;
   final Duration? workStart, workEnd;
+
+  /// Used when there are no start and end times (`work_hours`).
+  final num? hoursPerDay;
 }
 
 /// A job offer sent to the talent and where it stands.

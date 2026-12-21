@@ -12,6 +12,7 @@ import '../widgets/offer_details_states.dart';
 import '../widgets/live_interview_card.dart';
 import '../widgets/offer_back_link.dart';
 import '../widgets/offer_card_skeleton.dart';
+import '../widgets/offer_contract_card.dart';
 import '../widgets/offer_notices.dart';
 import '../widgets/offer_overview.dart';
 import '../widgets/offer_progress_sections.dart';
@@ -113,7 +114,8 @@ class LiveOfferDetailsView extends StatelessWidget {
       OfferHiringProgress(
         step: details.progressStep,
         failed: details.failed,
-        completed: details.completed,
+        // As in Figma: once hired, every step is done.
+        completed: details.contract != null,
         withInterview: details.interviewRequired,
       ),
       // As in Figma: a closed offer shows its banner under the progress,
@@ -152,6 +154,9 @@ class LiveOfferDetailsView extends StatelessWidget {
       // terms until the interview exists; then the interview leads.
       if (details.failed)
         ...const []
+      // As in Figma: once hired, the contract card replaces the interview.
+      else if (details.contract case final contract?)
+        OfferContractCard(contract: contract)
       else if (details.awaitingInterviewTimes)
         OfferAwaitingInterview(
           company: details.company.name,

@@ -236,6 +236,19 @@ void main() {
     );
     expect(direct.interviewRequired, isFalse);
     expect(direct.progressStep, 1);
+    // Hired: the contract comes from the newest (accepted) offer version.
+    final contract = direct.contract!;
+    expect(contract.salary, 25000);
+    expect(contract.currency, 'EGP');
+    expect(contract.workMode, 'hybrid');
+    expect(contract.workType, 'full_time');
+    expect(contract.firstWorkday, DateTime.sunday);
+    expect(contract.lastWorkday, DateTime.thursday);
+    expect(contract.hoursPerDay, 8);
+    // Not in the API yet.
+    expect(contract.startDate, isNull);
+    expect(contract.waitingToStart, isFalse);
+    expect(interview.contract, isNull);
     // Missing interview_required keeps the usual three steps.
     final json = _offer()['data'] as Map<String, dynamic>
       ..remove('interview_required')
@@ -269,6 +282,11 @@ void main() {
     tester.view.physicalSize = const Size(390, 1900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // A phone set to Arabic (Egypt) with the app in English: numbers must
+    // follow the app's language, not show as "٨ hours / day".
+    final deviceLocale = Intl.defaultLocale;
+    Intl.defaultLocale = 'ar_EG';
+    addTearDown(() => Intl.defaultLocale = deviceLocale);
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
     for (final family in ['Poppins', 'Rubik']) {
@@ -427,6 +445,15 @@ void main() {
     );
     expect(find.text('Interview'), findsNothing);
     expect(find.text('Accepted'), findsWidgets);
+    // As in Figma: the contract card, not the offer versions.
+    expect(find.text('Contracted Status'), findsOneWidget);
+    expect(find.text('Final Salary'), findsOneWidget);
+    expect(find.textContaining('25,000.00'), findsOneWidget);
+    expect(find.text('Sunday – Thursday'), findsOneWidget);
+    expect(find.text('8 hours / day'), findsOneWidget);
+    expect(find.text('Talent Offer'), findsNothing);
+    expect(find.text('Waiting to Start'), findsNothing);
+    expect(find.text('Start Date'), findsNothing);
     await capture('offer_details_live_no_interview');
 
     await show(

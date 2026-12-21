@@ -102,6 +102,27 @@ class HiringOfferDetails {
       status == ItemStatus.rejected || status == ItemStatus.cancelled;
   bool get completed => status == ItemStatus.completed;
 
+  /// The terms the talent was hired on, once the item is accepted: the
+  /// newest offer version, which is the accepted one.
+  OfferContract? get contract {
+    if (status != ItemStatus.accepted && status != ItemStatus.completed) {
+      return null;
+    }
+    final accepted = terms.firstOrNull;
+    if (accepted == null) return null;
+    return OfferContract(
+      salary: accepted.salary,
+      currency: accepted.currency,
+      workMode: accepted.workMode,
+      workType: accepted.workType,
+      firstWorkday: accepted.firstWorkday,
+      lastWorkday: accepted.lastWorkday,
+      workStart: accepted.workStart,
+      workEnd: accepted.workEnd,
+      hoursPerDay: accepted.hoursPerDay,
+    );
+  }
+
   /// Parses `data`; `null` when it has no id.
   static HiringOfferDetails? fromJson(Map<String, dynamic> json) {
     final id = json['id'];

@@ -476,11 +476,12 @@ void main() {
     expect(find.text('Accept Offer'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    // Completed: the accepted offer; no buttons anywhere.
+    // Completed: the contract card from the accepted offer; no buttons.
     await pump(_closed('completed', 'Completed', offerStatus: 'accepted'));
     expect(find.textContaining('25,000'), findsWidgets);
-    // The progress step and the offer's chip.
-    expect(find.text('Accepted'), findsNWidgets(2));
+    expect(find.text('Contracted Status'), findsOneWidget);
+    // The progress step only: the offer versions are not shown.
+    expect(find.text('Accepted'), findsOneWidget);
     expect(find.text('Accept Offer'), findsNothing);
     expect(tester.takeException(), isNull);
   });
