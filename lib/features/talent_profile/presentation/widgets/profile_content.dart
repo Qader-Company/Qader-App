@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/resources/app_colors.dart';
 import '../../../../core/router/app_router.dart';
-import '../../../../core/widgets/qader_asset.dart';
 import '../../domain/entities/talent_profile.dart';
 import '../profile_copy.dart';
 import 'edit_profile_sheet.dart';
@@ -146,28 +145,18 @@ class _ProfileTabs extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      tc(context, _labels[i]),
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        fontWeight: selected == i
-                            ? FontWeight.w500
-                            : FontWeight.w400,
-                        color: selected == i
-                            ? profileBlue
-                            : AppColors.neutral500,
-                      ),
-                    ),
-                    // The design shows a disclosure chevron on this tab only.
-                    if (i == 1) ...const [
-                      SizedBox(width: 4),
-                      QaderAsset('chevron_down', width: 16, height: 16),
-                    ],
-                  ],
+                // The design's chevron on the second tab was a mistake
+                // (confirmed by UI/UX), so no tab has one.
+                child: Text(
+                  tc(context, _labels[i]),
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    fontWeight: selected == i
+                        ? FontWeight.w500
+                        : FontWeight.w400,
+                    color: selected == i ? profileBlue : AppColors.neutral500,
+                  ),
                 ),
               ),
             ),
