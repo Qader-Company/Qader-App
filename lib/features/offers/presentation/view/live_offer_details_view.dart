@@ -17,6 +17,7 @@ import '../widgets/offer_notices.dart';
 import '../widgets/offer_overview.dart';
 import '../widgets/offer_progress_sections.dart';
 import '../widgets/offer_terms_card.dart';
+import '../widgets/open_offer_link.dart';
 import 'offers_scaffold.dart';
 import '../../domain/entities/hiring_codes.dart';
 
@@ -110,7 +111,13 @@ class LiveOfferDetailsView extends StatelessWidget {
           details.holdReason ??
               offerStatusText(context, details.status, details.statusLabel),
         ),
-      OfferCompanyCard(company: details.company),
+      OfferCompanyCard(
+        company: details.company,
+        onWebsite: switch (details.company.website) {
+          final website? => () => openOfferLink(context, website),
+          null => null,
+        },
+      ),
       OfferHiringProgress(
         step: details.progressStep,
         failed: details.failed,

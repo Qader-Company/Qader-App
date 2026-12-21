@@ -6,7 +6,8 @@ import 'hiring_interview.dart';
 ///
 /// Built from the item, its `offers` history (or the newest `offer` when the
 /// history is not sent), the newest `offer`'s status and the `interview`;
-/// `contract_configuration` is not used yet.
+/// `contract_configuration` is not used yet. Accepted items keep their
+/// `interview` as history; the screen hides its card then.
 class HiringOfferDetails {
   const HiringOfferDetails({
     required this.id,
@@ -22,6 +23,7 @@ class HiringOfferDetails {
     this.interviewRequired = true,
     this.latestStatus = '',
     this.latestByTalent = false,
+    this.startDate,
     this.rejectionReason,
     this.holdReason,
     this.cancellationReason,
@@ -58,6 +60,10 @@ class HiringOfferDetails {
 
   /// The newest offer is the talent's own counter (`proposed_by`).
   final bool latestByTalent;
+
+  /// `offer.start_date` of the newest offer: the talent's first day once
+  /// hired; `null` until the company sets it.
+  final DateTime? startDate;
   final String? rejectionReason, holdReason, cancellationReason;
 
   /// `available_actions`: always `view`, plus `accept_offer`,
@@ -115,6 +121,7 @@ class HiringOfferDetails {
       currency: accepted.currency,
       workMode: accepted.workMode,
       workType: accepted.workType,
+      startDate: startDate,
       firstWorkday: accepted.firstWorkday,
       lastWorkday: accepted.lastWorkday,
       workStart: accepted.workStart,
@@ -151,6 +158,12 @@ class HiringOfferDetails {
       company: OfferCompany(
         name: _string(company?['name']) ?? '',
         logoUrl: _string(company?['logo_url']),
+        industry: [
+          for (final industry in _list(company?['industries']))
+            if (_string(_map(industry)?['name']) case final name?) name,
+        ].join(', '),
+        location: _string(company?['location']) ?? '',
+        website: _string(company?['website_url']),
       ),
       jobTitle:
           _string(_map(_map(json['talent'])?['job_title'])?['name']) ?? '',
@@ -164,6 +177,7 @@ class HiringOfferDetails {
       interviewRequired: json['interview_required'] != false,
       latestStatus: _string(latest?['status']) ?? '',
       latestByTalent: latest?['proposed_by'] == OfferProposer.talent,
+      startDate: _date(latest?['start_date']),
       rejectionReason: _string(json['rejection_reason']),
       holdReason: _string(json['hold_reason']),
       cancellationReason: _string(json['cancellation_reason']),
@@ -200,6 +214,8 @@ class HiringOfferDetails {
       firstWorkday: _weekday(raw['work_start_day']),
       lastWorkday: _weekday(raw['work_end_day']),
       hoursPerDay: _num(raw['work_hours']),
+      workStart: _time(raw['work_start_time']),
+      workEnd: _time(raw['work_end_time']),
       workType: _string(raw['work_type']),
       location: _string(raw['work_location']),
       hybridDays: [
@@ -224,6 +240,8 @@ class HiringOfferDetails {
     lastWorkday: terms.lastWorkday,
     original: true,
     hoursPerDay: terms.hoursPerDay,
+    workStart: terms.workStart,
+    workEnd: terms.workEnd,
     workType: terms.workType,
     location: terms.location,
     hybridDays: terms.hybridDays,
@@ -253,3 +271,15 @@ String? _string(Object? raw) =>
 num? _num(Object? raw) => raw is num ? raw : num.tryParse('${raw ?? ''}');
 DateTime? _date(Object? raw) =>
     raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+
+/// `"09:00:00"` or `"09:00"` → time of day; `null` otherwise.
+Duration? _time(Object? raw) {
+  if (raw is! String) return null;
+  final parts = raw.trim().split(':');
+  if (parts.length < 2) return null;
+  final hours = int.tryParse(parts[0]);
+  final minutes = int.tryParse(parts[1]);
+  if (hours == null || minutes == null) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return Duration(hours: hours, minutes: minutes);
+}

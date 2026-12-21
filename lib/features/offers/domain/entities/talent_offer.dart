@@ -164,9 +164,11 @@ class OfferContract {
   final String workMode;
   final String? workType;
 
-  /// Not sent by the live API yet (asked for: `start_date` and a contract
-  /// status); only the preview has them.
+  /// `offer.start_date`; `null` until the company sets it.
   final DateTime? startDate;
+
+  /// The API has no separate contract status (only the item's `accepted`),
+  /// so only the preview sets this.
   final bool waitingToStart;
   final int? firstWorkday, lastWorkday;
   final Duration? workStart, workEnd;
