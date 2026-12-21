@@ -27,6 +27,7 @@ abstract final class HiringJson {
         for (final raw in json['items'] as List) _map(raw),
     ];
     final types = [for (final item in items) _string(item['contract_type'])];
+    final completed = _string(json['status']) == 'completed';
     return HiringRequest(
       id: id,
       code: _string(json['reference']),
@@ -39,7 +40,7 @@ abstract final class HiringJson {
       createdAt: _date(json['submitted_at']) ?? _date(json['created_at']),
       items: [
         for (final item in items)
-          if (_requestItem(item) case final value?) value,
+          if (_requestItem(item, completed: completed) case final value?) value,
       ],
     );
   }
@@ -72,7 +73,10 @@ abstract final class HiringJson {
     );
   }
 
-  static HiringRequestItem? _requestItem(Map<String, dynamic> json) {
+  static HiringRequestItem? _requestItem(
+    Map<String, dynamic> json, {
+    required bool completed,
+  }) {
     final id = _id(json['id']);
     if (id == null) return null;
     final talent = _map(json['talent']);
@@ -81,11 +85,12 @@ abstract final class HiringJson {
       id: id,
       talentCode: _string(talent['talent_code']),
       jobTitle: _string(_map(talent['job_title'])['name']),
-      stage: _stage(_string(json['status'])),
+      stage: _stage(_string(json['status']), requestCompleted: completed),
       statusLabel: _string(json['status_label']),
       salary: _num(offer['salary_amount']) ?? 0,
       currency: _string(_map(offer['currency'])['code']),
       contractType: _string(_map(json['contract_configuration'])['name']),
+      contractCode: _string(json['contract_type']),
       interviewRequired: json['interview_required'] == true,
       updatedAt: _date(json['updated_at']),
     );
@@ -150,9 +155,15 @@ abstract final class HiringJson {
   }
 
   /// Item `status`: offer, interview, accepted, on_hold, rejected, cancelled
-  /// or completed (the codes of the talent side of the same items).
-  static HiringRequestStage _stage(String status) => switch (status) {
+  /// or completed (the codes of the talent side of the same items). Once
+  /// the request is completed, an accepted talent is hired: the test
+  /// server keeps such items `accepted`.
+  static HiringRequestStage _stage(
+    String status, {
+    required bool requestCompleted,
+  }) => switch (status) {
     'interview' => HiringRequestStage.interviewScheduling,
+    'accepted' when requestCompleted => HiringRequestStage.completed,
     'accepted' => HiringRequestStage.readyForContract,
     'completed' => HiringRequestStage.completed,
     'cancelled' || 'rejected' => HiringRequestStage.cancelled,

@@ -209,16 +209,7 @@ void main() {
     },
   );
 
-  test('client taps open the talent, its request or the requests', () {
-    expect(
-      workspaceNotificationRoute(
-        '3',
-        'hiring_offer_accepted',
-        requestId: '20',
-        itemId: '4',
-      ),
-      AppRouter.hiringItemOf('3', '20', '4'),
-    );
+  test('client taps open the request or the requests', () {
     expect(
       workspaceNotificationRoute('3', 'hiring_offer_accepted', requestId: '20'),
       AppRouter.hiringRequestsOf('3', requestId: '20'),

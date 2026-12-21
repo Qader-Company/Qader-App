@@ -34,6 +34,12 @@ class _AccountViewState extends State<AccountView> {
       builder: (context, state) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Opened from the client drawer, which has no other way back.
+          if (context.canPop())
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: BackButton(),
+            ),
           Text(
             'auth_my_account'.tr(context: context),
             style: Theme.of(context).textTheme.headlineSmall,

@@ -9,6 +9,7 @@ import '../../domain/entities/hiring_team.dart';
 import '../../domain/repositories/hiring_repository.dart';
 import '../cubit/build_team_cubit.dart';
 import '../widgets/apply_all_card.dart';
+import '../widgets/empty_team_card.dart';
 import '../widgets/hiring_page.dart';
 import '../widgets/team_member_card.dart';
 import '../widgets/team_summary_card.dart';
@@ -97,14 +98,6 @@ class _FormState extends State<_Form> {
   final _form = GlobalKey<FormState>();
 
   void _confirm() {
-    if (widget.team.candidates.isEmpty) {
-      showAppToast(
-        context,
-        'hiring_team_empty'.tr(context: context),
-        type: ToastType.info,
-      );
-      return;
-    }
     if (_form.currentState!.validateGranularly().isNotEmpty) return;
     context.read<BuildTeamCubit>().submit();
   }
@@ -149,6 +142,7 @@ class _FormState extends State<_Form> {
                 const SizedBox(width: 12),
                 Badge.count(
                   count: team.candidates.length,
+                  isLabelVisible: team.candidates.isNotEmpty,
                   backgroundColor: AppColors.red600,
                   child: const Icon(
                     Icons.groups_outlined,
@@ -158,53 +152,61 @@ class _FormState extends State<_Form> {
               ],
             ),
             const SizedBox(height: 16),
-            BlocBuilder<BuildTeamCubit, BuildTeamState>(
-              buildWhen: (a, b) => a.checked != b.checked || a.terms != b.terms,
-              builder: (context, state) => ApplyAllCard(
-                allChecked: state.allChecked,
-                checkedCount: state.checked.length,
-                interview: state.checkedInterview,
-                onToggleAll: cubit.toggleAll,
-                onInterview: cubit.setInterview,
-              ),
-            ),
-            for (var i = 0; i < team.candidates.length; i++) ...[
-              const SizedBox(height: 12),
+            if (team.candidates.isEmpty)
+              EmptyTeamCard(
+                workspaceId: widget.workspaceId,
+                preview: widget.preview,
+              )
+            else ...[
               BlocBuilder<BuildTeamCubit, BuildTeamState>(
                 buildWhen: (a, b) =>
-                    a.terms[i] != b.terms[i] ||
-                    a.sending != b.sending ||
-                    a.checked.contains(team.candidates[i].talentId) !=
-                        b.checked.contains(team.candidates[i].talentId),
-                builder: (context, state) {
-                  final candidate = team.candidates[i];
-                  return TeamMemberCard(
-                    key: ValueKey(candidate.talentId),
-                    team: team,
-                    candidate: candidate,
-                    terms: state.terms[i],
-                    currency: state.currency,
-                    checked: state.checked.contains(candidate.talentId),
-                    onChecked: () => cubit.toggleChecked(candidate.talentId),
-                    onChanged: (terms) => cubit.setTerms(i, terms),
-                    onRemove: state.sending
-                        ? null
-                        : () => cubit.remove(candidate.talentId),
-                  );
-                },
+                    a.checked != b.checked || a.terms != b.terms,
+                builder: (context, state) => ApplyAllCard(
+                  allChecked: state.allChecked,
+                  checkedCount: state.checked.length,
+                  interview: state.checkedInterview,
+                  onToggleAll: cubit.toggleAll,
+                  onInterview: cubit.setInterview,
+                ),
+              ),
+              for (var i = 0; i < team.candidates.length; i++) ...[
+                const SizedBox(height: 12),
+                BlocBuilder<BuildTeamCubit, BuildTeamState>(
+                  buildWhen: (a, b) =>
+                      a.terms[i] != b.terms[i] ||
+                      a.sending != b.sending ||
+                      a.checked.contains(team.candidates[i].talentId) !=
+                          b.checked.contains(team.candidates[i].talentId),
+                  builder: (context, state) {
+                    final candidate = team.candidates[i];
+                    return TeamMemberCard(
+                      key: ValueKey(candidate.talentId),
+                      team: team,
+                      candidate: candidate,
+                      terms: state.terms[i],
+                      currency: state.currency,
+                      checked: state.checked.contains(candidate.talentId),
+                      onChecked: () => cubit.toggleChecked(candidate.talentId),
+                      onChanged: (terms) => cubit.setTerms(i, terms),
+                      onRemove: state.sending
+                          ? null
+                          : () => cubit.remove(candidate.talentId),
+                    );
+                  },
+                ),
+              ],
+              const SizedBox(height: 16),
+              BlocBuilder<BuildTeamCubit, BuildTeamState>(
+                buildWhen: (a, b) =>
+                    a.summary != b.summary || a.sending != b.sending,
+                builder: (context, state) => TeamSummaryCard(
+                  summary: state.summary,
+                  currency: state.currency,
+                  sending: state.sending,
+                  onConfirm: _confirm,
+                ),
               ),
             ],
-            const SizedBox(height: 16),
-            BlocBuilder<BuildTeamCubit, BuildTeamState>(
-              buildWhen: (a, b) =>
-                  a.summary != b.summary || a.sending != b.sending,
-              builder: (context, state) => TeamSummaryCard(
-                summary: state.summary,
-                currency: state.currency,
-                sending: state.sending,
-                onConfirm: _confirm,
-              ),
-            ),
           ],
         ),
       ),

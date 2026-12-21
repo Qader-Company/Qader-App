@@ -200,8 +200,7 @@ final List<RouteBase> clientRoutes = [
         routeOf: (notification) => workspaceNotificationRoute(
           workspace,
           notification.type,
-          requestId: notification.hiringRequestId,
-          itemId: notification.targetId,
+          requestId: notification.hiringRequestId ?? notification.targetId,
         ),
       );
     },

@@ -158,8 +158,7 @@ class _Profile extends StatelessWidget {
 
   List<(String, Widget)> _facts(BuildContext context) {
     final talent = profile.talent;
-    String count(String key, int value) =>
-        key.tr(context: context, namedArgs: {'count': '$value'});
+    String count(String key, int value) => key.plural(value, context: context);
     final genderKey = 'marketplace_gender_${profile.gender}';
     return [
       if (talent.yearsOfExperience case final years?)

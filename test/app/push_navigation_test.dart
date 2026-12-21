@@ -58,9 +58,10 @@ void main() {
         }),
         client: true,
       ),
-      '/hiring/requests?workspace=3',
+      // `target_id` is the request id on the test server.
+      AppRouter.hiringRequestsOf('3', requestId: '36'),
     );
-    // With its request, a hiring push opens the talent.
+    // `hiring_request_id` wins over `target_id`.
     expect(
       pushRoute(
         _push({
@@ -71,7 +72,7 @@ void main() {
         }),
         client: true,
       ),
-      AppRouter.hiringItemOf('3', '20', '4'),
+      AppRouter.hiringRequestsOf('3', requestId: '20'),
     );
     expect(
       pushRoute(_push({'type': 'other', 'workspace_id': '3'}), client: true),

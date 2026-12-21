@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/hiring/domain/entities/hiring_request.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_team.dart';
 import 'package:qader/features/hiring/domain/repositories/hiring_repository.dart';
 import 'package:qader/features/hiring/presentation/preview/preview_hiring_repository.dart';
 import 'package:qader/app/app.dart';
@@ -22,6 +23,7 @@ import 'package:qader/features/hiring/presentation/view/build_team_view.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_request_view.dart';
 import 'package:qader/features/hiring/presentation/cubit/hiring_requests_cubit.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_requests_view.dart';
+import 'package:qader/features/talent_marketplace/presentation/view/marketplace_view.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -71,6 +73,7 @@ void main() {
           path: assetPathLanguage,
           startLocale: englishLocale,
           saveLocale: false,
+          ignorePluralRules: false,
           assetLoader: const _Translations(),
           child: const MyApp(),
         ),
@@ -358,6 +361,33 @@ void main() {
     expect(find.text('QDR-9102'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('an empty squad leads to the marketplace', (tester) async {
+    await start(tester);
+    final preferences = sl<AppPreferences>();
+    await preferences.setAccountRole('client');
+    await preferences.saveToken('access');
+    sl.unregister<HiringRepository>();
+    sl.registerSingleton<HiringRepository>(const _EmptySquad());
+    await go(tester, AppRouter.hiringTeamOf('3'));
+    expect(find.text('Confirm', skipOffstage: false), findsNothing);
+    expect(find.text('Team Summary', skipOffstage: false), findsNothing);
+    await capture(tester, 'hiring_team_empty');
+    await tester.tap(find.text('Browse Talent'));
+    await tester.pumpAndSettle();
+    // Pushed over the team: the marketplace is on top.
+    expect(find.byType(MarketplaceView), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+/// A client whose squad is still empty.
+class _EmptySquad extends PreviewHiringRepository {
+  const _EmptySquad();
+
+  @override
+  Future<Either<Failure, HiringTeam>> team(String workspaceId) async =>
+      const Right(HiringTeam(candidates: []));
 }
 
 /// A client's own requests, as the API repository gives them.

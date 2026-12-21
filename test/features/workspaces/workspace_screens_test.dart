@@ -94,6 +94,7 @@ void main() {
           path: assetPathLanguage,
           startLocale: englishLocale,
           saveLocale: false,
+          ignorePluralRules: false,
           assetLoader: const _Translations(),
           child: const MyApp(),
         ),

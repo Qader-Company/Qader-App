@@ -31,6 +31,8 @@ Future<void> main() async {
       path: assetPathLanguage,
       startLocale: await sl<AppPreferences>().getLocale(),
       saveLocale: false,
+      // Arabic counts need its few/many forms ("7 سنوات", "14 يومًا").
+      ignorePluralRules: false,
       child: const MyApp(),
     ),
   );

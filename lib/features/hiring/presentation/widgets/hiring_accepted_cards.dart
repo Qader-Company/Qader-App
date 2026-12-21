@@ -74,6 +74,7 @@ class HiringAcceptedCards extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
                 children: [
                   Expanded(
                     child: HiringFact('hiring_full_name', contact.fullName),
@@ -84,6 +85,7 @@ class HiringAcceptedCards extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
                 children: [
                   Expanded(child: HiringFact('hiring_phone', contact.phone)),
                   Expanded(
@@ -132,6 +134,7 @@ class HiringAcceptedCards extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
                 Expanded(
                   child: HiringFact(
@@ -150,6 +153,7 @@ class HiringAcceptedCards extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
                 Expanded(
                   child: HiringFact(

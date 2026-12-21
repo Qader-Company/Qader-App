@@ -110,7 +110,8 @@ class HiringFact extends StatelessWidget {
     children: [
       Text(labelKey.tr(context: context), style: hiringLabel),
       const SizedBox(height: 2),
-      Text(value, style: valueStyle ?? hiringValue),
+      // An empty value (no phone yet) still shows the field is known empty.
+      Text(value.isEmpty ? '-' : value, style: valueStyle ?? hiringValue),
     ],
   );
 }

@@ -19,6 +19,15 @@ class RoleCard extends StatelessWidget {
   /// its way).
   final ValueChanged<bool>? onActive;
 
+  /// The app's words for a system role's `key` (`owner`); other keys are
+  /// slugs, so the role's own name stands in for them.
+  String _userType(BuildContext context) {
+    final key = 'roles_type_${role.userType}';
+    return key.trExists(context: context)
+        ? key.tr(context: context)
+        : role.nameIn(context.locale.languageCode);
+  }
+
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
@@ -53,7 +62,7 @@ class RoleCard extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(child: _Fact('roles_user_type', role.userType)),
+                Expanded(child: _Fact('roles_user_type', _userType(context))),
                 Expanded(child: _Fact('roles_users', '${role.users}')),
               ],
             ),

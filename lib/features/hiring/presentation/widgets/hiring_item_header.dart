@@ -154,7 +154,9 @@ class HiringItemHeader extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (item.contractType.isNotEmpty) HiringChip(item.contractType),
+            if (hiringContract(context, item.contractType, item.contractCode)
+                case final contract when contract.isNotEmpty)
+              HiringChip(contract),
             if (item.interviewRequired)
               HiringChip(
                 'hiring_interview_required'.tr(context: context),

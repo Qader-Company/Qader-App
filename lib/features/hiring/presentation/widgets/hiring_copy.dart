@@ -13,13 +13,16 @@ String hiringCode(BuildContext context, String code) {
   ].join(' ');
 }
 
+/// The contract's name as the backend words it, otherwise the app's words
+/// for its `contract_type` code (`contract_configuration` can be `null`).
+String hiringContract(BuildContext context, String name, String code) =>
+    name.isNotEmpty || code.isEmpty ? name : hiringCode(context, code);
+
 /// "15 days", from the API's day count or the preview's text.
 String hiringNotice(BuildContext context, HiringOffer offer) {
   if (offer.noticePeriod.isNotEmpty) return offer.noticePeriod;
   final days = offer.noticeDays;
-  return days == null
-      ? ''
-      : 'hiring_days_count'.tr(context: context, namedArgs: {'count': '$days'});
+  return days == null ? '' : 'hiring_days_count'.plural(days, context: context);
 }
 
 /// "Sunday – Thursday".

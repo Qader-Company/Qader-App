@@ -204,9 +204,9 @@ class _CountRow extends StatelessWidget {
                 child: state.loading || state.failure != null
                     ? const SizedBox.shrink()
                     : Text(
-                        'marketplace_count'.tr(
+                        'marketplace_count'.plural(
+                          state.total,
                           context: context,
-                          namedArgs: {'count': '${state.total}'},
                         ),
                         style: const TextStyle(
                           fontSize: 14,

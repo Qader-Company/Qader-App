@@ -22,7 +22,8 @@ class AppNotification {
   final String type;
   final String title, body;
 
-  /// The record the notification is about (a hiring item for `hiring_*`).
+  /// The record the notification is about: for a talent's `hiring_*` the
+  /// hiring item, for a client's the hiring request.
   final String? targetId;
 
   /// The hiring request of a client's `hiring_*` notification.

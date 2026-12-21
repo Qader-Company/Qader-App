@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_request.dart';
+import 'hiring_copy.dart';
 import 'hiring_widgets.dart';
 
 /// `Jan 4, 2025` in the app language, or an empty string.
@@ -57,9 +58,9 @@ class HiringRequestCard extends StatelessWidget {
                   Expanded(
                     child: _Fact(
                       'hiring_number_of_talents',
-                      'hiring_talents_count'.tr(
+                      'hiring_talents_count'.plural(
+                        request.talents,
                         context: context,
-                        namedArgs: {'count': '${request.talents}'},
                       ),
                     ),
                   ),
@@ -232,7 +233,7 @@ class HiringRequestItemCard extends StatelessWidget {
           ),
           end: _Fact(
             'hiring_contract_type',
-            item.contractType,
+            hiringContract(context, item.contractType, item.contractCode),
             strong: true,
             end: true,
           ),

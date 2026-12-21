@@ -27,13 +27,7 @@ List<(String, Widget)> marketplaceCompactFacts(
     if (talent.yearsOfExperience case final years?)
       (
         'marketplace_fact_experience',
-        Text(
-          'marketplace_years'.tr(
-            context: context,
-            namedArgs: {'count': '$years'},
-          ),
-          style: value,
-        ),
+        Text('marketplace_years'.plural(years, context: context), style: value),
       ),
     if (talent.workTypes.isNotEmpty)
       (

@@ -70,14 +70,17 @@ class ExpertReportBody extends StatelessWidget {
 
   static String _salary(BuildContext context, ExpertSalary? salary) {
     if (salary == null) return '';
-    final format = NumberFormat.decimalPattern(context.locale.toString());
+    // Latin digits in a left-to-right isolate, as on the talent cards: in
+    // Arabic the range would otherwise read max – min.
+    final format = NumberFormat.decimalPattern('en');
     String amount(num value) => '${salary.currency}${format.format(value)}';
-    return switch ((salary.min, salary.max)) {
+    final range = switch ((salary.min, salary.max)) {
       (final num min, final num max) => '${amount(min)} – ${amount(max)}',
       (final num min, null) => amount(min),
       (null, final num max) => amount(max),
       _ => '',
     };
+    return range.isEmpty ? '' : '\u2066$range\u2069';
   }
 
   static String _tips(List<ExpertTip> tips) => [

@@ -843,6 +843,8 @@
     "offers_code_hybrid":  "Hybrid",
     "offers_code_full_time":  "Full Time",
     "offers_code_part_time":  "Part Time",
+    "offers_code_managed":  "Managed Contract",
+    "offers_code_one_time":  "One-Time Contract",
     "drawer_offers_preview":  "Offers",
     "workspace_first_title":  "Welcome, Let's create your first workspace",
     "workspace_first_hint":  "A workspace is your dedicated space that represents your company or project, where you can bring together your team, manage them, track their work, and more.",
@@ -857,7 +859,10 @@
     "workspace_yours_hint":  "Select the workspace you want to continue with.",
     "workspace_new":  "New workspace",
     "workspace_new_hint":  "Create from scratch",
-    "workspace_members":  "{count} members",
+    "workspace_members":  {
+        "one":  "{} member",
+        "other":  "{} members"
+    },
     "workspace_open_portal":  "Go to client portal",
     "workspace_upload_hint":  "Click or drag to upload",
     "workspace_upload_types":  "PNG/JPG/JPEG/WEBP, maximum 5 MB",
@@ -956,10 +961,16 @@
     "marketplace_clear_filters":  "Clear Filters",
     "marketplace_apply":  "Apply",
     "marketplace_any":  "Any",
-    "marketplace_count":  "{count} Talents found",
+    "marketplace_count":  {
+        "one":  "{} Talent found",
+        "other":  "{} Talents found"
+    },
     "marketplace_empty_title":  "No talents found",
     "marketplace_empty_hint":  "Try adjusting your search terms or filters to find more results.",
-    "marketplace_years_experience":  "{count} years experience",
+    "marketplace_years_experience":  {
+        "one":  "{} year experience",
+        "other":  "{} years experience"
+    },
     "marketplace_indicative_salary":  "Indicative Salary",
     "marketplace_per_month":  "/mo",
     "marketplace_top_skills":  "Top Skills",
@@ -996,8 +1007,14 @@
     "marketplace_fact_salary":  "Salary Range",
     "marketplace_gender_male":  "Male",
     "marketplace_gender_female":  "Female",
-    "marketplace_years":  "{count} years",
-    "marketplace_days":  "{count} days",
+    "marketplace_years":  {
+        "one":  "{} year",
+        "other":  "{} years"
+    },
+    "marketplace_days":  {
+        "one":  "{} day",
+        "other":  "{} days"
+    },
     "marketplace_summary":  "Professional Summary",
     "marketplace_specialization":  "Main Specialization",
     "marketplace_industries":  "Industry Experience",
@@ -1072,10 +1089,16 @@
     "hiring_one_time_due":  "One-time Due to Qader",
     "hiring_amounts_in":  "All amounts are in {currency}",
     "hiring_confirm":  "Confirm",
-    "hiring_talents_count":  "{count} Talents",
+    "hiring_talents_count":  {
+        "one":  "{} Talent",
+        "other":  "{} Talents"
+    },
     "hiring_not_found":  "This hiring item was not found.",
     "hiring_invalid_response":  "We couldn't read the hiring requests. Please try again.",
-    "hiring_days_count":  "{count} days",
+    "hiring_days_count":  {
+        "one":  "{} day",
+        "other":  "{} days"
+    },
     "hiring_more":  "More",
     "hiring_menu_hold":  "Put Hiring on Hold",
     "hiring_menu_resume":  "Resume Hiring",
@@ -1244,6 +1267,7 @@
     "roles_filter_all":  "All Roles",
     "roles_none":  "No roles found",
     "roles_user_type":  "Type of user",
+    "roles_type_owner":  "Owner",
     "roles_users":  "Numbers of users",
     "roles_create_title":  "Create New Role",
     "roles_edit_title":  "Edit Role",

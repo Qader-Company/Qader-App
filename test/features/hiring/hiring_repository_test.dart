@@ -468,6 +468,28 @@ void main() {
     );
   });
 
+  // HR-QA-HIRED on the test server (2026-12-21): no contract configuration,
+  // and the hired talent stays `accepted` in a completed request.
+  test('a completed request counts its accepted talent as done', () async {
+    final hired = {
+      ..._item(status: 'accepted'),
+      'contract_configuration': null,
+    };
+    Future<HiringRequestItem> read(String status) async {
+      final response = _request(hired);
+      (response['data']! as Map<String, Object?>)['status'] = status;
+      final request = await ApiHiringRepository(
+        _Api(response),
+      ).request('3', '52');
+      return request.getOrThrow().items.single;
+    }
+
+    final item = await read('completed');
+    expect(item.stage, HiringRequestStage.completed);
+    expect((item.contractType, item.contractCode), ('', 'managed'));
+    expect((await read('active')).stage, HiringRequestStage.readyForContract);
+  });
+
   test('an item keeps its contract code', () async {
     final api = _Api({
       'success': true,

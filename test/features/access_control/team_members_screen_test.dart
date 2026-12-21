@@ -190,11 +190,13 @@ void main() {
     sl.registerSingleton<AccessControlRepository>(_OwnRoles());
     await go(tester, AppRouter.teamMembersOf('3'));
     expect(find.byType(TeamMembersView), findsOneWidget);
-    expect(find.text('Owner'), findsOneWidget);
+    // The name and the user type, which is the key translated ("owner").
+    expect(find.text('Owner'), findsNWidgets(2));
+    expect(find.text('owner'), findsNothing);
     expect(find.text('Recruiter'), findsNothing);
 
     // The owner's role is protected.
-    await tester.tap(find.text('Owner'));
+    await tester.tap(find.text('Owner').first);
     await tester.pumpAndSettle();
     expect(find.text('Edit Role'), findsNothing);
     expect(find.text("The owner's role can't be changed."), findsOneWidget);

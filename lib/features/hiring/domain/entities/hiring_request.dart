@@ -55,6 +55,7 @@ class HiringRequestItem {
     required this.currency,
     this.statusLabel = '',
     this.contractType = '',
+    this.contractCode = '',
     this.interviewRequired = false,
     this.updatedAt,
   });
@@ -71,6 +72,9 @@ class HiringRequestItem {
 
   /// As the backend words it ("Managed Contract").
   final String contractType;
+
+  /// Backend code of [contractType]: `managed` or `one_time`.
+  final String contractCode;
   final bool interviewRequired;
   final DateTime? updatedAt;
 }

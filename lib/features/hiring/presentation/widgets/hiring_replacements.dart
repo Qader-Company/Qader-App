@@ -68,6 +68,7 @@ class _Suggestion extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
                 if (min != null && max != null)
                   Expanded(
@@ -86,10 +87,7 @@ class _Suggestion extends StatelessWidget {
                   Expanded(
                     child: HiringFact(
                       'hiring_notice_period_label',
-                      'hiring_days_count'.tr(
-                        context: context,
-                        namedArgs: {'count': '$days'},
-                      ),
+                      'hiring_days_count'.plural(days, context: context),
                     ),
                   ),
               ],
