@@ -208,6 +208,35 @@ void main() {
     );
   });
 
+  testWidgets('the backend status_message replaces the design notice', (
+    tester,
+  ) async {
+    await mount(tester, TalentApplication.fromJson(slotRequired()));
+    expect(
+      find.text("Congratulations! You've passed the initial review."),
+      findsOneWidget,
+    );
+    await mount(
+      tester,
+      TalentApplication.fromJson({
+        ...slotRequired(),
+        'status_message': {
+          'key': 'interview_slot_required',
+          'type': 'error',
+          'title': 'Your interview slots were cancelled',
+          'message': 'New slots are being prepared.',
+        },
+      }),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Your interview slots were cancelled'), findsOneWidget);
+    expect(find.text('New slots are being prepared.'), findsOneWidget);
+    expect(
+      find.text("Congratulations! You've passed the initial review."),
+      findsNothing,
+    );
+  });
+
   test('interview confirmed example: selected slot, meeting, join window', () {
     Map<String, dynamic> interview() => {
       'id': 11,
@@ -255,6 +284,41 @@ void main() {
     expect(current.canJoinAt(DateTime.utc(2026, 11, 12, 9, 30)), isFalse);
     expect(current.canJoinAt(DateTime.utc(2026, 11, 12, 9, 50)), isTrue);
     expect(current.canJoinAt(DateTime.utc(2026, 11, 12, 11, 5)), isFalse);
+  });
+
+  testWidgets('accepted shows the backend message once, not in the banner', (
+    tester,
+  ) async {
+    // From the test server (Demo account, Dec 2026).
+    const message =
+        'Congratulations! Companies can now discover your profile and reach '
+        'out with opportunities.';
+    Map<String, dynamic> accepted({bool withMessage = true}) => {
+      'id': 1,
+      'status': 'approved',
+      'status_label': 'Accepted',
+      'screen_state': 'accepted',
+      if (withMessage)
+        'status_message': {
+          'key': 'accepted',
+          'type': 'success',
+          'title': 'You are approved and visible to companies',
+          'message': message,
+        },
+    };
+    await mount(tester, TalentApplication.fromJson(accepted()));
+    expect(tester.takeException(), isNull);
+    expect(
+      find.text('You are approved and visible to companies'),
+      findsOneWidget,
+    );
+    expect(find.text(message), findsOneWidget);
+
+    await mount(
+      tester,
+      TalentApplication.fromJson(accepted(withMessage: false)),
+    );
+    expect(find.text(message), findsOneWidget, reason: 'the banner keeps it');
   });
 
   testWidgets('interview completed example shows Completed badge and date', (

@@ -49,9 +49,11 @@ extension _BannerSection on _ApplicationStatusViewState {
           context: context,
         ),
         'status_accepted_2'.tr(context: context),
-        'status_congratulations_companies_can_now_discover_your_profile'.tr(
-          context: context,
-        ),
+        // The backend's status_message below says the same.
+        app?.statusMessage != null
+            ? null
+            : 'status_congratulations_companies_can_now_discover_your_profile'
+                  .tr(context: context),
       ),
       ApplicationStatus.completed => (
         'status_the_interview_has_been_completed'.tr(context: context),
@@ -126,14 +128,15 @@ extension _BannerSection on _ApplicationStatusViewState {
               height: 1.5,
             ),
           ),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: AppColors.white80,
-              fontSize: 12,
-              height: 1.5,
+          if (subtitle != null)
+            Text(
+              subtitle,
+              style: const TextStyle(
+                color: AppColors.white80,
+                fontSize: 12,
+                height: 1.5,
+              ),
             ),
-          ),
         ],
       ),
     );

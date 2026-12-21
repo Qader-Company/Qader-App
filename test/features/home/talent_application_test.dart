@@ -55,7 +55,40 @@ Map<String, dynamic> _response({
   ],
 };
 
+/// The backend's example of `status_message` (WhatsApp, Dec 2026).
+const _underReviewMessage = {
+  'key': 'under_review',
+  'type': 'info',
+  'title': 'ملفك قيد المراجعة',
+  'message': 'فتح أحد مراجعي قادر طلبك ويقوم حاليًا بتقييم ملفك.',
+};
+
 void main() {
+  test('parses status_message and ignores one without text', () {
+    final app = TalentApplication.fromJson({
+      ..._response(screenState: 'under_review'),
+      'status_message': _underReviewMessage,
+    });
+    final message = app.statusMessage!;
+    expect(message.key, 'under_review');
+    expect(message.type, 'info');
+    expect(message.title, 'ملفك قيد المراجعة');
+    expect(
+      message.message,
+      'فتح أحد مراجعي قادر طلبك ويقوم حاليًا بتقييم ملفك.',
+    );
+    expect(TalentApplication.fromJson(_response()).statusMessage, isNull);
+    expect(
+      StatusMessage.fromJson({'key': 'x', 'type': 'info', 'title': ' '}),
+      isNull,
+    );
+    final titleOnly = StatusMessage.fromJson({'title': 'Only a title'})!;
+    expect(titleOnly.title, isNull);
+    expect(titleOnly.message, 'Only a title');
+    expect(titleOnly.type, 'info');
+    expect(StatusMessage.fromJson('text'), isNull);
+  });
+
   test('parses the API response and maps screen_state', () {
     final app = TalentApplication.fromJson(_response());
     expect(app.id, 1);
