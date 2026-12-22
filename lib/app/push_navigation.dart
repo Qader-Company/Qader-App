@@ -20,6 +20,7 @@ String pushRoute(PushMessage message, {bool client = false}) {
           workspace,
           type,
           requestId: request == null || request.isEmpty ? target : request,
+          itemId: message.data['hiring_request_item_id']?.toString().trim(),
         ) ??
         AppRouter.workspaceNotificationsOf(workspace);
   }

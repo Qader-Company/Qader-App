@@ -201,6 +201,7 @@ final List<RouteBase> clientRoutes = [
           workspace,
           notification.type,
           requestId: notification.hiringRequestId ?? notification.targetId,
+          itemId: notification.hiringRequestItemId,
         ),
       );
     },

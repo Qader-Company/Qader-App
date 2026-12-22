@@ -75,6 +75,19 @@ void main() {
       AppRouter.hiringRequestsOf('3', requestId: '20'),
     );
     expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_interview_starting',
+          'target_id': 53,
+          'hiring_request_id': 53,
+          'hiring_request_item_id': 30,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      AppRouter.hiringItemOf('3', '53', '30'),
+    );
+    expect(
       pushRoute(_push({'type': 'other', 'workspace_id': '3'}), client: true),
       AppRouter.workspaceNotificationsOf('3'),
     );

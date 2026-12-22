@@ -10,6 +10,7 @@ class AppNotification {
     required this.body,
     this.targetId,
     this.hiringRequestId,
+    this.hiringRequestItemId,
     this.readAt,
     this.createdAt,
   });
@@ -28,6 +29,10 @@ class AppNotification {
 
   /// The hiring request of a client's `hiring_*` notification.
   final String? hiringRequestId;
+
+  /// The talent inside [hiringRequestId]; missing on notifications older
+  /// than the backend's 2026-12-22 change and on request-wide ones.
+  final String? hiringRequestItemId;
   final DateTime? readAt;
   final DateTime? createdAt;
 
@@ -49,6 +54,7 @@ class AppNotification {
       body: _text(json['body']),
       targetId: optional('target_id'),
       hiringRequestId: optional('hiring_request_id'),
+      hiringRequestItemId: optional('hiring_request_item_id'),
       readAt: _date(json['read_at']),
       createdAt: _date(json['created_at']),
     );

@@ -214,6 +214,16 @@ void main() {
       workspaceNotificationRoute('3', 'hiring_offer_accepted', requestId: '20'),
       AppRouter.hiringRequestsOf('3', requestId: '20'),
     );
+    // With the item id, the talent inside the request.
+    expect(
+      workspaceNotificationRoute(
+        '3',
+        'hiring_interview_starting',
+        requestId: '53',
+        itemId: '30',
+      ),
+      AppRouter.hiringItemOf('3', '53', '30'),
+    );
     expect(
       workspaceNotificationRoute('3', 'hiring_decision_required'),
       '/hiring/requests?workspace=3',
