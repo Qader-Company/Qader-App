@@ -14,3 +14,9 @@ abstract class NotificationBadge {
   /// Fetches the count again; keeps the last value on failure.
   Future<void> refresh();
 }
+
+/// The unread count of each client workspace: a client's notifications
+/// belong to one workspace, so every workspace has its own badge.
+abstract class WorkspaceNotificationBadges {
+  NotificationBadge of(String workspaceId);
+}

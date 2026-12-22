@@ -12,10 +12,12 @@ import '../widgets/offer_details_states.dart';
 import '../widgets/live_interview_card.dart';
 import '../widgets/offer_back_link.dart';
 import '../widgets/offer_card_skeleton.dart';
+import '../widgets/offer_contract_card.dart';
 import '../widgets/offer_notices.dart';
 import '../widgets/offer_overview.dart';
 import '../widgets/offer_progress_sections.dart';
 import '../widgets/offer_terms_card.dart';
+import '../widgets/open_offer_link.dart';
 import 'offers_scaffold.dart';
 import '../../domain/entities/hiring_codes.dart';
 
@@ -104,16 +106,34 @@ class LiveOfferDetailsView extends StatelessWidget {
       _ => null,
     };
     return [
+      // Only the item `status` says the hiring is paused; `hold_reason` is
+      // optional and may be null.
       if (details.status == ItemStatus.onHold)
         OfferInfoBox(
-          details.holdReason ??
-              offerStatusText(context, details.status, details.statusLabel),
+          switch (details.holdReason) {
+            // Isolated: the reason may be in the other language.
+            final reason? => ot(
+              context,
+              'on_hold_reason',
+              args: {'reason': '\u2068$reason\u2069'},
+            ),
+            null => ot(context, 'on_hold_message'),
+          },
+          title: offerStatusText(context, details.status, details.statusLabel),
+          icon: Icons.pause_circle_outline,
         ),
-      OfferCompanyCard(company: details.company),
+      OfferCompanyCard(
+        company: details.company,
+        onWebsite: switch (details.company.website) {
+          final website? => () => openOfferLink(context, website),
+          null => null,
+        },
+      ),
       OfferHiringProgress(
         step: details.progressStep,
         failed: details.failed,
-        completed: details.completed,
+        // As in Figma: once hired, every step is done.
+        completed: details.contract != null,
         withInterview: details.interviewRequired,
       ),
       // As in Figma: a closed offer shows its banner under the progress,
@@ -152,6 +172,9 @@ class LiveOfferDetailsView extends StatelessWidget {
       // terms until the interview exists; then the interview leads.
       if (details.failed)
         ...const []
+      // As in Figma: once hired, the contract card replaces the interview.
+      else if (details.contract case final contract?)
+        OfferContractCard(contract: contract)
       else if (details.awaitingInterviewTimes)
         OfferAwaitingInterview(
           company: details.company.name,

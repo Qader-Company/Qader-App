@@ -45,6 +45,7 @@ class _Repo extends Fake implements ApplicationRepository {
 Either<Failure, TalentApplication> _app(
   String screenState, {
   List<Map<String, dynamic>> faqs = const [],
+  Map<String, dynamic>? statusMessage,
 }) => Right(
   TalentApplication.fromJson({
     'id': 1,
@@ -52,6 +53,7 @@ Either<Failure, TalentApplication> _app(
     'status_label': 'Label',
     'screen_state': screenState,
     'faqs': faqs,
+    'status_message': statusMessage,
   }),
 );
 
@@ -113,6 +115,35 @@ void main() {
     expect(find.byType(ApplicationStatusView), findsNothing);
     expect(find.text('What does "Under Review" mean?'), findsOneWidget);
     expect(find.text('Only for rejected'), findsNothing);
+    // No status_message: the design's text.
+    final context = tester.element(find.byType(ApplicationReviewBanner));
+    expect(find.text('submitted_notice'.tr(context: context)), findsOneWidget);
+  });
+
+  testWidgets('under review shows the backend status_message', (tester) async {
+    await pump(
+      tester,
+      _Repo([
+        _app(
+          'under_review',
+          statusMessage: {
+            'key': 'under_review',
+            'type': 'info',
+            'title': 'Your profile is under review',
+            'message': 'A Qader reviewer opened your application.',
+          },
+        ),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Your profile is under review'), findsOneWidget);
+    expect(
+      find.text('A Qader reviewer opened your application.'),
+      findsOneWidget,
+    );
+    final context = tester.element(find.byType(ApplicationReviewBanner));
+    expect(find.text('submitted_notice'.tr(context: context)), findsNothing);
   });
 
   testWidgets('other screen states open the matching status screen', (

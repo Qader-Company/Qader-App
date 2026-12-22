@@ -8,21 +8,31 @@ import '../resources/app_colors.dart';
 import '../router/app_router.dart';
 
 /// The header bell: shows the unread count and opens the notifications
-/// screen for a signed-in talent ("not connected yet" otherwise).
+/// screen of the signed-in talent, or of client workspace [workspaceId]
+/// ("not connected yet" otherwise).
 class NotificationBell extends StatefulWidget {
   const NotificationBell({
     super.key,
     required this.icon,
     this.alignment = Alignment.center,
+    this.workspaceId,
   });
   final Widget icon;
   final AlignmentGeometry alignment;
+
+  /// Set on the client screens.
+  final String? workspaceId;
   @override
   State<NotificationBell> createState() => _NotificationBellState();
 }
 
 class _NotificationBellState extends State<NotificationBell> {
-  late final NotificationBadge? _badge = context.maybeRead<NotificationBadge>();
+  late final NotificationBadge? _badge = switch (widget.workspaceId) {
+    null => context.maybeRead<NotificationBadge>(),
+    final workspace => context.maybeRead<WorkspaceNotificationBadges>()?.of(
+      workspace,
+    ),
+  };
 
   @override
   void initState() {
@@ -37,7 +47,10 @@ class _NotificationBellState extends State<NotificationBell> {
       await showPendingFeature(context, 'notifications');
       return;
     }
-    await context.push(AppRouter.notifications);
+    await context.push(switch (widget.workspaceId) {
+      null => AppRouter.notifications,
+      final workspace => AppRouter.workspaceNotificationsOf(workspace),
+    });
     // Opening or reading notifications changes the count.
     if (mounted) await badge.refresh();
   }

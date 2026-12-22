@@ -3,13 +3,13 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/widgets/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/resources/app_colors.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../domain/entities/hiring_interview.dart';
 import '../offers_copy.dart';
 import 'offer_badges.dart';
 import 'offer_overview.dart';
+import 'open_offer_link.dart';
 
 /// The item's interview from the API: when, its status and the talent's
 /// answer (both labelled by the backend), the meeting link, "Join" while
@@ -35,19 +35,6 @@ class LiveInterviewCard extends StatelessWidget {
     await Clipboard.setData(ClipboardData(text: link));
     if (!context.mounted) return;
     showAppToast(context, ot(context, 'link_copied'), type: ToastType.success);
-  }
-
-  /// Opens the meeting outside the app: Android and iOS hand Zoom, Google
-  /// Meet and Teams links to their app when it is installed, otherwise to
-  /// the browser.
-  Future<void> _open(BuildContext context, String link) async {
-    final uri = Uri.tryParse(link);
-    final opened =
-        uri != null &&
-        uri.hasScheme &&
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (opened || !context.mounted) return;
-    showAppToast(context, ot(context, 'link_failed'), type: ToastType.error);
   }
 
   @override
@@ -139,7 +126,7 @@ class LiveInterviewCard extends StatelessWidget {
                     Expanded(
                       child: InkWell(
                         key: const ValueKey('interview-meeting-link'),
-                        onTap: () => _open(context, link),
+                        onTap: () => openOfferLink(context, link),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Text(
@@ -175,7 +162,7 @@ class LiveInterviewCard extends StatelessWidget {
                   width: double.infinity,
                   height: 40,
                   child: TextButton(
-                    onPressed: () => _open(context, link),
+                    onPressed: () => openOfferLink(context, link),
                     style: TextButton.styleFrom(
                       backgroundColor: AppColors.blueStrong,
                       foregroundColor: AppColors.white,

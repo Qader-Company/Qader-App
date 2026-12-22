@@ -4,10 +4,19 @@ import '../../../../core/network/failure.dart';
 import '../../domain/entities/app_notification.dart';
 import '../../domain/repositories/notifications_repository.dart';
 
+/// One account's notifications: the talent's, or a client workspace's
+/// ([ApiNotificationsRepository.client]). Both answer with the same shape.
 class ApiNotificationsRepository implements NotificationsRepository {
-  const ApiNotificationsRepository(this._api);
+  const ApiNotificationsRepository(this._api, {this.path = talentPath});
+
+  /// Workspace [workspaceId]'s notifications. The client path has no
+  /// `workspaces/` segment, unlike the other client endpoints.
+  ApiNotificationsRepository.client(this._api, String workspaceId)
+    : path = '/client/${Uri.encodeComponent(workspaceId)}/notifications';
+
   final ApiConsumer _api;
-  static const path = '/talent/notifications';
+  final String path;
+  static const talentPath = '/talent/notifications';
 
   @override
   Future<Either<Failure, NotificationPage>> loadNotifications({

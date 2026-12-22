@@ -113,7 +113,7 @@ class HomeView extends StatelessWidget {
       const SizedBox(height: 24),
       const ReviewSteps(),
       const SizedBox(height: 24),
-      const ApplicationSubmittedNotice(),
+      ApplicationSubmittedNotice(message: application.statusMessage),
       // Backend FAQs for this screen only; none → no FAQ card.
       if (faqs.isNotEmpty) ...[
         const SizedBox(height: 24),

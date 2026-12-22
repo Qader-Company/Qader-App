@@ -46,8 +46,11 @@ abstract class ApiConsumer {
     required T Function(dynamic json) fromJson,
   });
 
+  /// [data] is sent as JSON, for endpoints that need a body (e.g. a
+  /// confirmation flag).
   Future<Either<Failure, T>> delete<T>(
     String path, {
+    Object? data,
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic json) fromJson,
   });
@@ -222,14 +225,20 @@ class DioConsumer implements ApiConsumer {
   @override
   Future<Either<Failure, T>> delete<T>(
     String path, {
+    Object? data,
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic json) fromJson,
   }) async {
     try {
+      final contentType = data == null ? null : 'application/json';
       final response = await _dio.delete(
         path,
+        data: data,
         queryParameters: queryParameters,
-        options: Options(headers: _headers()),
+        options: Options(
+          headers: _headers(contentType: contentType),
+          contentType: contentType,
+        ),
       );
       return Right(fromJson(response.data));
     } catch (e) {

@@ -7,6 +7,9 @@ import '../profile_copy.dart';
 
 export 'profile_choices.dart';
 
+/// 14 px of the design: the outline border adds its own 4 px gap.
+const _fieldPadding = EdgeInsets.symmetric(horizontal: 10, vertical: 10);
+
 String? requiredProfile(BuildContext context, String? value) =>
     value == null || value.trim().isEmpty
     ? pc(context, 'This field is required')
@@ -97,29 +100,34 @@ class ProfileSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: large ? 16 : 14,
                 fontWeight: FontWeight.w600,
-                height: 1.5,
+                height: large ? 24 / 16 : 20 / 14,
+                color: AppColors.neutral900,
               ),
             ),
           ),
           if (onAdd != null && !addBelow) const SizedBox(width: 8),
           if (onAdd != null && !addBelow)
-            DefaultButton.compact(
-              text: pc(context, addLabel!),
-              onPressed: onAdd,
-              expand: false,
-              height: 36,
-              textStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              icon: const SizedBox(
-                width: 20,
-                height: 20,
-                child: Center(
-                  child: QaderAsset(
-                    'profile_add',
-                    width: 14.5833,
-                    height: 14.5833,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 136),
+              child: DefaultButton.compact(
+                text: pc(context, addLabel!),
+                onPressed: onAdd,
+                expand: false,
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  height: 18 / 12,
+                  fontWeight: FontWeight.w500,
+                ),
+                icon: const SizedBox.square(
+                  dimension: 20,
+                  child: Center(
+                    child: QaderAsset(
+                      'profile_add',
+                      width: 14.5833,
+                      height: 14.5833,
+                    ),
                   ),
                 ),
               ),
@@ -178,6 +186,7 @@ class ProfileInput extends StatelessWidget {
     controller: controller,
     hint: hint == null ? null : pc(context, hint!),
     maxLines: lines,
+    contentPadding: _fieldPadding,
     keyboardType: type,
     readOnly: readOnly,
     enabled: enabled,
@@ -224,9 +233,11 @@ class ProfileSelect extends StatelessWidget {
     onChanged: enabled ? onChanged : null,
     validator:
         validator ?? (required ? (v) => requiredProfile(context, v) : null),
-    icon: const Padding(
-      padding: EdgeInsets.all(4),
-      child: QaderAsset('profile_down', width: 9, height: 5),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    // Center keeps the glyph at its own size inside the 16 px icon.
+    icon: const SizedBox.square(
+      dimension: 16,
+      child: Center(child: QaderAsset('profile_down', width: 9, height: 5)),
     ),
   );
 }
@@ -257,7 +268,9 @@ class ProfileEntryCard extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontSize: 14,
+                  height: 20 / 14,
                   fontWeight: FontWeight.w500,
+                  color: AppColors.neutral700,
                 ),
               ),
             ),

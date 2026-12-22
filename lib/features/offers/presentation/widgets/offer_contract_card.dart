@@ -17,16 +17,25 @@ class OfferContractCard extends StatelessWidget {
       contract.firstWorkday,
       contract.lastWorkday,
     );
-    final hours = offerHours(context, contract.workStart, contract.workEnd);
+    final hours = offerWorkingHours(
+      context,
+      contract.workStart,
+      contract.workEnd,
+      contract.hoursPerDay,
+    );
+    final workType = contract.workType;
+    final startDate = contract.startDate;
     return OfferPanel(
       title: ot(context, 'contracted_status'),
       children: [
-        OfferChip(
-          ot(context, 'waiting_to_start'),
-          background: AppColors.orange50,
-          foreground: AppColors.orange600,
-        ),
-        const SizedBox(height: 12),
+        if (contract.waitingToStart) ...[
+          OfferChip(
+            ot(context, 'waiting_to_start'),
+            background: AppColors.orange50,
+            foreground: AppColors.orange600,
+          ),
+          const SizedBox(height: 12),
+        ],
         _Fact(
           ot(context, 'final_salary'),
           '${offerMoney(context, contract.salary, contract.currency, decimals: 2)}'
@@ -43,10 +52,12 @@ class OfferContractCard extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: _Fact(
-                ot(context, 'work_type'),
-                offerCodeLabel(context, contract.workType),
-              ),
+              child: workType == null
+                  ? const SizedBox.shrink()
+                  : _Fact(
+                      ot(context, 'work_type'),
+                      offerCodeLabel(context, workType),
+                    ),
             ),
           ],
         ),
@@ -58,13 +69,13 @@ class OfferContractCard extends StatelessWidget {
           const SizedBox(height: 12),
           _Fact(ot(context, 'working_hours'), hours),
         ],
-        const SizedBox(height: 12),
-        _Fact(
-          ot(context, 'start_date'),
-          DateFormat.yMMMMd(
-            context.locale.toString(),
-          ).format(contract.startDate),
-        ),
+        if (startDate != null) ...[
+          const SizedBox(height: 12),
+          _Fact(
+            ot(context, 'start_date'),
+            DateFormat.yMMMMd(context.locale.toString()).format(startDate),
+          ),
+        ],
       ],
     );
   }

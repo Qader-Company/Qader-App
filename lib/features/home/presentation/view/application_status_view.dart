@@ -187,35 +187,40 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
     ),
     ...switch (status) {
       ApplicationStatus.slots => [
-        _notice(
-          _Tone.success,
-          title: 'status_congratulations_you_ve_passed_the_initial_review'.tr(
-            context: context,
-          ),
-          body: 'status_the_qader_team_has_reviewed_your_profile'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.success,
+            title: 'status_congratulations_you_ve_passed_the_initial_review'.tr(
+              context: context,
+            ),
+            body: 'status_the_qader_team_has_reviewed_your_profile'.tr(
+              context: context,
+            ),
           ),
         ),
         _slots.isEmpty ? _emptySlotsCard() : _slotCard(),
       ],
       ApplicationStatus.newSlots => [
-        _notice(
-          _Tone.warning,
-          title: 'status_we_sincerely_apologize'.tr(context: context),
-          body: 'status_the_qader_team_has_cancelled_your_previously'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.warning,
+            title: 'status_we_sincerely_apologize'.tr(context: context),
+            body: 'status_the_qader_team_has_cancelled_your_previously'.tr(
+              context: context,
+            ),
           ),
         ),
         _slots.isEmpty ? _emptySlotsCard() : _slotCard(),
       ],
       ApplicationStatus.cancelled => [
-        _notice(
-          _Tone.danger,
-          lead: 'status_your_previously_selected_interview_slots_have_been'.tr(
-            context: context,
-          ),
-          body: 'status_we_appreciate_your_patience_once_new_slots'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.danger,
+            lead: 'status_your_previously_selected_interview_slots_have_been'
+                .tr(context: context),
+            body: 'status_we_appreciate_your_patience_once_new_slots'.tr(
+              context: context,
+            ),
           ),
         ),
         _emptySlotsCard(),
@@ -223,12 +228,14 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
       ApplicationStatus.confirmed ||
       ApplicationStatus.completed => [_meeting()],
       ApplicationStatus.accepted => [
-        _notice(
-          _Tone.success,
-          clockIcon: true,
-          body:
-              'status_congratulations_you_ve_successfully_passed_the_interview'
-                  .tr(context: context),
+        _statusNotice(
+          () => _notice(
+            _Tone.success,
+            clockIcon: true,
+            body:
+                'status_congratulations_you_ve_successfully_passed_the_interview'
+                    .tr(context: context),
+          ),
         ),
       ],
       ApplicationStatus.rejected ||

@@ -21,6 +21,7 @@ Future<void> startAppPushNotifications() => startPushNotifications(
     AppRouter.router,
     message,
     signedIn: sl<AppPreferences>().isLoggedIn,
+    client: sl<AppPreferences>().getAccountRole() == 'client',
   ),
 );
 

@@ -8,6 +8,7 @@ class TalentApplication {
     required this.id,
     required this.status,
     this.statusLabel,
+    this.statusMessage,
     required this.screenState,
     this.submittedAt,
     this.reviewDecidedAt,
@@ -26,6 +27,10 @@ class TalentApplication {
   /// Backend label for [status], e.g. "Interview Required" (localized by
   /// the `Accept-Language` header).
   final String? statusLabel;
+
+  /// `status_message`: the notice for the current screen, written by the
+  /// backend.
+  final StatusMessage? statusMessage;
 
   /// Backend driven screen key, e.g. `under_review`, `interview_slot_required`.
   final String screenState;
@@ -107,6 +112,7 @@ class TalentApplication {
       status:
           _string(json['effective_status']) ?? _string(json['status']) ?? '',
       statusLabel: _string(json['status_label']),
+      statusMessage: StatusMessage.fromJson(json['status_message']),
       screenState: _string(json['screen_state']) ?? '',
       submittedAt: _date(json['submitted_at']),
       reviewDecidedAt: _date(json['review_decided_at']),
@@ -146,6 +152,37 @@ class TalentApplication {
                   : interview?.slots ?? const <InterviewSlot>[])
               .where((slot) => slot.available)
               .toList(),
+    );
+  }
+}
+
+/// `status_message`: e.g. `{key: under_review, type: info, title, message}`.
+/// [type] picks the notice's color.
+class StatusMessage {
+  const StatusMessage({
+    required this.key,
+    required this.type,
+    this.title,
+    required this.message,
+  });
+  final String key;
+  final String type;
+  final String? title;
+  final String message;
+
+  /// `null` unless there is text to show.
+  static StatusMessage? fromJson(Object? raw) {
+    final json = _map(raw);
+    if (json == null) return null;
+    final title = _string(json['title']);
+    final message = _string(json['message']);
+    if (title == null && message == null) return null;
+    return StatusMessage(
+      key: _string(json['key']) ?? '',
+      type: _string(json['type'])?.toLowerCase() ?? 'info',
+      // A title alone is shown as the message.
+      title: message == null ? null : title,
+      message: message ?? title!,
     );
   }
 }

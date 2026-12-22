@@ -17,6 +17,10 @@ import '../features/profile_setup/domain/repositories/profile_lookups_repository
 import '../features/offers/domain/repositories/offers_repository.dart';
 import '../features/talent_profile/domain/repositories/talent_evaluation_repository.dart';
 import '../features/talent_profile/domain/repositories/talent_profile_repository.dart';
+import '../features/settings/domain/repositories/account_repository.dart';
+import '../features/access_control/domain/repositories/access_control_repository.dart';
+import '../features/help_requests/domain/repositories/help_requests_repository.dart';
+import '../features/hiring/domain/repositories/hiring_repository.dart';
 import '../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
 import '../features/workspaces/domain/repositories/workspaces_repository.dart';
 
@@ -43,14 +47,19 @@ class AppProviders extends StatelessWidget {
       RepositoryProvider<ProfileLookupsRepository>(create: (_) => sl()),
       RepositoryProvider<OnboardingStepsRepository>(create: (_) => sl()),
       RepositoryProvider<TalentProfileRepository>(create: (_) => sl()),
+      RepositoryProvider<AccountRepository>(create: (_) => sl()),
       RepositoryProvider<TalentEvaluationRepository>(create: (_) => sl()),
       RepositoryProvider<OffersRepository>(create: (_) => sl()),
       RepositoryProvider<WorkspacesRepository>(create: (_) => sl()),
       RepositoryProvider<MarketplaceRepository>(create: (_) => sl()),
+      RepositoryProvider<AccessControlRepository>(create: (_) => sl()),
+      RepositoryProvider<HelpRequestsRepository>(create: (_) => sl()),
+      RepositoryProvider<HiringRepository>(create: (_) => sl()),
       RepositoryProvider<ProfileEditRepository>(create: (_) => sl()),
       RepositoryProvider<NotificationsRepository>(create: (_) => sl()),
       // App-wide: every header's bell shares one unread count.
       RepositoryProvider<NotificationBadge>(create: (_) => sl()),
+      RepositoryProvider<WorkspaceNotificationBadges>(create: (_) => sl()),
       // Optional: profile setup works without saved-progress restore.
       if (sl.isRegistered<OnboardingProgressRepository>())
         RepositoryProvider<OnboardingProgressRepository>(create: (_) => sl()),

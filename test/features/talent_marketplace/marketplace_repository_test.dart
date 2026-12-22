@@ -4,6 +4,7 @@ import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/talent_marketplace/data/repositories/api_marketplace_repository.dart';
 import 'package:qader/features/talent_marketplace/domain/entities/marketplace_query.dart';
+import 'package:qader/features/talent_marketplace/domain/entities/replacement_offer.dart';
 
 class _Api extends Fake implements ApiConsumer {
   _Api(this.response);
@@ -50,6 +51,7 @@ class _Api extends Fake implements ApiConsumer {
   @override
   Future<Either<Failure, T>> delete<T>(
     String path, {
+    Object? data,
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic) fromJson,
   }) async => _answer('DELETE', path, fromJson);
@@ -315,5 +317,146 @@ void main() {
     expect(toggled.isFiltered, isTrue);
     expect(toggled.toggled('skill_ids', '3').isFiltered, isFalse);
     expect(query.withValue('sort', ' ').isFiltered, isFalse);
+  });
+
+  group('expert opinion', () {
+    // Apidog examples of Get / Purchase Qader Expert Opinion and the
+    // payment status.
+    const opinion = {
+      'success': true,
+      'data': {
+        'talent_code': 'QDR-9102',
+        'ratings': {
+          'technical_skills': 4,
+          'communication_skills': 5,
+          'problem_solving': 4,
+          'soft_skills': 5,
+        },
+        'average_rating': 4.5,
+        'recommended_salary': {
+          'min': '6500.0000',
+          'max': '8500.0000',
+          'currency': {'id': 1, 'code': 'USD', 'symbol': r'$'},
+        },
+        'reports': {
+          'hr': 'Demonstrates strong leadership and collaboration.',
+          'technical': 'Exhibits advanced technical proficiency.',
+          'psychology': 'Displays adaptability and composure under pressure.',
+        },
+        'final_feedback': 'Recommended for hiring.',
+        'tips': [
+          {
+            'title': 'Expand project details',
+            'priority': 'medium',
+            'description': 'Explain your role.',
+            'display_order': 2,
+          },
+          {
+            'title': 'Highlight measurable impact',
+            'priority': 'high',
+            'description': 'Add measurable outcomes.',
+            'display_order': 1,
+          },
+        ],
+      },
+    };
+
+    test('reads the bought report', () async {
+      final api = _Api(opinion);
+      final report = (await ApiMarketplaceRepository(
+        api,
+      ).expertOpinion('3', '7')).getOrThrow()!;
+      expect(
+        api.path,
+        '/client/workspaces/3/talent-marketplace/7/expert-opinion',
+      );
+      expect(report.criteria.map((c) => (c.name, c.score)), [
+        ('technical_skills', 4),
+        ('communication_skills', 5),
+        ('problem_solving', 4),
+        ('soft_skills', 5),
+      ]);
+      expect(report.hrReport, startsWith('Demonstrates'));
+      expect(report.finalFeedback, 'Recommended for hiring.');
+      expect(report.salary!.min, 6500);
+      expect(report.salary!.currency, r'$');
+      expect(
+        report.tips.map((tip) => tip.title).first,
+        'Highlight measurable impact',
+      );
+    });
+
+    test('403 means no access yet', () async {
+      final api = _Api(null)
+        ..failure = const ServerFailure(
+          message: 'Purchase the expert opinion to view this report.',
+          statusCode: 403,
+        );
+      final result = await ApiMarketplaceRepository(
+        api,
+      ).expertOpinion('3', '7');
+      expect(result.getOrThrow(), isNull);
+    });
+  });
+
+  test('a replacement offer posts to the rejected item', () async {
+    // The 201 body: the new item created for the replacement talent.
+    final api = _Api({
+      'success': true,
+      'message': 'Replacement offer sent successfully.',
+      'data': {
+        'id': 41,
+        'reference': 'RI-2026-RPLC1234',
+        'status': 'offer',
+        'status_label': 'Offer',
+        'contract_type': 'managed',
+        'interview_required': true,
+      },
+    });
+    final repository = ApiMarketplaceRepository(api);
+
+    await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.previous('25'),
+    );
+    expect(
+      (api.method, api.path),
+      (
+        'POST',
+        '/client/workspaces/3/hiring-request-items/17/replacement-offers',
+      ),
+    );
+    expect(api.body, {'talent_id': 25, 'use_previous_offer': true});
+
+    final result = await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.terms(
+        '25',
+        contractType: 'managed',
+        interviewRequired: true,
+        salary: 6500,
+      ),
+    );
+    expect(result.isError, isFalse);
+    expect(api.body, {
+      'talent_id': 25,
+      'use_previous_offer': false,
+      'contract_type': 'managed',
+      'interview_required': true,
+      'salary_amount': 6500,
+    });
+
+    api.failure = const ServerFailure(
+      message: 'The salary is outside the talent range.',
+      statusCode: 422,
+    );
+    final refused = await repository.sendReplacementOffer(
+      '3',
+      '17',
+      const ReplacementOffer.previous('25'),
+    );
+    expect(refused.getErrorOrThrow().statusCode, 422);
   });
 }

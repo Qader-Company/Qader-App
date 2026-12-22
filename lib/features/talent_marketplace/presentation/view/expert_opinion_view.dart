@@ -5,20 +5,21 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
-import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/locale_change_listener.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/marketplace_talent.dart';
 import '../../domain/repositories/marketplace_repository.dart';
+import '../cubit/expert_opinion_cubit.dart';
 import '../cubit/marketplace_profile_cubit.dart';
+import '../widgets/expert_report_body.dart';
 import '../widgets/marketplace_card.dart';
 import '../widgets/marketplace_messages.dart';
 import '../widgets/marketplace_profile_sections.dart';
 import '../widgets/marketplace_skeleton.dart';
 
-/// What the Qader Expert Opinion includes, before it is bought. Figma shows
-/// a price, but no API answer carries one yet, so none is shown; buying and
-/// the report itself come with the payment flow.
+/// The talent's Qader Expert Opinion: the report when the workspace has
+/// access to it, otherwise what it includes. The app sells nothing (store
+/// rules): access is given by the backend.
 class ExpertOpinionView extends StatelessWidget {
   const ExpertOpinionView({
     super.key,
@@ -33,50 +34,74 @@ class ExpertOpinionView extends StatelessWidget {
   final bool preview;
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) =>
-        MarketplaceProfileCubit(repository, workspaceId, talentId)..load(),
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (_) =>
+            MarketplaceProfileCubit(repository, workspaceId, talentId)..load(),
+      ),
+      BlocProvider(
+        create: (_) =>
+            ExpertOpinionCubit(repository, workspaceId, talentId)..load(),
+      ),
+    ],
     child: ClientPage(
-      fab: const ClientSupportButton(),
+      fab: ClientSupportButton(workspaceId: workspaceId, preview: preview),
       drawer: ClientDrawer(workspaceId: workspaceId, preview: preview),
       child: Builder(
         builder: (context) => LocaleChangeListener(
-          onChanged: context.read<MarketplaceProfileCubit>().load,
+          onChanged: () {
+            context.read<MarketplaceProfileCubit>().load();
+            context.read<ExpertOpinionCubit>().load();
+          },
           child: Column(
             children: [
               const SizedBox(height: 4),
-              const AppHomeHeader(),
-              Expanded(
-                child:
-                    BlocBuilder<
-                      MarketplaceProfileCubit,
-                      MarketplaceProfileState
-                    >(
-                      builder: (context, state) {
-                        if (state.profile case final profile?) {
-                          return _Opinion(talent: profile.talent);
-                        }
-                        if (state.failure case final failure?) {
-                          return MarketplaceFailure(
-                            failure: failure,
-                            onRetry: context
-                                .read<MarketplaceProfileCubit>()
-                                .load,
-                          );
-                        }
-                        return const SingleChildScrollView(
-                          padding: EdgeInsets.all(16),
-                          child: MarketplaceProfileSkeleton(),
-                        );
-                      },
-                    ),
-              ),
+              AppHomeHeader(workspaceId: workspaceId),
+              const Expanded(child: _Body()),
             ],
           ),
         ),
       ),
     ),
   );
+}
+
+class _Body extends StatelessWidget {
+  const _Body();
+
+  @override
+  Widget build(BuildContext context) {
+    final profileCubit = context.read<MarketplaceProfileCubit>();
+    final expertCubit = context.read<ExpertOpinionCubit>();
+    final profile = context.watch<MarketplaceProfileCubit>().state;
+    final expert = context.watch<ExpertOpinionCubit>().state;
+    final talent = profile.profile?.talent;
+    if (talent == null && profile.failure != null) {
+      return MarketplaceFailure(
+        failure: profile.failure!,
+        onRetry: profileCubit.load,
+      );
+    }
+    if (expert.failure case final failure?) {
+      return MarketplaceFailure(failure: failure, onRetry: expertCubit.load);
+    }
+    if (talent == null || expert.loading) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: MarketplaceProfileSkeleton(),
+      );
+    }
+    if (expert.report case final report?) {
+      return ExpertReportBody(
+        talent: talent,
+        report: report,
+        busy: profile.busy,
+        onAddToSquad: talent.canAdd ? profileCubit.addToSquad : null,
+      );
+    }
+    return _Opinion(talent: talent);
+  }
 }
 
 class _Opinion extends StatelessWidget {
@@ -91,11 +116,6 @@ class _Opinion extends StatelessWidget {
     'feedback',
     'tips',
   ];
-  static const _value = TextStyle(
-    fontSize: 12,
-    height: 1.5,
-    fontWeight: FontWeight.w600,
-  );
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -105,34 +125,7 @@ class _Opinion extends StatelessWidget {
         MarketplaceProfileHeader(
           talent: talent,
           compactFacts: true,
-          facts: [
-            if (talent.yearsOfExperience case final years?)
-              (
-                'marketplace_fact_experience',
-                Text(
-                  'marketplace_years'.tr(
-                    context: context,
-                    namedArgs: {'count': '$years'},
-                  ),
-                  style: _value,
-                ),
-              ),
-            if (talent.workTypes.isNotEmpty)
-              (
-                'marketplace_fact_work_type',
-                Text(talent.workTypes.join(', '), style: _value),
-              ),
-            if (talent.workModes.isNotEmpty)
-              (
-                'marketplace_fact_work_mode',
-                Text(talent.workModes.join(', '), style: _value),
-              ),
-            if (talent.location.isNotEmpty)
-              (
-                'marketplace_fact_location',
-                Text(talent.location, style: _value),
-              ),
-          ],
+          facts: marketplaceCompactFacts(context, talent),
         ),
         const SizedBox(height: 24),
         MarketplaceCard(
@@ -193,34 +186,13 @@ class _Opinion extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.neutral200),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'marketplace_expert_one_time'.tr(context: context),
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: AppColors.neutral500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'marketplace_expert_payment'.tr(context: context),
-                style: const TextStyle(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  color: AppColors.neutral500,
-                ),
-              ),
-              const SizedBox(height: 12),
-              DefaultButton.compact(
-                height: 48,
-                text: 'marketplace_expert_buy'.tr(context: context),
-                onPressed: () =>
-                    showPendingFeature(context, 'marketplace_expert_buy'),
-              ),
-            ],
+          child: Text(
+            'marketplace_expert_unavailable'.tr(context: context),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              color: AppColors.neutral600,
+            ),
           ),
         ),
       ],
@@ -253,8 +225,8 @@ class _Included extends StatelessWidget {
             Text(
               'marketplace_expert_${name}_body'.tr(context: context),
               style: const TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
+                fontSize: 12,
+                height: 1.5,
                 color: AppColors.neutral500,
               ),
             ),

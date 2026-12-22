@@ -15,6 +15,7 @@ import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/settings/presentation/view/client_account_view.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_dashboard.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_lookup.dart';
@@ -51,7 +52,33 @@ class _Live extends PreviewWorkspacesRepository {
     String workspaceId,
   ) async {
     dashboards.add(workspaceId);
-    return const Right(WorkspaceDashboard(teamMembers: 1));
+    if (workspaceId != 'busy') {
+      return const Right(WorkspaceDashboard(teamMembers: 1));
+    }
+    return Right(
+      WorkspaceDashboard.fromJson(const {
+        'team_members': 1,
+        'active_hiring_requests': 4,
+        'active_contracts': 1,
+        'recent_hiring_requests': [
+          {
+            'id': 53,
+            'reference': 'HR-QA-INTERVIEW',
+            'status_label': 'Active',
+            'items_count': 1,
+            'created_at': '2026-12-17T14:58:41.000000Z',
+          },
+        ],
+        'team': [
+          {
+            'id': 29,
+            'talent': {'full_name': 'Demo Talent'},
+            'job_title': {'name': 'Software Engineer'},
+            'hiring_request': {'id': 52},
+          },
+        ],
+      }),
+    );
   }
 }
 
@@ -94,6 +121,7 @@ void main() {
           path: assetPathLanguage,
           startLocale: englishLocale,
           saveLocale: false,
+          ignorePluralRules: false,
           assetLoader: const _Translations(),
           child: const MyApp(),
         ),
@@ -159,12 +187,21 @@ void main() {
     expect(repository.dashboards, ['3', '4']);
     expect(find.text('Build Your Team'), findsOneWidget);
     expect(find.text('Recent Hiring Requests'), findsNothing);
+    // Real activity: only the requests have a full list to view.
+    await go(tester, '${AppRouter.workspaceDashboard}?id=busy');
+    expect(find.text('HR-QA-INTERVIEW'), findsOneWidget);
+    expect(find.text('Demo Talent'), findsOneWidget);
+    expect(find.text('View all'), findsOneWidget);
+    await capture(tester, 'workspace_dashboard_live');
     // Without an id there is nothing to open.
     await go(tester, AppRouter.workspaceDashboard);
     expect(
       AppRouter.router.routerDelegate.currentConfiguration.uri.path,
       AppRouter.workspaces,
     );
+    // The client has their own account page.
+    await go(tester, AppRouter.account);
+    expect(find.byType(ClientAccountView), findsOneWidget);
     // Talent screens stay closed to clients.
     await go(tester, AppRouter.offers);
     expect(
