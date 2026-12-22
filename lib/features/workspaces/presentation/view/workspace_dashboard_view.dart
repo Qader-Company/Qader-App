@@ -60,6 +60,8 @@ class WorkspaceDashboardView extends StatelessWidget {
                     if (state.dashboard case final dashboard?) {
                       return _Dashboard(
                         dashboard: dashboard,
+                        workspaceId: workspaceId,
+                        preview: preview,
                         onBrowse: () => context.push(
                           AppRouter.marketplaceOf(
                             workspaceId,
@@ -105,12 +107,16 @@ class WorkspaceDashboardView extends StatelessWidget {
 class _Dashboard extends StatelessWidget {
   const _Dashboard({
     required this.dashboard,
+    required this.workspaceId,
+    required this.preview,
     required this.onBrowse,
     required this.onNewRequest,
     required this.onViewRequests,
     required this.onAssistance,
   });
   final WorkspaceDashboard dashboard;
+  final String workspaceId;
+  final bool preview;
   final VoidCallback onBrowse;
   final VoidCallback onNewRequest;
   final VoidCallback onViewRequests;
@@ -118,8 +124,10 @@ class _Dashboard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The team and projects come with their own screens.
-    void pending(String key) => showPendingFeature(context, key);
+    // The team and projects have no list screen yet: only the preview, which
+    // shows every Figma element, offers "View all".
+    VoidCallback? pending(String key) =>
+        preview ? () => showPendingFeature(context, key) : null;
     final empty = dashboard.isEmpty;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 3, 16, 88),
@@ -163,23 +171,47 @@ class _Dashboard extends StatelessWidget {
             ),
             for (final request in dashboard.recentRequests) ...[
               const SizedBox(height: 12),
-              DashboardRequestCard(request: request),
+              DashboardRequestCard(
+                request: request,
+                onTap: request.id.isEmpty
+                    ? null
+                    : () => context.push(
+                        AppRouter.hiringRequestsOf(
+                          workspaceId,
+                          requestId: request.id,
+                          preview: preview,
+                        ),
+                      ),
+              ),
             ],
           ],
           if (dashboard.team.isNotEmpty) ...[
             const SizedBox(height: 24),
             DashboardSectionHeader(
               titleKey: 'workspace_my_team',
-              onViewAll: () => pending('workspace_my_team'),
+              onViewAll: pending('workspace_my_team'),
             ),
             const SizedBox(height: 12),
-            DashboardTeamCard(team: dashboard.team),
+            DashboardTeamCard(
+              team: dashboard.team,
+              onMember: (member) {
+                if (member.itemId.isEmpty || member.requestId.isEmpty) return;
+                context.push(
+                  AppRouter.hiringItemOf(
+                    workspaceId,
+                    member.requestId,
+                    member.itemId,
+                    preview: preview,
+                  ),
+                );
+              },
+            ),
           ],
           if (dashboard.projects.isNotEmpty) ...[
             const SizedBox(height: 24),
             DashboardSectionHeader(
               titleKey: 'workspace_active_projects',
-              onViewAll: () => pending('workspace_active_projects'),
+              onViewAll: pending('workspace_active_projects'),
             ),
             for (final project in dashboard.projects) ...[
               const SizedBox(height: 12),

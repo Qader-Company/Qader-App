@@ -154,10 +154,10 @@ abstract final class HiringJson {
     );
   }
 
-  /// Item `status`: offer, interview, accepted, on_hold, rejected, cancelled
-  /// or completed (the codes of the talent side of the same items). Once
-  /// the request is completed, an accepted talent is hired: the test
-  /// server keeps such items `accepted`.
+  /// Item `status`: pending, offer, interview, accepted, on_hold, rejected,
+  /// cancelled or completed (the backend's full list). A talent is hired
+  /// when their item is `accepted` and the request is completed: the current
+  /// flow leaves such items `accepted`.
   static HiringRequestStage _stage(
     String status, {
     required bool requestCompleted,

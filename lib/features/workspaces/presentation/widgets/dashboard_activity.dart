@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/workspace_dashboard.dart';
 
-/// Section title with "View all" at the end.
+/// Section title, with "View all" at the end when there is a full list.
 class DashboardSectionHeader extends StatelessWidget {
   const DashboardSectionHeader({
     super.key,
@@ -11,7 +11,7 @@ class DashboardSectionHeader extends StatelessWidget {
     required this.onViewAll,
   });
   final String titleKey;
-  final VoidCallback onViewAll;
+  final VoidCallback? onViewAll;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -25,24 +25,25 @@ class DashboardSectionHeader extends StatelessWidget {
           ),
         ),
       ),
-      TextButton(
-        onPressed: onViewAll,
-        style: TextButton.styleFrom(
-          minimumSize: Size.zero,
-          padding: EdgeInsets.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        child: Text(
-          'workspace_view_all'.tr(context: context),
-          style: const TextStyle(
-            fontSize: 14,
-            height: 20 / 14,
-            letterSpacing: 0,
-            fontWeight: FontWeight.w600,
-            color: QaderDesign.primary,
+      if (onViewAll != null)
+        TextButton(
+          onPressed: onViewAll,
+          style: TextButton.styleFrom(
+            minimumSize: Size.zero,
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            'workspace_view_all'.tr(context: context),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              letterSpacing: 0,
+              fontWeight: FontWeight.w600,
+              color: QaderDesign.primary,
+            ),
           ),
         ),
-      ),
     ],
   );
 }
@@ -77,10 +78,17 @@ final dashboardCard = BoxDecoration(
 );
 
 class DashboardRequestCard extends StatelessWidget {
-  const DashboardRequestCard({super.key, required this.request});
+  const DashboardRequestCard({super.key, required this.request, this.onTap});
   final DashboardHiringRequest request;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: _card(context),
+  );
+
+  Widget _card(BuildContext context) {
     final locale = context.locale.toString();
     return Container(
       padding: const EdgeInsets.all(16),
@@ -100,25 +108,31 @@ class DashboardRequestCard extends StatelessWidget {
                   ),
                 ),
               ),
-              DashboardStatusChip(request.statusLabel),
+              if (request.statusLabel.isNotEmpty)
+                DashboardStatusChip(request.statusLabel),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            request.subtitle,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 20 / 14,
-              color: AppColors.neutral600,
+          if (request.subtitle.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              request.subtitle,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 20 / 14,
+                color: AppColors.neutral600,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _Fact(
                   labelKey: 'workspace_date_posted',
-                  value: DateFormat.yMMMd(locale).format(request.postedAt),
+                  value: switch (request.postedAt) {
+                    final date? => DateFormat.yMMMd(locale).format(date),
+                    null => '-',
+                  },
                 ),
               ),
               const SizedBox(width: 16),
@@ -160,8 +174,9 @@ class _Fact extends StatelessWidget {
 
 /// The team members in one card, separated by lines.
 class DashboardTeamCard extends StatelessWidget {
-  const DashboardTeamCard({super.key, required this.team});
+  const DashboardTeamCard({super.key, required this.team, this.onMember});
   final List<DashboardMember> team;
+  final ValueChanged<DashboardMember>? onMember;
   @override
   Widget build(BuildContext context) => Container(
     decoration: dashboardCard,
@@ -169,47 +184,62 @@ class DashboardTeamCard extends StatelessWidget {
       children: [
         for (var i = 0; i < team.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.neutral200),
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 16, 16, 16),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 20,
-                  backgroundColor: AppColors.purple50,
-                  child: Text(
-                    team[i].name.isEmpty ? '' : team[i].name[0],
-                    style: const TextStyle(color: AppColors.purple600),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        team[i].name,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        team[i].role,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 20 / 14,
-                          color: AppColors.neutral600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                DashboardStatusChip(team[i].statusLabel),
-              ],
-            ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: switch (onMember) {
+              final open? => () => open(team[i]),
+              null => null,
+            },
+            child: _MemberRow(team[i]),
           ),
         ],
+      ],
+    ),
+  );
+}
+
+class _MemberRow extends StatelessWidget {
+  const _MemberRow(this.member);
+  final DashboardMember member;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 16, 16, 16),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: AppColors.purple50,
+          child: Text(
+            member.name.isEmpty ? '' : member.name[0],
+            style: const TextStyle(color: AppColors.purple600),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                member.name,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(
+                member.role,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  color: AppColors.neutral600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (member.statusLabel.isNotEmpty)
+          DashboardStatusChip(member.statusLabel),
       ],
     ),
   );
