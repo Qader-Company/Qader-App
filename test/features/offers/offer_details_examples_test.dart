@@ -239,6 +239,8 @@ class _Repo extends Fake implements OffersRepository {
       Right(details);
 }
 
+const _onHoldMessage = 'Hiring for this offer is paused for now.';
+
 class _Translations extends AssetLoader {
   const _Translations();
   @override
@@ -421,7 +423,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // On hold: the reason, then the accepted offer (no sent date).
+    // On hold: the status and the reason, then the accepted offer (no sent date).
     await pump(
       _closed(
         'on_hold',
@@ -430,9 +432,32 @@ void main() {
         holdReason: 'Waiting for client confirmation.',
       ),
     );
-    expect(find.text('Waiting for client confirmation.'), findsOneWidget);
+    expect(find.text('On Hold'), findsOneWidget);
+    expect(
+      find.text('Reason: \u2068Waiting for client confirmation.\u2069'),
+      findsOneWidget,
+    );
     expect(find.textContaining('25,000'), findsWidgets);
     expect(find.text('Sent'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    // On hold without a reason (it is optional): a general message.
+    await pump(_closed('on_hold', 'On Hold', offerStatus: 'accepted'));
+    expect(find.text('On Hold'), findsOneWidget);
+    expect(find.text(_onHoldMessage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // A reason left from an earlier hold shows only while on hold.
+    await pump(
+      _closed(
+        'offer',
+        'Offer',
+        offerStatus: 'accepted',
+        holdReason: 'no reason',
+      ),
+    );
+    expect(find.textContaining('no reason'), findsNothing);
+    expect(find.text(_onHoldMessage), findsNothing);
     expect(tester.takeException(), isNull);
 
     // Rejected: banner with the reason, then the last offer.
