@@ -690,6 +690,7 @@
     "settings_delete_body":  "هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع عن هذا الإجراء.",
     "settings_delete_cancel":  "إلغاء",
     "settings_delete_confirm":  "نعم، احذف",
+    "settings_delete_blocked":  "لا يمكن حذف حسابك الآن. احذف مساحات عملك أو غادرها أولًا.",
     "settings_delete_done":  "تم حذف حسابك.",
     "settings_delete_invalid_response":  "تعذّر حذف حسابك. حاول مرة أخرى.",
     "drawer_logout":  "تسجيل الخروج",

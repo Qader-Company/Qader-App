@@ -15,6 +15,7 @@ import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/settings/presentation/view/client_account_view.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_dashboard.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_lookup.dart';
@@ -198,6 +199,9 @@ void main() {
       AppRouter.router.routerDelegate.currentConfiguration.uri.path,
       AppRouter.workspaces,
     );
+    // The client has their own account page.
+    await go(tester, AppRouter.account);
+    expect(find.byType(ClientAccountView), findsOneWidget);
     // Talent screens stay closed to clients.
     await go(tester, AppRouter.offers);
     expect(

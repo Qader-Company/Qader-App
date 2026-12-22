@@ -690,6 +690,7 @@
     "settings_delete_body":  "Are you sure you want to delete your account? This action cannot be undone.",
     "settings_delete_cancel":  "Cancel",
     "settings_delete_confirm":  "Yes, delete",
+    "settings_delete_blocked":  "Your account cannot be deleted now. Delete or leave your workspaces first.",
     "settings_delete_done":  "Your account has been deleted.",
     "settings_delete_invalid_response":  "Could not delete your account. Please try again.",
     "drawer_logout":  "Logout",

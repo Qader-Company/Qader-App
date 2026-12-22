@@ -12,22 +12,28 @@ import '../../domain/repositories/account_repository.dart';
 import '../cubit/delete_account_cubit.dart';
 
 /// "Delete account", behind a confirmation. Once deleted the backend has
-/// already revoked the tokens, so the session ends and the talent goes back
+/// already revoked the tokens, so the session ends and the user goes back
 /// to choosing a role, as after logging out.
 class DeleteAccountButton extends StatelessWidget {
-  const DeleteAccountButton({super.key});
+  const DeleteAccountButton({super.key, this.repository});
+
+  /// The account to delete; the talent's from the app when `null`.
+  final AccountRepository? repository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (context) => DeleteAccountCubit(context.read<AccountRepository>()),
+    create: (context) =>
+        DeleteAccountCubit(repository ?? context.read<AccountRepository>()),
     child: BlocConsumer<DeleteAccountCubit, DeleteAccountState>(
       listenWhen: (previous, current) =>
-          current.failure != null || (current.deleted && !previous.deleted),
+          current.failure != null ||
+          current.blocker != null ||
+          (current.deleted && !previous.deleted),
       listener: _onResult,
       builder: (context, state) => DefaultButton.compact(
         height: 48,
         isOutlined: true,
-        isLoading: state.deleting || state.deleted,
+        isLoading: state.busy,
         color: AppColors.red600,
         textColor: AppColors.red600,
         icon: const Icon(
@@ -38,6 +44,7 @@ class DeleteAccountButton extends StatelessWidget {
         text: 'settings_delete_account'.tr(context: context),
         onPressed: () async {
           final cubit = context.read<DeleteAccountCubit>();
+          if (!await cubit.check() || !context.mounted) return;
           if (await confirmDeleteAccount(context)) await cubit.delete();
         },
       ),
@@ -48,8 +55,7 @@ class DeleteAccountButton extends StatelessWidget {
     BuildContext context,
     DeleteAccountState state,
   ) async {
-    if (state.failure case final failure?) {
-      final message = failure.message;
+    if (state.blocker ?? state.failure?.message case final message?) {
       showAppToast(
         context,
         message.startsWith('settings_')
@@ -73,7 +79,7 @@ class DeleteAccountButton extends StatelessWidget {
   }
 }
 
-/// "Delete your account?": true when the talent confirms.
+/// "Delete your account?": true when the user confirms.
 Future<bool> confirmDeleteAccount(BuildContext context) async =>
     await showDialog<bool>(
       context: context,

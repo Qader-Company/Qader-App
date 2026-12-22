@@ -11,7 +11,7 @@ import '../../../talent_profile/domain/repositories/talent_profile_repository.da
 import '../../../talent_profile/presentation/cubit/talent_profile_cubit.dart';
 import '../widgets/delete_account_button.dart';
 import '../widgets/settings_identity_card.dart';
-import '../widgets/settings_language_section.dart';
+import '../widgets/settings_scaffold.dart';
 
 /// The talent's settings: who is signed in, the app language and deleting
 /// the account. Signed out (the drawer's preview) only the language shows
@@ -24,10 +24,7 @@ class SettingsView extends StatelessWidget {
     final loggedIn = context.maybeRead<AppPreferences>()?.isLoggedIn ?? false;
     final repository = context.maybeRead<TalentProfileRepository>();
     if (!loggedIn || repository == null) {
-      return _SettingsScaffold(
-        identity: _identity(context, loggedIn: false),
-        loggedIn: false,
-      );
+      return _scaffold(context, identity: _identity(context, loggedIn: false));
     }
     return BlocProvider(
       create: (_) => TalentProfileCubit(repository)..load(),
@@ -38,8 +35,9 @@ class SettingsView extends StatelessWidget {
         builder: (context, state) => LocaleChangeListener(
           // The job title follows the app language.
           onChanged: context.read<TalentProfileCubit>().load,
-          child: _SettingsScaffold(
-            loggedIn: true,
+          child: _scaffold(
+            context,
+            actions: const [DeleteAccountButton()],
             identity: state.profile == null && state.loading
                 ? const SettingsIdentitySkeleton()
                 : _identity(context, loggedIn: true, state: state),
@@ -48,6 +46,17 @@ class SettingsView extends StatelessWidget {
       ),
     );
   }
+
+  static Widget _scaffold(
+    BuildContext context, {
+    required Widget identity,
+    List<Widget> actions = const [],
+  }) => SettingsScaffold(
+    drawer: AppDrawer.build(current: AppDrawerItem.settings),
+    header: AppPageHeader(title: 'settings_title'.tr(context: context)),
+    identity: identity,
+    actions: actions,
+  );
 
   /// The profile's details first, then the session's, then the ones saved
   /// at sign-in; a failed profile load still shows who is signed in.
@@ -74,38 +83,4 @@ class SettingsView extends StatelessWidget {
       avatarUrl: profile?.avatarUrl,
     );
   }
-}
-
-class _SettingsScaffold extends StatelessWidget {
-  const _SettingsScaffold({required this.identity, required this.loggedIn});
-  final Widget identity;
-  final bool loggedIn;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    drawer: AppDrawer.build(current: AppDrawerItem.settings),
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-            children: [
-              AppPageHeader(title: 'settings_title'.tr(context: context)),
-              const SizedBox(height: 16),
-              identity,
-              const SizedBox(height: 24),
-              const SettingsLanguageSection(),
-              if (loggedIn) ...[
-                const SizedBox(height: 32),
-                const DeleteAccountButton(),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }

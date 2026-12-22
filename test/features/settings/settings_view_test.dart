@@ -81,9 +81,12 @@ class _Repo extends Fake implements TalentProfileRepository {
 }
 
 class _Account implements AccountRepository {
-  _Account(this.result);
+  _Account(this.result, {this.blocker});
   final Either<Failure, String> result;
+  final String? blocker;
   int calls = 0;
+  @override
+  Future<Either<Failure, String?>> deletionBlocker() async => Right(blocker);
   @override
   Future<Either<Failure, String>> deleteAccount() async {
     calls++;
@@ -270,6 +273,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.logouts, 1);
     expect(find.text('page choose role'), findsOneWidget);
+  });
+
+  testWidgets('a blocked delete says why and never asks to confirm', (
+    tester,
+  ) async {
+    const reason =
+        'Delete or leave all workspaces before deleting your account.';
+    final account = _Account(const Right('Never.'), blocker: reason);
+    await _pump(
+      tester,
+      prefs: _Prefs(),
+      repo: _Repo(Right(_profile))..gate.complete(),
+      account: account,
+      session: _Session(),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete account'));
+    await tester.pumpAndSettle();
+    expect(find.text(reason), findsOneWidget);
+    expect(find.text('Delete your account?'), findsNothing);
+    expect(account.calls, 0);
   });
 
   testWidgets('a refused delete shows the backend message and stays', (

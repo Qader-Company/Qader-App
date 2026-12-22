@@ -15,6 +15,17 @@ class _Api extends Fake implements ApiConsumer {
   int calls = 0;
 
   @override
+  Future<Either<Failure, T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    required T Function(dynamic) fromJson,
+  }) async {
+    calls++;
+    this.path = path;
+    return failure == null ? Right(fromJson(response)) : Left(failure!);
+  }
+
+  @override
   Future<Either<Failure, T>> delete<T>(
     String path, {
     Object? data,
@@ -29,9 +40,12 @@ class _Api extends Fake implements ApiConsumer {
 }
 
 class _Repo implements AccountRepository {
-  _Repo(this.result);
+  _Repo(this.result, {this.blocker = const Right(null)});
   final Either<Failure, String> result;
+  final Either<Failure, String?> blocker;
   int calls = 0;
+  @override
+  Future<Either<Failure, String?>> deletionBlocker() async => blocker;
   @override
   Future<Either<Failure, String>> deleteAccount() async {
     calls++;
@@ -90,7 +104,73 @@ void main() {
     });
   });
 
+  group('ApiAccountRepository.client', () {
+    test('deletes the client account', () async {
+      final api = _Api(response: _deleted);
+      await ApiAccountRepository.client(api).deleteAccount();
+      expect(api.path, '/client/account');
+      expect(api.body, {'confirmation': true});
+    });
+
+    test('tells why the account cannot be deleted', () async {
+      Future<Either<Failure, String?>> ask(Object? response) =>
+          ApiAccountRepository.client(
+            _Api(response: response),
+          ).deletionBlocker();
+      // The test server's answer for a client with workspaces.
+      const blocked = {
+        'success': true,
+        'data': {
+          'can_delete': false,
+          'retention_days': 30,
+          'blockers':
+              'Delete or leave all workspaces before deleting your account.',
+        },
+      };
+      final api = _Api(response: blocked);
+      final reason = await ApiAccountRepository.client(api).deletionBlocker();
+      expect(api.path, '/client/account/deletion-eligibility');
+      expect(
+        reason.getOrThrow(),
+        'Delete or leave all workspaces before deleting your account.',
+      );
+      expect(
+        (await ask({
+          'success': true,
+          'data': {'can_delete': true, 'blockers': null},
+        })).getOrThrow(),
+        isNull,
+      );
+      expect(
+        (await ask({
+          'success': true,
+          'data': {'can_delete': false, 'blockers': null},
+        })).getOrThrow(),
+        'settings_delete_blocked',
+      );
+      // Never read as "can delete".
+      expect((await ask({'success': true, 'data': null})).isError, isTrue);
+    });
+
+    test('a talent has no such check', () async {
+      final api = _Api();
+      final result = await ApiAccountRepository(api).deletionBlocker();
+      expect(result.getOrThrow(), isNull);
+      expect(api.calls, 0);
+    });
+  });
+
   group('DeleteAccountCubit', () {
+    test('a blocked account is not offered the confirmation', () async {
+      final cubit = DeleteAccountCubit(
+        _Repo(const Right('Done.'), blocker: const Right('Has workspaces.')),
+      );
+      addTearDown(cubit.close);
+      expect(await cubit.check(), isFalse);
+      expect(cubit.state.blocker, 'Has workspaces.');
+      expect(cubit.state.busy, isFalse);
+    });
+
     test('deletes once and keeps the message', () async {
       final repo = _Repo(const Right('Done.'));
       final cubit = DeleteAccountCubit(repo);
