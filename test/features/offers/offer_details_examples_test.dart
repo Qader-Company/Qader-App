@@ -239,7 +239,9 @@ class _Repo extends Fake implements OffersRepository {
       Right(details);
 }
 
-const _onHoldMessage = 'Hiring for this offer is paused for now.';
+const _onHoldMessage =
+    'Hiring for this offer is paused for now. '
+    'We will let you know once it resumes.';
 
 class _Translations extends AssetLoader {
   const _Translations();

@@ -775,7 +775,7 @@
     "offers_latest_your_turn":  "Awaiting your response",
     "offers_latest_waiting_company":  "Waiting for the company",
     "offers_expired_message":  "The time to respond to this offer has ended, so it can no longer be accepted or negotiated. The company may send you a new offer.",
-    "offers_on_hold_message":  "Hiring for this offer is paused for now.",
+    "offers_on_hold_message":  "Hiring for this offer is paused for now. We will let you know once it resumes.",
     "offers_on_hold_reason":  "Reason: {reason}",
     "offers_awaiting_company":  "Your counter offer was sent. Waiting for {company} to respond.",
     "offers_waiting_times_title":  "Waiting for Interview Times",

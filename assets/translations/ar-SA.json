@@ -775,7 +775,7 @@
     "offers_latest_your_turn":  "في انتظار ردك",
     "offers_latest_waiting_company":  "في انتظار رد الشركة",
     "offers_expired_message":  "انتهت مهلة الرد على هذا العرض، فلم يعد بالإمكان قبوله أو التفاوض عليه. قد ترسل لك الشركة عرضًا جديدًا.",
-    "offers_on_hold_message":  "تم إيقاف عملية التوظيف لهذا العرض مؤقتًا.",
+    "offers_on_hold_message":  "تم إيقاف عملية التوظيف لهذا العرض مؤقتًا، وسنبلغك عند استئنافها.",
     "offers_on_hold_reason":  "السبب: {reason}",
     "offers_awaiting_company":  "تم إرسال عرضك المقابل. في انتظار رد {company}.",
     "offers_waiting_times_title":  "في انتظار مواعيد المقابلة",
