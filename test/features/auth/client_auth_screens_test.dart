@@ -116,13 +116,16 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Only the client sign-in offers "Sign up as company"; it opens the
-    // client registration.
+    // Only the client sign-in says it is for companies and offers "Sign up
+    // as company"; it opens the client registration.
     AppRouter.router.go('${AppRouter.signIn}?role=talent');
     await tester.pumpAndSettle();
     expect(find.text('Sign up as company'), findsNothing);
+    expect(find.text('Company Sign In'), findsNothing);
     AppRouter.router.go('${AppRouter.signIn}?role=client');
     await tester.pumpAndSettle();
+    expect(find.text('Company Sign In'), findsOneWidget);
+    await capture('client_sign_in');
     await tester.ensureVisible(find.text('Sign up as company'));
     await tester.tap(find.text('Sign up as company'));
     await tester.pumpAndSettle();
@@ -174,6 +177,10 @@ void main() {
     await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
     await tester.pumpAndSettle();
     await capture('client_verify_email_arabic');
+    AppRouter.router.go('${AppRouter.signIn}?role=client');
+    await tester.pumpAndSettle();
+    expect(find.text('تسجيل دخول الشركات'), findsOneWidget);
+    await capture('client_sign_in_arabic');
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

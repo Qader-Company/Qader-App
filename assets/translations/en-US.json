@@ -88,6 +88,8 @@
     "continue_as":  "Continue as {}",
     "sign_in":  "Sign In",
     "sign_in_hint":  "Access your profile, track applications, and connect with top companies.",
+    "sign_in_company":  "Company Sign In",
+    "sign_in_company_hint":  "Access your workspace, track hiring requests, and connect with top talent.",
     "email":  "Email",
     "email_hint":  "Enter your email",
     "password":  "Password",

@@ -15,7 +15,15 @@ class SignInView extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AuthHeading(title: 'sign_in', subtitle: 'sign_in_hint'),
+        // Not as in Figma, where both roles share one heading: a talent on
+        // the company sign-in could not tell why their account was refused.
+        if (role == AccountRole.client)
+          const AuthHeading(
+            title: 'sign_in_company',
+            subtitle: 'sign_in_company_hint',
+          )
+        else
+          const AuthHeading(title: 'sign_in', subtitle: 'sign_in_hint'),
         const SizedBox(height: 16),
         SignInForm(role: role),
         const SizedBox(height: 16),
