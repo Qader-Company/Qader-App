@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'app/app.dart';
+import 'app/crash_reporting.dart';
 import 'app/push_startup.dart';
 import 'core/env/app_env.dart';
 import 'core/bloc/bloc_observer.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
     _ => Environment.dev,
   }, splashDuration: const Duration(milliseconds: 1800));
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await startCrashReporting();
   Bloc.observer = AppBlocObserver();
   await EasyLocalization.ensureInitialized();
   await initServiceLocator();
