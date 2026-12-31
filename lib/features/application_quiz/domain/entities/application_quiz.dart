@@ -1,4 +1,4 @@
-/// The quiz a talent takes between submitting the profile and the review
+/// The quiz a reviewer asks of a talent whose application is in review
 /// (`screen_state: quiz_required`). One attempt, with a time limit.
 class ApplicationQuiz {
   const ApplicationQuiz({
@@ -27,6 +27,20 @@ class ApplicationQuiz {
 
   int? get totalQuestions =>
       questions.isEmpty ? questionCount : questions.length;
+}
+
+/// When an open attempt ends, from a quiz's `remaining_seconds` or, without
+/// them, its `expires_at`. The seconds come first: they stay right on a phone
+/// whose clock is wrong. `null` before the start.
+DateTime? quizDeadlineOf(Object? quiz, {DateTime? now}) {
+  if (quiz is! Map) return null;
+  final left = quiz['remaining_seconds'];
+  final seconds = left is num ? left.toInt() : int.tryParse('${left ?? ''}');
+  if (seconds != null) {
+    return (now ?? DateTime.now()).add(Duration(seconds: seconds));
+  }
+  final expiresAt = quiz['expires_at'];
+  return expiresAt is String ? DateTime.tryParse(expiresAt)?.toLocal() : null;
 }
 
 enum QuizStatus { notStarted, inProgress, submitted, expired }

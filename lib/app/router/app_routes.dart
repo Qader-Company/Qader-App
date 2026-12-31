@@ -9,6 +9,7 @@ import '../../core/di/service_locator.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../features/auth/presentation/view/account_view.dart';
 import '../../features/application_quiz/domain/entities/application_quiz.dart';
+import '../../features/application_quiz/domain/repositories/quiz_repository.dart';
 import '../../features/application_quiz/presentation/preview/preview_quiz_repository.dart';
 import '../../features/application_quiz/presentation/view/quiz_view.dart';
 import '../../features/home/presentation/view/home_view.dart';
@@ -58,6 +59,11 @@ const _talentOnly = [
   AppRouter.notifications,
   AppRouter.settings,
 ];
+
+/// A signed-in talent never gets sample questions.
+bool _liveQuiz(GoRouterState state) =>
+    sl<AppPreferences>().isLoggedIn &&
+    state.uri.queryParameters['preview'] != 'true';
 
 /// Every route of the app. Registered through [AppRouter.configure] by the
 /// composition root, so `core` never imports a feature.
@@ -155,7 +161,6 @@ GoRouter buildAppRouter() => GoRouter(
         seed: state.extra is ProfileSetupSeed
             ? state.extra as ProfileSetupSeed
             : null,
-        previewQuiz: state.uri.queryParameters['quiz'] == 'true',
       ),
     ),
     // Signed-in talents get their offers from the API; logged-out visitors
@@ -260,14 +265,17 @@ GoRouter buildAppRouter() => GoRouter(
     ),
     GoRoute(
       path: AppRouter.quiz,
-      // Not connected yet: a signed-in talent never gets sample questions.
+      // A signed-in talent opens the quiz of an application.
       redirect: (context, state) =>
-          sl<AppPreferences>().isLoggedIn &&
-              state.uri.queryParameters['preview'] != 'true'
+          _liveQuiz(state) &&
+              int.tryParse(state.uri.queryParameters['application'] ?? '') ==
+                  null
           ? AppRouter.home
           : null,
       builder: (context, state) => QuizView(
-        repository: state.extra is PreviewQuizRepository
+        repository: _liveQuiz(state)
+            ? sl<QuizRepository>()
+            : state.extra is PreviewQuizRepository
             ? state.extra! as PreviewQuizRepository
             : PreviewQuizRepository(
                 status: QuizStatus.values.firstWhere(

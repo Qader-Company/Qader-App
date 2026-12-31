@@ -49,6 +49,8 @@ import '../../features/profile_setup/domain/repositories/onboarding_progress_rep
 import '../../features/profile_setup/data/repositories/api_onboarding_progress_repository.dart';
 
 import '../../features/home/data/repositories/api_application_repository.dart';
+import '../../features/application_quiz/data/repositories/api_quiz_repository.dart';
+import '../../features/application_quiz/domain/repositories/quiz_repository.dart';
 import '../../features/home/domain/repositories/application_repository.dart';
 import '../../features/talent_marketplace/data/repositories/api_marketplace_repository.dart';
 import '../../features/talent_marketplace/domain/repositories/marketplace_repository.dart';
@@ -107,6 +109,9 @@ Future<void> initServiceLocator({AppPreferences? preferencesOverride}) async {
   );
   sl.registerLazySingleton<ApplicationRepository>(
     () => ApiApplicationRepository(sl<ApiConsumer>()),
+  );
+  sl.registerLazySingleton<QuizRepository>(
+    () => ApiQuizRepository(sl<ApiConsumer>()),
   );
   sl.registerLazySingleton<ProfileEditRepository>(
     () => ApiProfileEditRepository(sl<ApiConsumer>()),

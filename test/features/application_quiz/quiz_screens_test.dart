@@ -5,7 +5,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qader/app/app.dart';
@@ -14,8 +13,14 @@ import 'package:qader/core/env/app_env.dart';
 import 'package:qader/core/locale/language_manager.dart';
 import 'package:qader/core/router/app_router.dart';
 import 'package:qader/core/storage/app_preferences.dart';
+import 'package:qader/core/network/either.dart';
+import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/application_quiz/domain/entities/application_quiz.dart';
+import 'package:qader/features/application_quiz/domain/repositories/quiz_repository.dart';
+import 'package:qader/features/application_quiz/presentation/preview/preview_quiz_repository.dart';
 import 'package:qader/features/application_quiz/presentation/widgets/quiz_timer.dart';
-import 'package:qader/features/profile_setup/presentation/cubit/profile_setup_cubit.dart';
+import 'package:qader/features/home/domain/entities/talent_application.dart';
+import 'package:qader/features/home/domain/repositories/application_repository.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -27,6 +32,39 @@ class _Translations extends AssetLoader {
             ).readAsStringSync(),
           )
           as Map<String, dynamic>;
+}
+
+/// The backend, for a signed-in talent: the quiz ends when it is submitted,
+/// and the application then waits for an interview.
+class _Quiz extends PreviewQuizRepository {
+  final applications = <int>[];
+
+  @override
+  Future<Either<Failure, ApplicationQuiz>> load(int applicationId) {
+    applications.add(applicationId);
+    return super.load(applicationId);
+  }
+}
+
+class _Applications extends Fake implements ApplicationRepository {
+  _Applications(this.quiz);
+  final _Quiz quiz;
+
+  @override
+  Future<Either<Failure, TalentApplication>> load() async {
+    final state = (await quiz.load(0)).getOrThrow();
+    final open = state.status == QuizStatus.inProgress;
+    final done = state.status == QuizStatus.submitted;
+    return Right(
+      TalentApplication.fromJson({
+        'id': 7,
+        'status': 'under_review',
+        'screen_state': done ? 'under_review' : 'quiz_required',
+        'status_message': {'type': 'info', 'message': 'From the backend.'},
+        'quiz': {'remaining_seconds': open ? 1200 : null, 'expires_at': null},
+      }),
+    );
+  }
 }
 
 void main() {
@@ -214,57 +252,52 @@ void main() {
     expect(find.text('1 of 5 answered'), findsOneWidget);
   });
 
-  for (final (language, open, later, home, submit) in const [
-    ('en', 'Go to Quiz', 'Later', 'Next Step: Your Quiz', 'Start Quiz'),
-    (
-      'ar',
-      'الانتقال إلى الكويز',
-      'لاحقًا',
-      'خطوتك التالية: الكويز',
-      'ابدأ الكويز',
-    ),
-  ]) {
-    testWidgets('a submitted profile offers the quiz ($language)', (
-      tester,
-    ) async {
-      await start(tester);
-      if (language == 'ar') {
-        await tester
-            .element(find.byType(Navigator).first)
-            .setLocale(arabicLocale);
-        await settle(tester);
-      }
-      Future<void> confirmation() async {
-        await go(tester, '/profile-setup?quiz=true');
-        // Straight to the last step: the forms have their own tests.
-        tester
-            .widget<BlocBuilder<ProfileSetupCubit, ProfileSetupState>>(
-              find
-                  .byType(BlocBuilder<ProfileSetupCubit, ProfileSetupState>)
-                  .first,
-            )
-            .bloc!
-            .go(4);
-        await settle(tester);
-        expect(find.text(open), findsOneWidget);
-      }
+  testWidgets('a signed-in talent takes the quiz of their application', (
+    tester,
+  ) async {
+    await start(tester);
+    await sl<AppPreferences>().setAccountRole('talent');
+    await sl<AppPreferences>().saveToken('access');
+    final quiz = _Quiz();
+    sl.unregister<QuizRepository>();
+    sl.registerSingleton<QuizRepository>(quiz);
+    sl.unregister<ApplicationRepository>();
+    sl.registerSingleton<ApplicationRepository>(_Applications(quiz));
+    // Without an application there is no quiz to open.
+    await go(tester, AppRouter.quiz);
+    expect(find.text('Start Quiz'), findsNothing);
+    expect(find.text('Go to Quiz'), findsOneWidget);
+    expect(find.text('From the backend.'), findsOneWidget);
 
-      await confirmation();
-      await capture(tester, 'quiz_profile_submitted_$language');
-      await tester.tap(find.text(later));
-      await settle(tester);
-      expect(find.text(home), findsOneWidget);
+    await tester.tap(find.text('Go to Quiz'));
+    await settle(tester);
+    expect(quiz.applications.last, 7);
+    await tester.tap(find.text('Start Quiz'));
+    await settle(tester);
+    await tester.tap(find.byIcon(Icons.close));
+    await settle(tester);
+    await tester.tap(find.text('Leave'));
+    await settle(tester);
+    // The home reads the application again: the attempt is still open.
+    expect(find.text('Continue Quiz'), findsOneWidget);
+    expect(find.byType(QuizTimer), findsOneWidget);
 
-      await confirmation();
-      await tester.tap(find.text(open));
+    await tester.tap(find.text('Continue Quiz'));
+    await settle(tester);
+    for (final button in ['Next', 'Next', 'Next', 'Next', 'Review Answers']) {
+      await tester.tap(find.text(button));
       await settle(tester);
-      expect(find.text(submit), findsOneWidget);
-      // Leaving before the start: the quiz still waits on the home.
-      await tester.tap(find.byType(BackButton));
-      await settle(tester);
-      expect(find.text(home), findsOneWidget);
-    });
-  }
+    }
+    await tester.tap(find.text('Submit Quiz'));
+    await settle(tester);
+    await tester.tap(find.text('Submit Quiz').last);
+    await settle(tester);
+    await tester.tap(find.text('Back to Home'));
+    await settle(tester);
+    expect(find.byType(QuizTimer), findsNothing);
+    expect(find.text('Your Profile Is Being Reviewed'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('Arabic, on a small phone', (tester) async {
     await start(tester);

@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../domain/entities/talent_application.dart';
 import '../cubit/application_cubit.dart';
@@ -128,17 +130,35 @@ class HomeView extends StatelessWidget {
     );
   }
 
+  /// However the quiz was left, the backend says what comes next.
+  Future<void> _openQuiz(BuildContext context, int applicationId) async {
+    final cubit = context.read<ApplicationCubit>();
+    await context.push(AppRouter.quizOf(applicationId));
+    if (!cubit.isClosed) await cubit.load();
+  }
+
   List<Widget> _underReview(
     BuildContext context,
     TalentApplication application,
   ) {
     final faqs = application.screenFaqs;
+    final name = currentTalentName(context);
     return [
-      ApplicationReviewBanner(name: currentTalentName(context)),
+      if (application.needsQuiz)
+        QuizRequiredBanner(
+          name: name,
+          message: application.statusMessage?.message,
+          expiresAt: application.quizDeadline,
+          onOpen: () => _openQuiz(context, application.id),
+        )
+      else
+        ApplicationReviewBanner(name: name),
       const SizedBox(height: 24),
-      const ReviewSteps(),
-      const SizedBox(height: 24),
-      ApplicationSubmittedNotice(message: application.statusMessage),
+      ReviewSteps(quiz: application.needsQuiz),
+      if (!application.needsQuiz) ...[
+        const SizedBox(height: 24),
+        ApplicationSubmittedNotice(message: application.statusMessage),
+      ],
       // Backend FAQs for this screen only; none → no FAQ card.
       if (faqs.isNotEmpty) ...[
         const SizedBox(height: 24),

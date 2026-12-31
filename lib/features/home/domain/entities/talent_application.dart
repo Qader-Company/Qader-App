@@ -1,3 +1,4 @@
+import '../../../application_quiz/domain/entities/application_quiz.dart';
 import 'application_status.dart';
 
 part 'application_interview.dart';
@@ -19,6 +20,7 @@ class TalentApplication {
     this.interview,
     this.history = const [],
     this.slots = const [],
+    this.quizDeadline,
   });
 
   final int id;
@@ -50,6 +52,12 @@ class TalentApplication {
   /// Available slots the talent can choose from (`current_interview.slots`
   /// with `status: available`).
   final List<InterviewSlot> slots;
+
+  /// When the talent's open quiz attempt ends; `null` before it starts.
+  final DateTime? quizDeadline;
+
+  /// A reviewer asked for the quiz and it has not ended yet.
+  bool get needsQuiz => screenState == 'quiz_required';
 
   /// The status screen for this application, or `null` for "Under Review"
   /// (the home dashboard).
@@ -152,6 +160,7 @@ class TalentApplication {
                   : interview?.slots ?? const <InterviewSlot>[])
               .where((slot) => slot.available)
               .toList(),
+      quizDeadline: quizDeadlineOf(json['quiz']),
     );
   }
 }

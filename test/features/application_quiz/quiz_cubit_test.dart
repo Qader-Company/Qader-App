@@ -261,4 +261,25 @@ void main() {
     expect(cubit.state.failure, isNull);
     expect(cubit.state.quiz, isNotNull);
   });
+
+  test('an answer after the attempt closed shows how it ended', () async {
+    final cubit = await open();
+    repo
+      ..saveFailure = const ServerFailure(message: 'Closed.', statusCode: 409)
+      ..status = QuizStatus.expired;
+    cubit.answer(11, 1);
+    await settle();
+    expect(cubit.state.quiz?.status, QuizStatus.expired);
+    expect(repo.saves, hasLength(1), reason: 'a closed quiz takes no more');
+  });
+
+  test('a refused answer is kept while the attempt is still open', () async {
+    final cubit = await open();
+    repo.saveFailure = const ServerFailure(message: 'Closed.', statusCode: 409);
+    cubit.answer(11, 1);
+    await settle();
+    expect(cubit.state.answers[11], 1);
+    expect(cubit.state.saveStatus, QuizSaveStatus.failed);
+    expect(repo.saves, hasLength(1), reason: 'no endless retries');
+  });
 }

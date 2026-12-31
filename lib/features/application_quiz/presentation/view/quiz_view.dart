@@ -32,11 +32,14 @@ class QuizView extends StatelessWidget {
     create: (_) => QuizCubit(repository, applicationId)..load(),
     child: BlocConsumer<QuizCubit, QuizState>(
       listenWhen: (before, now) => now.actionFailure != null,
-      listener: (context, state) => showAppToast(
-        context,
-        state.actionFailure!.message,
-        type: ToastType.error,
-      ),
+      listener: (context, state) {
+        final message = state.actionFailure!.message;
+        showAppToast(
+          context,
+          message.startsWith('quiz_') ? message.tr(context: context) : message,
+          type: ToastType.error,
+        );
+      },
       builder: (context, state) {
         final open =
             state.quiz?.status == QuizStatus.inProgress && !state.timeUp;

@@ -1311,8 +1311,6 @@
     "hiring_join_no_link":  "The interview link has not been shared yet.",
     "hiring_join_failed":  "Couldn't open the interview link.",
     "marketplace_expert_unavailable":  "This report is not available to your workspace yet. Contact Qader support to request it.",
-    "quiz_profile_submitted":  "Your profile has been submitted. Next is a quiz, then our team will review your application.",
-    "quiz_later":  "Later",
     "talent_evaluation_pending":  "Your evaluation is not ready yet. You will find it here once our team completes it.",
     "quiz_open_title":  "Your quiz is still open",
     "quiz_open_message":  "Your answers are saved. Continue before the time runs out.",
@@ -1320,7 +1318,7 @@
     "quiz_expired_support":  "If a problem stopped you from finishing, please contact Qader Support.",
     "quiz_title":  "Quiz",
     "quiz_banner_title":  "Next Step: Your Quiz",
-    "quiz_banner_message":  "Your profile is complete. Take the quiz so our team can start reviewing your application.",
+    "quiz_banner_message":  "Our team asks you to take a short quiz to continue the review of your application.",
     "quiz_banner_button":  "Go to Quiz",
     "quiz_intro_title":  "Show us what you know",
     "quiz_intro_message":  "A quiz about your job title. Its result helps our team review your application.",
@@ -1364,6 +1362,7 @@
     "quiz_closing_message":  "Any answers you saved are being submitted.",
     "quiz_refresh":  "Refresh",
     "quiz_back_home":  "Back to Home",
+    "quiz_action_failed":  "We couldn't do that. Please try again.",
     "quiz_load_failed":  "We couldn't load your quiz",
     "quiz_load_failed_message":  "Check your connection and try again."
 }

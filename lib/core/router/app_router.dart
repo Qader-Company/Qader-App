@@ -25,8 +25,7 @@ abstract class AppRouter {
   static const talentProfile = '/talent-profile';
   static const profileReport = '/profile-report';
 
-  /// The quiz of one talent application (`?application=`). Built ahead of the
-  /// API's response examples, so only the preview opens it for now.
+  /// The quiz of one talent application (`?application=`).
   static const quiz = '/quiz';
   static const notifications = '/notifications';
   static const settings = '/settings';

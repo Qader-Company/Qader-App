@@ -97,6 +97,11 @@ class QuizCubit extends Cubit<QuizState> {
       if (isClosed) return;
       if (result.isError) {
         emit(state.copyWith(saveStatus: QuizSaveStatus.failed));
+        // The attempt has closed: show how it ended. An action on its way
+        // reloads by itself.
+        if (result.getErrorOrThrow().statusCode == 409 && !state.busy) {
+          await _reload();
+        }
         return;
       }
       _unsaved.removeWhere(

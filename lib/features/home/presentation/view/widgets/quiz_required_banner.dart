@@ -12,8 +12,12 @@ class QuizRequiredBanner extends StatelessWidget {
     required this.name,
     required this.onOpen,
     this.expiresAt,
+    this.message,
   });
   final String name;
+
+  /// The backend's invitation; the app's own words without it.
+  final String? message;
 
   /// Set while an attempt is open: the talent left it and its time runs on.
   final DateTime? expiresAt;
@@ -68,9 +72,9 @@ class QuizRequiredBanner extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          (expiresAt == null ? 'quiz_banner_message' : 'quiz_open_message').tr(
-            context: context,
-          ),
+          expiresAt != null
+              ? 'quiz_open_message'.tr(context: context)
+              : message ?? 'quiz_banner_message'.tr(context: context),
           style: const TextStyle(
             fontSize: 12,
             height: 1.5,
