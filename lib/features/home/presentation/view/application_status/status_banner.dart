@@ -1,6 +1,6 @@
 part of '../application_status_view.dart';
 
-// Top banner (greeting, title, status badge) and the 3-step progress.
+// Top banner (greeting, title, status badge) and the progress steps.
 
 extension _BannerSection on _ApplicationStatusViewState {
   /// Banner badge: the application's `status_label`, except on the
@@ -17,10 +17,14 @@ extension _BannerSection on _ApplicationStatusViewState {
   List<_Step> _stepStates() => switch (status) {
     ApplicationStatus.confirmed => [_Step.done, _Step.done, _Step.current],
     // Accepted is the final stage: every step is complete.
-    ApplicationStatus.accepted => [_Step.done, _Step.done, _Step.done],
+    ApplicationStatus.accepted => [
+      _Step.done,
+      if (_hasInterviewStep) _Step.done,
+      _Step.done,
+    ],
     ApplicationStatus.rejected => [
       _Step.failedDone,
-      _Step.pending,
+      if (_hasInterviewStep) _Step.pending,
       _Step.pending,
     ],
     ApplicationStatus.rejectedAfterInterview => [
@@ -181,7 +185,8 @@ class _Badge extends StatelessWidget {
   );
 }
 
-/// Three-step progress (Under Review → Interviews → Accepted).
+/// Progress: Under Review → Interviews → Accepted, without Interviews when
+/// the application needs none.
 class _StatusSteps extends StatelessWidget {
   const _StatusSteps({required this.labels, required this.steps});
   final List<String> labels;
@@ -200,7 +205,9 @@ class _StatusSteps extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final w = constraints.maxWidth;
-      final centers = [w / 6, w / 2, w * 5 / 6];
+      final centers = [
+        for (var i = 0; i < steps.length; i++) w * (i + .5) / steps.length,
+      ];
       Widget connector(int i) {
         final from = steps[i];
         final to = steps[i + 1];
@@ -263,7 +270,7 @@ class _StatusSteps extends StatelessWidget {
           children: [
             Row(
               children: [
-                for (var i = 0; i < 3; i++)
+                for (var i = 0; i < steps.length; i++)
                   Expanded(
                     child: Text(
                       labels[i],
@@ -282,9 +289,8 @@ class _StatusSteps extends StatelessWidget {
                   ),
               ],
             ),
-            connector(0),
-            connector(1),
-            for (var i = 0; i < 3; i++) circle(i),
+            for (var i = 0; i < steps.length - 1; i++) connector(i),
+            for (var i = 0; i < steps.length; i++) circle(i),
           ],
         ),
       );

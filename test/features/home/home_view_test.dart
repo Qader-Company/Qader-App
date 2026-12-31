@@ -10,6 +10,7 @@ import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
 import 'package:qader/features/home/domain/repositories/application_repository.dart';
 import 'package:qader/features/home/domain/entities/talent_application.dart';
+import 'package:qader/features/home/presentation/cubit/application_cubit.dart';
 import 'package:qader/features/home/presentation/view/application_status_view.dart';
 import 'package:qader/features/home/presentation/view/home_view.dart';
 import 'package:qader/features/home/presentation/view/widgets/application_review_banner.dart';
@@ -46,6 +47,7 @@ Either<Failure, TalentApplication> _app(
   String screenState, {
   List<Map<String, dynamic>> faqs = const [],
   Map<String, dynamic>? statusMessage,
+  bool? interviewRequired,
 }) => Right(
   TalentApplication.fromJson({
     'id': 1,
@@ -54,6 +56,7 @@ Either<Failure, TalentApplication> _app(
     'screen_state': screenState,
     'faqs': faqs,
     'status_message': statusMessage,
+    'interview_required': interviewRequired,
   }),
 );
 
@@ -118,6 +121,42 @@ void main() {
     // No status_message: the design's text.
     final context = tester.element(find.byType(ApplicationReviewBanner));
     expect(find.text('submitted_notice'.tr(context: context)), findsOneWidget);
+  });
+
+  testWidgets('the interviews step follows interview_required', (tester) async {
+    await pump(
+      tester,
+      _Repo([
+        _app('under_review', interviewRequired: true),
+        _app('under_review', interviewRequired: false),
+        _app('quiz_required', interviewRequired: false),
+        _app('accepted', interviewRequired: false),
+      ]),
+    );
+    await tester.pumpAndSettle();
+    final cubit = tester
+        .element(find.byType(ApplicationReviewBanner))
+        .read<ApplicationCubit>();
+    expect(find.text('Interviews'), findsOneWidget);
+
+    // The reviewers turn it off while the home is open: a refresh shows it.
+    await cubit.load();
+    await tester.pumpAndSettle();
+    expect(find.text('Interviews'), findsNothing);
+    expect(find.text('Under Review'), findsOneWidget);
+    expect(find.text('Accepted'), findsOneWidget);
+
+    await cubit.load();
+    await tester.pumpAndSettle();
+    expect(find.text('Interviews'), findsNothing);
+    expect(find.text('Quiz'), findsOneWidget);
+
+    await cubit.load();
+    await tester.pumpAndSettle();
+    expect(find.byType(ApplicationStatusView), findsOneWidget);
+    expect(find.text('Interviews'), findsNothing);
+    expect(find.textContaining('passed the interview'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('under review shows the backend status_message', (tester) async {

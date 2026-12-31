@@ -145,6 +145,17 @@ void main() {
     expect(formatQuizTime(3661), '1:01:01');
   });
 
+  testWidgets('the home without interviews', (tester) async {
+    await start(tester);
+    await go(tester, '/home?preview=true&interviews=false');
+    expect(find.text('Interviews'), findsNothing);
+    await capture(tester, 'home_no_interviews');
+    await go(tester, '/home?preview=true&interviews=false&quiz=true');
+    expect(find.text('Interviews'), findsNothing);
+    expect(find.text('Quiz'), findsOneWidget);
+    await capture(tester, 'quiz_home_no_interviews');
+  });
+
   testWidgets('the whole quiz, from the home to the end', (tester) async {
     await start(tester);
     await go(tester, '/home?preview=true&quiz=true');

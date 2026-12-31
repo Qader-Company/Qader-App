@@ -70,6 +70,13 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
   final _previewDeadline = StatusPreviewData.reapplyAt();
   TalentApplication? get app => widget.application;
   bool get live => app != null;
+
+  /// Every other status is about an interview.
+  bool get _hasInterviewStep => switch (status) {
+    ApplicationStatus.accepted ||
+    ApplicationStatus.rejected => app?.hasInterviewStep ?? true,
+    _ => true,
+  };
   DateTime? get deadline => live ? app!.reapplyAt : _previewDeadline;
 
   List<InterviewSlot> get _slots {
@@ -179,7 +186,7 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
     _StatusSteps(
       labels: [
         'status_under_review'.tr(context: context),
-        'status_interviews'.tr(context: context),
+        if (_hasInterviewStep) 'status_interviews'.tr(context: context),
         'status_accepted'.tr(context: context),
       ],
       steps: _stepStates(),
@@ -227,15 +234,17 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
       ApplicationStatus.confirmed ||
       ApplicationStatus.completed => [_meeting()],
       ApplicationStatus.accepted => [
-        _statusNotice(
-          () => _notice(
-            _Tone.success,
-            clockIcon: true,
-            body:
-                'status_congratulations_you_ve_successfully_passed_the_interview'
-                    .tr(context: context),
+        // The design's text congratulates on an interview.
+        if (_hasInterviewStep || app?.statusMessage != null)
+          _statusNotice(
+            () => _notice(
+              _Tone.success,
+              clockIcon: true,
+              body:
+                  'status_congratulations_you_ve_successfully_passed_the_interview'
+                      .tr(context: context),
+            ),
           ),
-        ),
       ],
       ApplicationStatus.rejected ||
       ApplicationStatus.rejectedAfterInterview => _rejection(),

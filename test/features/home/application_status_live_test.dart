@@ -104,6 +104,36 @@ void main() {
     expect(find.text('Apply Again'), findsOneWidget);
   });
 
+  testWidgets('without interviews the status screens show two steps', (
+    tester,
+  ) async {
+    for (final (state, current, steps) in [
+      ('accepted', null, 0),
+      ('rejected', null, 0),
+      // These are about an interview, whatever the setting says now.
+      ('interview_cancelled', {'id': 3, 'status': 'cancelled'}, 1),
+      ('rejected', {'id': 3, 'status': 'cancelled'}, 1),
+      ('accepted', {'id': 3, 'status': 'completed'}, 1),
+    ]) {
+      await mount(
+        tester,
+        TalentApplication.fromJson({
+          'id': 1,
+          'screen_state': state,
+          'interview_required': false,
+          'current_interview': current,
+        }),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text('Interviews'),
+        findsNWidgets(steps),
+        reason: '$state $current',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   // "Interview slot required" example from Apidog (trimmed).
   Map<String, dynamic> slotRequired({Map<String, bool>? actions}) {
     Map<String, dynamic> interview() => {

@@ -258,6 +258,7 @@ GoRouter buildAppRouter() => GoRouter(
             !sl<AppPreferences>().isLoggedIn ||
             state.uri.queryParameters['preview'] == 'true',
         previewQuiz: state.uri.queryParameters['quiz'] == 'true',
+        previewInterviews: state.uri.queryParameters['interviews'] != 'false',
         previewAttempt: state.extra is PreviewQuizRepository
             ? state.extra! as PreviewQuizRepository
             : null,

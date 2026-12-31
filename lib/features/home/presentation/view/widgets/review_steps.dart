@@ -5,10 +5,22 @@ import '../../../../../core/widgets/qader_design.dart';
 /// The stages of an application with the first one active: "Under Review", or
 /// the quiz before it when [quiz] is set.
 class ReviewSteps extends StatelessWidget {
-  const ReviewSteps({super.key, this.quiz = false});
+  const ReviewSteps({super.key, this.quiz = false, this.interviews = true});
   final bool quiz;
 
-  static const _review = ['under_review', 'interviews', 'accepted'];
+  /// `false` when the reviewers need no interview for this application.
+  final bool interviews;
+
+  List<String> get _labels => [
+    if (quiz) 'quiz_title',
+    'under_review',
+    if (interviews) 'interviews',
+    'accepted',
+  ];
+
+  /// The design's three steps have their own spacing; any other set uses
+  /// equal columns, where the first circle is half a column in.
+  bool get _equal => quiz || !interviews;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -17,22 +29,18 @@ class ReviewSteps extends StatelessWidget {
       child: Stack(
         children: [
           PositionedDirectional(
-            start: constraints.maxWidth * (quiz ? .125 : .148),
-            end: constraints.maxWidth * (quiz ? .125 : .137),
+            start: constraints.maxWidth * (_equal ? .5 / _labels.length : .148),
+            end: constraints.maxWidth * (_equal ? .5 / _labels.length : .137),
             top: 34,
             child: Row(
               children: [
-                const Expanded(
-                  child: SizedBox(
-                    height: 1,
-                    child: QaderAsset('step_line_active'),
-                  ),
-                ),
-                for (var i = 0; i < (quiz ? 2 : 1); i++)
-                  const Expanded(
-                    child: SizedBox(
+                for (var i = 0; i < _labels.length - 1; i++)
+                  Expanded(
+                    child: Container(
                       height: 1,
-                      child: QaderAsset('step_line_pending'),
+                      color: i == 0
+                          ? QaderDesign.primary
+                          : AppColors.neutral300,
                     ),
                   ),
               ],
@@ -41,13 +49,9 @@ class ReviewSteps extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final (i, key) in [
-                if (quiz) 'quiz_title',
-                ..._review,
-              ].indexed)
+              for (final (i, key) in _labels.indexed)
                 Flexible(
-                  // Four labels only line up with the circles in equal columns.
-                  fit: quiz ? FlexFit.tight : FlexFit.loose,
+                  fit: _equal ? FlexFit.tight : FlexFit.loose,
                   child: Column(
                     children: [
                       FittedBox(

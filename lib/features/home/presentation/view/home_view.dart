@@ -32,12 +32,16 @@ class HomeView extends StatelessWidget {
     super.key,
     this.preview = true,
     this.previewQuiz = false,
+    this.previewInterviews = true,
     this.previewAttempt,
   });
   final bool preview;
 
   /// The preview while the application waits for the talent's quiz.
   final bool previewQuiz;
+
+  /// The preview of an application whose reviewers turned interviews off.
+  final bool previewInterviews;
 
   /// The sample attempt the talent left open.
   final PreviewQuizRepository? previewAttempt;
@@ -57,7 +61,7 @@ class HomeView extends StatelessWidget {
           else
             const ApplicationReviewBanner(),
           const SizedBox(height: 24),
-          ReviewSteps(quiz: previewQuiz),
+          ReviewSteps(quiz: previewQuiz, interviews: previewInterviews),
           // The rest of the sample is about a submitted application.
           if (!previewQuiz) ...const [
             SizedBox(height: 24),
@@ -154,7 +158,10 @@ class HomeView extends StatelessWidget {
       else
         ApplicationReviewBanner(name: name),
       const SizedBox(height: 24),
-      ReviewSteps(quiz: application.needsQuiz),
+      ReviewSteps(
+        quiz: application.needsQuiz,
+        interviews: application.hasInterviewStep,
+      ),
       if (!application.needsQuiz) ...[
         const SizedBox(height: 24),
         ApplicationSubmittedNotice(message: application.statusMessage),

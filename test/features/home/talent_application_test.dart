@@ -89,6 +89,35 @@ void main() {
     expect(StatusMessage.fromJson('text'), isNull);
   });
 
+  test('interview_required decides whether interviews are a step', () {
+    bool step(Map<String, Object?> json) => TalentApplication.fromJson({
+      ..._response(screenState: 'under_review'),
+      ...json,
+    }).hasInterviewStep;
+
+    expect(step({}), isTrue, reason: 'an older backend sends nothing');
+    expect(step({'interview_required': null}), isTrue);
+    expect(step({'interview_required': true}), isTrue);
+    expect(step({'interview_required': false}), isFalse);
+
+    // One that took place stays; one that was cancelled does not.
+    const done = {'id': 3, 'status': 'completed'};
+    const cancelled = {'id': 3, 'status': 'cancelled'};
+    for (final (interview, expected) in [(done, true), (cancelled, false)]) {
+      expect(
+        step({'interview_required': false, 'current_interview': interview}),
+        expected,
+      );
+      expect(
+        step({
+          'interview_required': false,
+          'interview_history': [interview],
+        }),
+        expected,
+      );
+    }
+  });
+
   test('parses the API response and maps screen_state', () {
     final app = TalentApplication.fromJson(_response());
     expect(app.id, 1);

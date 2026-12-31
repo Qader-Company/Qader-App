@@ -21,6 +21,7 @@ class TalentApplication {
     this.history = const [],
     this.slots = const [],
     this.quizDeadline,
+    this.interviewRequired = true,
   });
 
   final int id;
@@ -58,6 +59,17 @@ class TalentApplication {
 
   /// A reviewer asked for the quiz and it has not ended yet.
   bool get needsQuiz => screenState == 'quiz_required';
+
+  /// `interview_required`: the reviewers can turn the interview off for one
+  /// application. Missing means the usual path, with an interview.
+  final bool interviewRequired;
+
+  /// Whether the progress lists the interviews. One that already took place
+  /// stays listed after the reviewers turn interviews off.
+  bool get hasInterviewStep =>
+      interviewRequired ||
+      (interview?.completed ?? false) ||
+      history.any((entry) => entry.completed);
 
   /// The status screen for this application, or `null` for "Under Review"
   /// (the home dashboard).
@@ -161,6 +173,7 @@ class TalentApplication {
               .where((slot) => slot.available)
               .toList(),
       quizDeadline: quizDeadlineOf(json['quiz']),
+      interviewRequired: json['interview_required'] != false,
     );
   }
 }
