@@ -25,9 +25,8 @@ class ProfileSetupConfirmation extends StatelessWidget {
         bottom: 24,
         child: DefaultButton.compact(
           text: pc(context, connected ? 'Go to Home' : 'Preview Home'),
-          onPressed: () => connected
-              ? context.go(AppRouter.home)
-              : context.go('${AppRouter.home}?preview=true&role=talent'),
+          onPressed: () =>
+              context.go(connected ? AppRouter.home : AppRouter.homePreview()),
         ),
       ),
       Padding(

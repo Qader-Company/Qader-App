@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/widgets/qader_design.dart';
 import '../../../domain/entities/account_role.dart';
+import 'role_icon.dart';
 
 class RoleCard extends StatelessWidget {
   const RoleCard({
@@ -38,21 +39,7 @@ class RoleCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.blueSoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: QaderAsset(
-                          role.name,
-                          width: role == AccountRole.talent ? 15.5 : 13.5,
-                          height: role == AccountRole.talent ? 19.5 : 21.5,
-                        ),
-                      ),
-                    ),
+                    RoleIcon(role),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(

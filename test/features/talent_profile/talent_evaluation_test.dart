@@ -13,7 +13,6 @@ import 'package:qader/features/talent_profile/data/repositories/api_talent_evalu
 import 'package:qader/features/talent_profile/domain/entities/talent_evaluation.dart';
 import 'package:qader/features/talent_profile/domain/repositories/talent_evaluation_repository.dart';
 import 'package:qader/features/talent_profile/presentation/view/profile_evaluation_view.dart';
-import 'package:qader/features/talent_profile/presentation/view/profile_review_view.dart';
 import 'package:qader/features/talent_profile/presentation/widgets/evaluation_report_widgets.dart';
 import 'package:qader/features/talent_profile/presentation/widgets/evaluation_skeleton.dart';
 
@@ -280,12 +279,12 @@ void main() {
   });
 
   testWidgets(
-    'no evaluation yet offers the paid review; a failure can be retried',
+    'no evaluation yet says so and sells nothing; a failure can be retried',
     (tester) async {
       await _pump(tester, _Repo([const Right(null)]));
       await tester.pumpAndSettle();
-      // No evaluation yet: the paid expert review is offered instead.
-      expect(find.byType(ProfileReviewView), findsOneWidget);
+      expect(find.textContaining('not ready yet'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'Payment|Buy|\$')), findsNothing);
       expect(find.text('Try again'), findsNothing);
 
       final repo = _Repo([

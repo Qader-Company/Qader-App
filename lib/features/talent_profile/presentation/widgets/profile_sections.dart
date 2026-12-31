@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../domain/entities/talent_profile.dart';
 import '../profile_copy.dart';
-import '../../../../core/helpers/feature_dialog.dart';
 import 'profile_components.dart';
 import 'profile_experience_widgets.dart';
 import '../../../../core/resources/app_colors.dart';
@@ -226,14 +225,14 @@ class _CvTile extends StatelessWidget {
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(8),
-      // The media download endpoint is not connected yet.
-      onTap: () => preview
-          ? profileNotice(
+      // Only names the file: the API has no download for it yet.
+      onTap: preview
+          ? () => profileNotice(
               context,
               'CV / Resume',
               'This preview does not include an uploaded CV file',
             )
-          : showPendingFeature(context, 'talent_cv_resume'),
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(

@@ -62,10 +62,17 @@ class OfferAlertBanner extends StatelessWidget {
   );
 }
 
-/// Blue information box.
+/// Blue information box, with an optional bold [title] over the message.
 class OfferInfoBox extends StatelessWidget {
-  const OfferInfoBox(this.message, {super.key});
+  const OfferInfoBox(
+    this.message, {
+    super.key,
+    this.title,
+    this.icon = Icons.info_outline,
+  });
   final String message;
+  final String? title;
+  final IconData icon;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -78,17 +85,36 @@ class OfferInfoBox extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline, size: 18, color: AppColors.blueStrong),
+        Icon(icon, size: 18, color: AppColors.blueStrong),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            message,
-            textDirection: textDirectionOf(message, Directionality.of(context)),
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.blueStrong,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title case final title?) ...[
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.blueStrong,
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Text(
+                message,
+                textDirection: textDirectionOf(
+                  message,
+                  Directionality.of(context),
+                ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: AppColors.blueStrong,
+                ),
+              ),
+            ],
           ),
         ),
       ],

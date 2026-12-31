@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
 import '../../domain/entities/marketplace_talent.dart';
+import '../../domain/entities/replacement_offer.dart';
 import '../../domain/repositories/marketplace_repository.dart';
 
 class MarketplaceProfileState {
@@ -53,6 +54,33 @@ class MarketplaceProfileCubit extends Cubit<MarketplaceProfileState> {
             MarketplaceProfileState(profile: profile, changed: state.changed),
       ),
     );
+  }
+
+  /// Offers this talent the place of hiring item [itemId]; `true` once sent.
+  Future<bool> sendReplacement(String itemId, ReplacementOffer offer) async {
+    if (state.busy) return false;
+    final changed = state.changed;
+    emit(
+      MarketplaceProfileState(
+        profile: state.profile,
+        busy: true,
+        changed: changed,
+      ),
+    );
+    final result = await _repository.sendReplacementOffer(
+      workspaceId,
+      itemId,
+      offer,
+    );
+    if (isClosed) return false;
+    emit(
+      MarketplaceProfileState(
+        profile: state.profile,
+        actionFailure: result.isError ? result.getErrorOrThrow() : null,
+        changed: changed,
+      ),
+    );
+    return !result.isError;
   }
 
   Future<void> addToSquad() => _change(_repository.addToSquad);

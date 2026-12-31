@@ -1,8 +1,10 @@
 import '../../../../core/network/api_consumer.dart';
 import '../../../../core/network/either.dart';
 import '../../../../core/network/failure.dart';
+import '../../domain/entities/expert_report.dart';
 import '../../domain/entities/marketplace_query.dart';
 import '../../domain/entities/marketplace_talent.dart';
+import '../../domain/entities/replacement_offer.dart';
 import '../../domain/repositories/marketplace_repository.dart';
 
 class ApiMarketplaceRepository implements MarketplaceRepository {
@@ -88,6 +90,47 @@ class ApiMarketplaceRepository implements MarketplaceRepository {
       fromJson: (raw) => raw,
     ),
   );
+
+  @override
+  Future<Either<Failure, ExpertReport?>> expertOpinion(
+    String workspaceId,
+    String talentId,
+  ) async {
+    final data = await _get(_expertPath(workspaceId, talentId));
+    return data.fold(
+      // 403 is "no access yet", not an error.
+      (failure) =>
+          failure.statusCode == 403 ? const Right(null) : Left(failure),
+      (data) {
+        final report = data is Map
+            ? ExpertReport.fromJson(Map<String, dynamic>.from(data))
+            : null;
+        return report == null ? _invalid : Right(report);
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> sendReplacementOffer(
+    String workspaceId,
+    String itemId,
+    ReplacementOffer offer,
+  ) async {
+    final body = offer.toJson();
+    if (body == null) return _invalid;
+    return _acknowledged(
+      await _api.post<Object?>(
+        '${_workspace(workspaceId)}/hiring-request-items/'
+        '${Uri.encodeComponent(itemId)}/replacement-offers',
+        data: body,
+        fromJson: (raw) => raw,
+      ),
+    );
+  }
+
+  static String _expertPath(String workspaceId, String talentId) =>
+      '${marketplacePath(workspaceId)}/'
+      '${Uri.encodeComponent(talentId)}/expert-opinion';
 
   Either<Failure, void> _acknowledged(Either<Failure, Object?> result) =>
       result.fold(

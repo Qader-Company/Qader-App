@@ -4,9 +4,14 @@ import '../../features/auth/presentation/view/email_verification_view.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/env/app_env.dart';
+import '../../core/network/api_consumer.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../features/auth/presentation/view/account_view.dart';
+import '../../features/application_quiz/domain/entities/application_quiz.dart';
+import '../../features/application_quiz/domain/repositories/quiz_repository.dart';
+import '../../features/application_quiz/presentation/preview/preview_quiz_repository.dart';
+import '../../features/application_quiz/presentation/view/quiz_view.dart';
 import '../../features/home/presentation/view/home_view.dart';
 import '../../features/home/presentation/view/application_status_view.dart';
 import '../../features/home/presentation/status_copy.dart';
@@ -22,7 +27,6 @@ import '../../features/profile_setup/presentation/view/profile_setup_view.dart';
 import '../../features/profile_setup/presentation/cubit/profile_setup_cubit.dart';
 
 import '../../features/talent_profile/presentation/view/talent_profile_view.dart';
-import '../../features/talent_profile/presentation/view/profile_review_view.dart';
 
 import '../../features/talent_profile/presentation/view/profile_evaluation_view.dart';
 import '../../features/talent_profile/domain/entities/talent_profile.dart';
@@ -34,6 +38,9 @@ import '../../features/offers/presentation/view/live_offer_details_view.dart';
 import '../../features/offers/presentation/view/preview_offer_details_view.dart';
 import '../../features/offers/presentation/view/offers_view.dart';
 import '../../features/notifications/presentation/view/notifications_view.dart';
+import '../../features/settings/data/repositories/api_account_repository.dart';
+import '../../features/settings/presentation/view/client_account_view.dart';
+import '../../features/settings/presentation/view/settings_view.dart';
 import '../../features/talent_profile/presentation/preview/talent_profile_preview.dart';
 import '../../core/router/app_router.dart';
 import 'client_routes.dart';
@@ -46,11 +53,17 @@ const _talentOnly = [
   AppRouter.profileSetup,
   AppRouter.profileEdit,
   AppRouter.talentProfile,
-  AppRouter.profileReview,
   AppRouter.profileReport,
+  AppRouter.quiz,
   AppRouter.offers,
   AppRouter.notifications,
+  AppRouter.settings,
 ];
+
+/// A signed-in talent never gets sample questions.
+bool _liveQuiz(GoRouterState state) =>
+    sl<AppPreferences>().isLoggedIn &&
+    state.uri.queryParameters['preview'] != 'true';
 
 /// Every route of the app. Registered through [AppRouter.configure] by the
 /// composition root, so `core` never imports a feature.
@@ -99,7 +112,12 @@ GoRouter buildAppRouter() => GoRouter(
     ),
     GoRoute(
       path: AppRouter.account,
-      builder: (context, state) => const AccountView(),
+      builder: (context, state) =>
+          sl<AppPreferences>().getAccountRole() == AccountRole.client.name
+          ? ClientAccountView(
+              repository: ApiAccountRepository.client(sl<ApiConsumer>()),
+            )
+          : const AccountView(),
     ),
     GoRoute(
       path: AppRouter.root,
@@ -188,6 +206,11 @@ GoRouter buildAppRouter() => GoRouter(
           : '${AppRouter.signIn}?role=talent',
       builder: (context, state) => const NotificationsView(),
     ),
+    // Signed out (the drawer's previews) it offers only the language.
+    GoRoute(
+      path: AppRouter.settings,
+      builder: (context, state) => const SettingsView(),
+    ),
     GoRoute(
       path: AppRouter.profileEdit,
       redirect: (context, state) =>
@@ -220,10 +243,6 @@ GoRouter buildAppRouter() => GoRouter(
       },
     ),
     GoRoute(
-      path: AppRouter.profileReview,
-      builder: (context, state) => const ProfileReviewView(),
-    ),
-    GoRoute(
       path: AppRouter.profileReport,
       // A sample when signed out or opened from a preview profile.
       builder: (context, state) => ProfileEvaluationView(
@@ -238,6 +257,35 @@ GoRouter buildAppRouter() => GoRouter(
         preview:
             !sl<AppPreferences>().isLoggedIn ||
             state.uri.queryParameters['preview'] == 'true',
+        previewQuiz: state.uri.queryParameters['quiz'] == 'true',
+        previewInterviews: state.uri.queryParameters['interviews'] != 'false',
+        previewAttempt: state.extra is PreviewQuizRepository
+            ? state.extra! as PreviewQuizRepository
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.quiz,
+      // A signed-in talent opens the quiz of an application.
+      redirect: (context, state) =>
+          _liveQuiz(state) &&
+              int.tryParse(state.uri.queryParameters['application'] ?? '') ==
+                  null
+          ? AppRouter.home
+          : null,
+      builder: (context, state) => QuizView(
+        repository: _liveQuiz(state)
+            ? sl<QuizRepository>()
+            : state.extra is PreviewQuizRepository
+            ? state.extra! as PreviewQuizRepository
+            : PreviewQuizRepository(
+                status: QuizStatus.values.firstWhere(
+                  (value) => value.name == state.uri.queryParameters['status'],
+                  orElse: () => QuizStatus.notStarted,
+                ),
+              ),
+        applicationId:
+            int.tryParse(state.uri.queryParameters['application'] ?? '') ?? 0,
       ),
     ),
   ],

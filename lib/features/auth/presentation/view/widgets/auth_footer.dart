@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import '../../../../../core/helpers/feature_dialog.dart';
 import '../../../../../core/resources/qader_design.dart';
 import '../../../domain/entities/account_role.dart';
 import 'google_sign_in_button.dart';
@@ -114,17 +113,5 @@ class AuthSocialButtons extends StatelessWidget {
   const AuthSocialButtons({super.key, this.role = AccountRole.talent});
   final AccountRole role;
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: GoogleSignInButton(role: role)),
-      const SizedBox(width: 12),
-      Expanded(
-        child: SocialButton(
-          provider: 'apple',
-          labelKey: 'apple_sign_in',
-          onPressed: () => showPendingFeature(context, 'apple_sign_in'),
-        ),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) => GoogleSignInButton(role: role);
 }

@@ -6,7 +6,10 @@ import 'qader_design.dart';
 /// Header of the home screens (talent home, client workspace): menu,
 /// logo and notifications. Needs a [Scaffold] with a drawer above it.
 class AppHomeHeader extends StatelessWidget {
-  const AppHomeHeader({super.key});
+  const AppHomeHeader({super.key, this.workspaceId});
+
+  /// The client workspace whose notifications the bell opens.
+  final String? workspaceId;
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Colors.white,
@@ -23,8 +26,9 @@ class AppHomeHeader extends StatelessWidget {
             ),
           ),
           const QaderLogo(),
-          const NotificationBell(
-            icon: _Circle(
+          NotificationBell(
+            workspaceId: workspaceId,
+            icon: const _Circle(
               child: QaderAsset('notification', width: 17.1, height: 17.9),
             ),
           ),

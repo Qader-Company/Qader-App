@@ -13,7 +13,7 @@ import '../../signed_in_destination.dart';
 import '../../cubit/auth_session_cubit.dart';
 import '../../cubit/google_sign_in_cubit.dart';
 
-/// Outlined provider button (Google/Apple) used under the auth forms.
+/// Outlined provider button used under the auth forms.
 class SocialButton extends StatelessWidget {
   const SocialButton({
     super.key,
@@ -33,9 +33,23 @@ class SocialButton extends StatelessWidget {
     color: QaderDesign.border,
     isLoading: isLoading,
     onPressed: onPressed,
-    child: Semantics(
-      label: labelKey.tr(context: context),
-      child: QaderAsset(provider, width: 20, height: 20),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        QaderAsset(provider, width: 20, height: 20),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            labelKey.tr(context: context),
+            style: const TextStyle(
+              fontSize: 14,
+              height: 20 / 14,
+              fontWeight: FontWeight.w600,
+              color: QaderDesign.ink,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }

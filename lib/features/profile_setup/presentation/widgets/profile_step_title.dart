@@ -19,7 +19,11 @@ class ProfileStepTitle extends StatelessWidget {
         child: Center(
           child: Text(
             step.toString(),
-            style: const TextStyle(fontSize: 14, color: Colors.white),
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
+            ),
           ),
         ),
       ),

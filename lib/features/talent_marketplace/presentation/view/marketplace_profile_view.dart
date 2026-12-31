@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/router/route_args.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/client_drawer.dart';
 import '../../../../core/widgets/client_page.dart';
@@ -17,6 +19,7 @@ import '../widgets/marketplace_messages.dart';
 import '../widgets/marketplace_profile_sections.dart';
 import '../widgets/marketplace_skeleton.dart';
 import '../widgets/marketplace_talent_parts.dart';
+import '../widgets/replacement_offer_dialog.dart';
 
 /// One talent of the marketplace. Pops `true` when the squad changed.
 class MarketplaceProfileView extends StatelessWidget {
@@ -26,11 +29,16 @@ class MarketplaceProfileView extends StatelessWidget {
     required this.workspaceId,
     required this.talentId,
     this.preview = false,
+    this.replacing,
   });
   final MarketplaceRepository repository;
   final String workspaceId;
   final String talentId;
   final bool preview;
+
+  /// The rejected talent this one may replace: the talent is then offered
+  /// that place instead of joining the squad. Pops `true` once offered.
+  final ReplacementTarget? replacing;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
@@ -50,7 +58,10 @@ class MarketplaceProfileView extends StatelessWidget {
                 if (!popped) context.pop(true);
               },
               child: ClientPage(
-                fab: const ClientSupportButton(),
+                fab: ClientSupportButton(
+                  workspaceId: workspaceId,
+                  preview: preview,
+                ),
                 drawer: ClientDrawer(
                   workspaceId: workspaceId,
                   preview: preview,
@@ -60,7 +71,7 @@ class MarketplaceProfileView extends StatelessWidget {
                   child: Column(
                     children: [
                       const SizedBox(height: 4),
-                      const AppHomeHeader(),
+                      AppHomeHeader(workspaceId: workspaceId),
                       Expanded(child: _content(context, state)),
                     ],
                   ),
@@ -78,6 +89,7 @@ class MarketplaceProfileView extends StatelessWidget {
         busy: state.busy,
         workspaceId: workspaceId,
         preview: preview,
+        replacing: replacing,
       );
     }
     if (state.failure case final failure?) {
@@ -105,22 +117,48 @@ class _Profile extends StatelessWidget {
     required this.busy,
     required this.workspaceId,
     required this.preview,
+    required this.replacing,
   });
   final MarketplaceProfile profile;
   final bool busy;
   final String workspaceId;
   final bool preview;
+  final ReplacementTarget? replacing;
+
+  Future<void> _replace(
+    BuildContext context,
+    MarketplaceTalent talent,
+    ReplacementTarget target,
+  ) async {
+    final cubit = context.read<MarketplaceProfileCubit>();
+    final sent = await showReplacementOffer(
+      context,
+      talent: talent,
+      target: target,
+      send: (offer) async {
+        if (!preview) return cubit.sendReplacement(target.itemId, offer);
+        showPendingFeature(context, 'marketplace_replacement_send');
+        return false;
+      },
+    );
+    if (!sent || !context.mounted) return;
+    showAppToast(
+      context,
+      'marketplace_replacement_sent'.tr(context: context),
+      type: ToastType.success,
+    );
+    context.pop(true);
+  }
 
   static const _value = TextStyle(
-    fontSize: 16,
+    fontSize: 14,
     height: 1.5,
     fontWeight: FontWeight.w600,
   );
 
   List<(String, Widget)> _facts(BuildContext context) {
     final talent = profile.talent;
-    String count(String key, int value) =>
-        key.tr(context: context, namedArgs: {'count': '$value'});
+    String count(String key, int value) => key.plural(value, context: context);
     final genderKey = 'marketplace_gender_${profile.gender}';
     return [
       if (talent.yearsOfExperience case final years?)
@@ -214,7 +252,14 @@ class _Profile extends StatelessWidget {
               ),
             ),
           ],
-          if (talent.canRemove) ...[
+          if (replacing case final target?) ...[
+            const SizedBox(height: 12),
+            DefaultButton.compact(
+              height: 44,
+              text: 'marketplace_use_as_replacement'.tr(context: context),
+              onPressed: () => _replace(context, talent, target),
+            ),
+          ] else if (talent.canRemove) ...[
             const SizedBox(height: 12),
             DefaultButton.compact(
               height: 44,
@@ -229,6 +274,11 @@ class _Profile extends StatelessWidget {
             DefaultButton.compact(
               height: 44,
               isLoading: busy,
+              icon: const Icon(
+                Icons.person_add_alt_outlined,
+                size: 18,
+                color: Colors.white,
+              ),
               text: 'marketplace_add_to_squad'.tr(context: context),
               onPressed: preview
                   ? () =>

@@ -46,6 +46,20 @@ class ClientDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
+            leading: const Icon(Icons.assignment_outlined),
+            title: Text('hiring_requests_title'.tr(context: context)),
+            onTap: () => context.go(
+              AppRouter.hiringRequestsOf(workspaceId, preview: preview),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.groups_outlined),
+            title: Text('roles_title'.tr(context: context)),
+            onTap: () => context.go(
+              AppRouter.teamMembersOf(workspaceId, preview: preview),
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.swap_horiz),
             title: Text('workspace_switch'.tr(context: context)),
             onTap: () => context.go(

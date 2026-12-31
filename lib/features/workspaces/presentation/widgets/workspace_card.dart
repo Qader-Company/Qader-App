@@ -132,10 +132,7 @@ class _MembersChip extends StatelessWidget {
         Icon(Icons.person_outline, size: 12, color: color),
         const SizedBox(width: 4),
         Text(
-          'workspace_members'.tr(
-            context: context,
-            namedArgs: {'count': '$count'},
-          ),
+          'workspace_members'.plural(count, context: context),
           style: TextStyle(
             fontSize: 12,
             height: 1.5,

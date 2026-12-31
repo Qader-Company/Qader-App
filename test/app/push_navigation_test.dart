@@ -48,6 +48,56 @@ void main() {
     );
   });
 
+  test('a client push opens its workspace', () {
+    expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_interview_confirmed',
+          'target_id': 36,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      // `target_id` is the request id on the test server.
+      AppRouter.hiringRequestsOf('3', requestId: '36'),
+    );
+    // `hiring_request_id` wins over `target_id`.
+    expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_offer_accepted',
+          'target_id': 4,
+          'hiring_request_id': 20,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      AppRouter.hiringRequestsOf('3', requestId: '20'),
+    );
+    expect(
+      pushRoute(
+        _push({
+          'type': 'hiring_interview_starting',
+          'target_id': 53,
+          'hiring_request_id': 53,
+          'hiring_request_item_id': 30,
+          'workspace_id': 3,
+        }),
+        client: true,
+      ),
+      AppRouter.hiringItemOf('3', '53', '30'),
+    );
+    expect(
+      pushRoute(_push({'type': 'other', 'workspace_id': '3'}), client: true),
+      AppRouter.workspaceNotificationsOf('3'),
+    );
+    // No workspace: the client picks one.
+    expect(
+      pushRoute(_push({'type': 'hiring_offer_accepted'}), client: true),
+      AppRouter.workspaces,
+    );
+  });
+
   testWidgets('a tap opens the target over the current screen', (tester) async {
     final router = _router();
     addTearDown(router.dispose);

@@ -69,9 +69,9 @@ class MarketplaceTalentCard extends StatelessWidget {
             if (talent.yearsOfExperience case final years?)
               _Meta(
                 icon: Icons.business_center_outlined,
-                text: 'marketplace_years_experience'.tr(
+                text: 'marketplace_years_experience'.plural(
+                  years,
                   context: context,
-                  namedArgs: {'count': '$years'},
                 ),
               ),
             if (talent.country.isNotEmpty)

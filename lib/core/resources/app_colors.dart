@@ -35,6 +35,7 @@ abstract final class AppColors {
   /// Page background behind cards.
   static const background = Color(0xFFF7F7F7);
   static const surfaceMuted = Color(0xFFF0F0F0);
+  static const buttonBorder = Color(0xFFF2F2F2);
 
   // ─── Semantic aliases ───
   static const textPrimary = neutral900;

@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../router/app_router.dart';
 import 'qader_design.dart';
 
 /// White page of the client screens. The Figma text styles have no letter
@@ -55,14 +57,23 @@ abstract final class ClientField {
 }
 
 /// Support bubble: rounded, with one square corner like a speech bubble.
+/// Opens "Request Qader Assistance".
 class ClientSupportButton extends StatelessWidget {
-  const ClientSupportButton({super.key});
+  const ClientSupportButton({
+    super.key,
+    required this.workspaceId,
+    required this.preview,
+  });
+  final String workspaceId;
+  final bool preview;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: 'workspace_get_help'.tr(context: context),
     child: GestureDetector(
-      onTap: () => showPendingFeature(context, 'workspace_get_help'),
+      onTap: () =>
+          context.push(AppRouter.helpRequestOf(workspaceId, preview: preview)),
       child: Container(
         width: 56,
         height: 56,

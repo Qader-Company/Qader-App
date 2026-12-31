@@ -130,6 +130,7 @@ abstract final class OffersPreviewData {
         workMode: 'hybrid',
         workType: 'full_time',
         startDate: DateTime(2026, 9, 25),
+        waitingToStart: true,
         firstWorkday: DateTime.sunday,
         lastWorkday: DateTime.thursday,
         workStart: const Duration(hours: 9),

@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/widgets/app_toast.dart';
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
@@ -71,6 +70,13 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
   final _previewDeadline = StatusPreviewData.reapplyAt();
   TalentApplication? get app => widget.application;
   bool get live => app != null;
+
+  /// Every other status is about an interview.
+  bool get _hasInterviewStep => switch (status) {
+    ApplicationStatus.accepted ||
+    ApplicationStatus.rejected => app?.hasInterviewStep ?? true,
+    _ => true,
+  };
   DateTime? get deadline => live ? app!.reapplyAt : _previewDeadline;
 
   List<InterviewSlot> get _slots {
@@ -180,42 +186,47 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
     _StatusSteps(
       labels: [
         'status_under_review'.tr(context: context),
-        'status_interviews'.tr(context: context),
+        if (_hasInterviewStep) 'status_interviews'.tr(context: context),
         'status_accepted'.tr(context: context),
       ],
       steps: _stepStates(),
     ),
     ...switch (status) {
       ApplicationStatus.slots => [
-        _notice(
-          _Tone.success,
-          title: 'status_congratulations_you_ve_passed_the_initial_review'.tr(
-            context: context,
-          ),
-          body: 'status_the_qader_team_has_reviewed_your_profile'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.success,
+            title: 'status_congratulations_you_ve_passed_the_initial_review'.tr(
+              context: context,
+            ),
+            body: 'status_the_qader_team_has_reviewed_your_profile'.tr(
+              context: context,
+            ),
           ),
         ),
         _slots.isEmpty ? _emptySlotsCard() : _slotCard(),
       ],
       ApplicationStatus.newSlots => [
-        _notice(
-          _Tone.warning,
-          title: 'status_we_sincerely_apologize'.tr(context: context),
-          body: 'status_the_qader_team_has_cancelled_your_previously'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.warning,
+            title: 'status_we_sincerely_apologize'.tr(context: context),
+            body: 'status_the_qader_team_has_cancelled_your_previously'.tr(
+              context: context,
+            ),
           ),
         ),
         _slots.isEmpty ? _emptySlotsCard() : _slotCard(),
       ],
       ApplicationStatus.cancelled => [
-        _notice(
-          _Tone.danger,
-          lead: 'status_your_previously_selected_interview_slots_have_been'.tr(
-            context: context,
-          ),
-          body: 'status_we_appreciate_your_patience_once_new_slots'.tr(
-            context: context,
+        _statusNotice(
+          () => _notice(
+            _Tone.danger,
+            lead: 'status_your_previously_selected_interview_slots_have_been'
+                .tr(context: context),
+            body: 'status_we_appreciate_your_patience_once_new_slots'.tr(
+              context: context,
+            ),
           ),
         ),
         _emptySlotsCard(),
@@ -223,13 +234,17 @@ class _ApplicationStatusViewState extends State<ApplicationStatusView> {
       ApplicationStatus.confirmed ||
       ApplicationStatus.completed => [_meeting()],
       ApplicationStatus.accepted => [
-        _notice(
-          _Tone.success,
-          clockIcon: true,
-          body:
-              'status_congratulations_you_ve_successfully_passed_the_interview'
-                  .tr(context: context),
-        ),
+        // The design's text congratulates on an interview.
+        if (_hasInterviewStep || app?.statusMessage != null)
+          _statusNotice(
+            () => _notice(
+              _Tone.success,
+              clockIcon: true,
+              body:
+                  'status_congratulations_you_ve_successfully_passed_the_interview'
+                      .tr(context: context),
+            ),
+          ),
       ],
       ApplicationStatus.rejected ||
       ApplicationStatus.rejectedAfterInterview => _rejection(),

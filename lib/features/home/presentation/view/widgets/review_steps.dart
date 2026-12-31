@@ -2,8 +2,26 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/widgets/qader_design.dart';
 
+/// The stages of an application with the first one active: "Under Review", or
+/// the quiz before it when [quiz] is set.
 class ReviewSteps extends StatelessWidget {
-  const ReviewSteps({super.key});
+  const ReviewSteps({super.key, this.quiz = false, this.interviews = true});
+  final bool quiz;
+
+  /// `false` when the reviewers need no interview for this application.
+  final bool interviews;
+
+  List<String> get _labels => [
+    if (quiz) 'quiz_title',
+    'under_review',
+    if (interviews) 'interviews',
+    'accepted',
+  ];
+
+  /// The design's three steps have their own spacing; any other set uses
+  /// equal columns, where the first circle is half a column in.
+  bool get _equal => quiz || !interviews;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SizedBox(
@@ -11,31 +29,29 @@ class ReviewSteps extends StatelessWidget {
       child: Stack(
         children: [
           PositionedDirectional(
-            start: constraints.maxWidth * .148,
-            end: constraints.maxWidth * .137,
+            start: constraints.maxWidth * (_equal ? .5 / _labels.length : .148),
+            end: constraints.maxWidth * (_equal ? .5 / _labels.length : .137),
             top: 34,
-            child: const Row(
+            child: Row(
               children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 1,
-                    child: QaderAsset('step_line_active'),
+                for (var i = 0; i < _labels.length - 1; i++)
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      color: i == 0
+                          ? QaderDesign.primary
+                          : AppColors.neutral300,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: SizedBox(
-                    height: 1,
-                    child: QaderAsset('step_line_pending'),
-                  ),
-                ),
               ],
             ),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final key in ['under_review', 'interviews', 'accepted'])
+              for (final (i, key) in _labels.indexed)
                 Flexible(
+                  fit: _equal ? FlexFit.tight : FlexFit.loose,
                   child: Column(
                     children: [
                       FittedBox(
@@ -45,10 +61,10 @@ class ReviewSteps extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
-                            fontWeight: key == 'under_review'
+                            fontWeight: i == 0
                                 ? FontWeight.w700
                                 : FontWeight.w400,
-                            color: key == 'under_review'
+                            color: i == 0
                                 ? QaderDesign.primary
                                 : AppColors.neutral500,
                           ),
@@ -56,7 +72,7 @@ class ReviewSteps extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       QaderAsset(
-                        key == 'under_review' ? 'step_active' : 'step_pending',
+                        i == 0 ? 'step_active' : 'step_pending',
                         width: 24,
                         height: 24,
                       ),

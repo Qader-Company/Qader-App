@@ -137,7 +137,9 @@ class DefaultFormField extends StatelessWidget {
             focusedBorder: borderless ? InputBorder.none : null,
             filled: compact || readOnly ? true : null,
             fillColor: compact || readOnly
-                ? (readOnly ? AppColors.neutral50 : Colors.white)
+                ? (readOnly && onTap == null
+                      ? AppColors.neutral50
+                      : Colors.white)
                 : null,
             prefix: prefix,
             suffix: suffix,

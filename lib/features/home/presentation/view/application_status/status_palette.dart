@@ -20,6 +20,14 @@ const _disabledFill = AppColors.blueDisabled;
 
 enum _Tone { success, warning, danger, info }
 
+/// `status_message.type` to a notice color; anything else shows as info.
+_Tone _toneOf(String type) => switch (type) {
+  'success' => _Tone.success,
+  'warning' => _Tone.warning,
+  'error' || 'danger' => _Tone.danger,
+  _ => _Tone.info,
+};
+
 enum _Step { done, current, pending, failedDone, failedCurrent }
 
 /// A single round shown in "Interview History".

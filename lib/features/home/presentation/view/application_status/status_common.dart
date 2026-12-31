@@ -125,6 +125,18 @@ extension _CommonSection on _ApplicationStatusViewState {
     ),
   );
 
+  /// The backend's `status_message` when there is one, else [design]: the
+  /// Figma notice, also used by the preview.
+  Widget _statusNotice(Widget Function() design) {
+    final message = app?.statusMessage;
+    if (message == null) return design();
+    return _notice(
+      _toneOf(message.type),
+      title: message.title,
+      body: message.message,
+    );
+  }
+
   Widget _notice(
     _Tone tone, {
     String? title,

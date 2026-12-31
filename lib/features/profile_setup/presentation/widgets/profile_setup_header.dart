@@ -28,7 +28,8 @@ class ProfileSetupHeader extends StatelessWidget {
               height: 40,
               child: IconButton(
                 style: IconButton.styleFrom(
-                  backgroundColor: AppColors.neutral50,
+                  backgroundColor: AppColors.white,
+                  side: const BorderSide(color: AppColors.buttonBorder),
                 ),
                 tooltip: pc(context, 'Back'),
                 onPressed: onBack,

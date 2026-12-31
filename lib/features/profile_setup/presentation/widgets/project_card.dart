@@ -49,30 +49,37 @@ class ProjectCard extends StatelessWidget {
         validator: (v) => profileUrl(context, v),
       ),
       ProfileColumn(
-        gap: 4,
+        gap: 8,
         children: [
-          const ProfileLabel('Project Images'),
-          Text(
-            pc(
-              context,
-              'Upload screenshots or images of your work (max 5 images)',
-            ),
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.neutral500,
-            ),
+          ProfileColumn(
+            gap: 2,
+            children: [
+              const ProfileLabel('Project Images'),
+              Text(
+                pc(
+                  context,
+                  'Upload screenshots or images of your work (max 5 images)',
+                ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: AppColors.neutral500,
+                ),
+              ),
+            ],
           ),
+          // Uploading new images from Edit Profile is not connected yet.
+          if (!draft.isEditing)
+            ProfileUpload(
+              images: true,
+              files: entry.images,
+              onChanged: (files) => draft.updateProject(
+                entry.id,
+                (e) => e.copyWith(images: files),
+              ),
+            ),
         ],
       ),
-      // Uploading new images from Edit Profile is not connected yet.
-      if (!draft.isEditing)
-        ProfileUpload(
-          images: true,
-          files: entry.images,
-          onChanged: (files) =>
-              draft.updateProject(entry.id, (e) => e.copyWith(images: files)),
-        ),
       for (final image in entry.savedImages)
         Text(
           image['file_name']?.toString() ??

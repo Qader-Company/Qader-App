@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/default_image.dart';
 import '../../../../core/widgets/qader_design.dart';
 
 /// Logo, welcome title, hint and illustration at the top of the workspace
@@ -43,19 +44,17 @@ class WorkspaceIntro extends StatelessWidget {
   );
 }
 
-/// Stands in for the Figma illustration until its image is exported.
+/// The Figma illustration, sized as in the frame.
 class _Illustration extends StatelessWidget {
   const _Illustration();
   @override
-  Widget build(BuildContext context) => Container(
-    width: 323,
-    height: 216,
-    decoration: BoxDecoration(
-      color: AppColors.paleBlue,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: const Center(
-      child: Icon(Icons.groups_outlined, size: 64, color: AppColors.blueLight),
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: DefaultImage.asset(
+      assetPath: 'assets/images/workspaces/illustration.webp',
+      width: 323,
+      height: 216,
+      radius: 0,
+      fit: BoxFit.contain,
     ),
   );
 }

@@ -42,6 +42,7 @@ class SkillsExperienceStep extends StatelessWidget {
                 ProfileLookupSelect(
                   'Job Title',
                   draft: draft,
+                  hint: 'Select job title',
                   lookup: ProfileLookup.jobTitles,
                   value: draft.value('job'),
                   required: true,
@@ -61,6 +62,7 @@ class SkillsExperienceStep extends StatelessWidget {
                 ProfileLookupSelect(
                   'Level',
                   draft: draft,
+                  hint: 'Select Level',
                   lookup: ProfileLookup.seniorityLevels,
                   value: draft.value('level'),
                   required: true,
@@ -105,6 +107,8 @@ class SkillsExperienceStep extends StatelessWidget {
                   draft: draft,
                   lookup: ProfileLookup.skills,
                   selectionKey: 'skill_ids',
+                  hint: 'Add more skills',
+                  chevron: false,
                   required: draft.requiresField('skill_ids'),
                 )
               else
@@ -116,6 +120,7 @@ class SkillsExperienceStep extends StatelessWidget {
                   draft: draft,
                   lookup: ProfileLookup.tools,
                   selectionKey: 'tool_ids',
+                  hint: 'Select tools you use',
                 )
               else
                 ProfileSelect(

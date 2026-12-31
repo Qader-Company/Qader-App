@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/resources/app_colors.dart';
 import '../../../../core/widgets/default_button.dart';
@@ -46,16 +45,12 @@ class OfferTermsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = offerWorkdays(context, terms.firstWorkday, terms.lastWorkday);
-    final hours =
-        offerHours(context, terms.workStart, terms.workEnd) ??
-        switch (terms.hoursPerDay) {
-          final count? => ot(
-            context,
-            'hours_per_day',
-            args: {'count': NumberFormat.decimalPattern().format(count)},
-          ),
-          null => null,
-        };
+    final hours = offerWorkingHours(
+      context,
+      terms.workStart,
+      terms.workEnd,
+      terms.hoursPerDay,
+    );
     final hybridDays = offerDayNames(context, terms.hybridDays);
     final respondBy = terms.respondBy;
     return OfferPanel(

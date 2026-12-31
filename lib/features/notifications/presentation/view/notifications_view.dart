@@ -13,17 +13,24 @@ import '../notification_target.dart';
 import '../widgets/notification_skeleton.dart';
 import '../widgets/notification_tile.dart';
 
-/// The talent's notifications, newest first, paged as they scroll.
-/// Tapping one marks it as read and opens what it is about.
+/// Notifications, newest first, paged as they scroll. Tapping one marks it
+/// as read and opens what it is about.
+///
+/// The talent's by default; a client workspace passes its own [repository]
+/// and [routeOf].
 class NotificationsView extends StatefulWidget {
-  const NotificationsView({super.key});
+  const NotificationsView({super.key, this.repository, this.routeOf});
+  final NotificationsRepository? repository;
+
+  /// Where a tap leads, or `null` to stay; [notificationRoute] by default.
+  final String? Function(AppNotification notification)? routeOf;
   @override
   State<NotificationsView> createState() => _NotificationsViewState();
 }
 
 class _NotificationsViewState extends State<NotificationsView> {
   late final _cubit = NotificationsCubit(
-    context.read<NotificationsRepository>(),
+    widget.repository ?? context.read<NotificationsRepository>(),
   )..load();
   final _scroll = ScrollController();
 
@@ -45,7 +52,7 @@ class _NotificationsViewState extends State<NotificationsView> {
   }
 
   Future<void> _open(AppNotification notification) async {
-    final route = notificationRoute(notification);
+    final route = (widget.routeOf ?? notificationRoute)(notification);
     final read = _cubit.markRead(notification);
     if (route == null) {
       _showFailure(await read);

@@ -14,7 +14,7 @@ import 'package:qader/app/di/dependencies.dart';
 import 'package:qader/core/locale/language_manager.dart';
 import 'package:qader/core/router/app_router.dart';
 import 'package:qader/features/talent_profile/presentation/view/talent_profile_view.dart';
-import 'package:qader/features/talent_profile/presentation/view/profile_review_view.dart';
+import 'package:qader/features/talent_profile/presentation/view/profile_evaluation_view.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -144,16 +144,7 @@ void main() {
       await tap(find.widgetWithText(ElevatedButton, 'Save Changes'));
       expect(find.text('Ahmed Ali'), findsOneWidget);
       await tap(find.widgetWithText(OutlinedButton, 'Evaluation'));
-      expect(find.byType(ProfileReviewView), findsOneWidget);
-      await capture('talent_review', 1334);
-      await tap(find.widgetWithText(ElevatedButton, 'Buy the Review Now'));
-      expect(
-        find.text(
-          'Purchasing is not connected yet and no payment has been taken',
-        ),
-        findsOneWidget,
-      );
-      await tap(find.text('Confirm'));
+      expect(find.byType(ProfileEvaluationView), findsOneWidget);
       AppRouter.router.pop();
       await tester.pumpAndSettle();
       expect(find.text('Ahmed Ali'), findsOneWidget);
@@ -169,7 +160,7 @@ void main() {
         expect(tester.takeException(), isNull);
       }
       await tap(find.widgetWithText(OutlinedButton, 'التقييم'));
-      expect(find.text('احصل على مراجعة احترافية لملفك'), findsOneWidget);
+      expect(find.byType(ProfileEvaluationView), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

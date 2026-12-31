@@ -34,6 +34,30 @@ class ExperienceCard extends StatelessWidget {
     onChanged: (v) =>
         draft.updateExperience(entry.id, (e) => e.copyWith(to: v)),
   );
+
+  /// The current-job check box, and the error of an impossible period.
+  Widget _current() => FormField<bool>(
+    key: ValueKey(entry.from.toString() + entry.to.toString()),
+    validator: (_) =>
+        entry.from != null &&
+            entry.to != null &&
+            entry.to!.isBefore(entry.from!)
+        ? ''
+        : null,
+    builder: (field) => _CurrentJob(
+      value: entry.current,
+      invalid: field.hasError,
+      onChanged: (current) {
+        // A current job has no end date.
+        if (current) draft.text('${prefix}to').clear();
+        draft.updateExperience(
+          entry.id,
+          (e) => e.copyWith(current: current, to: current ? null : e.to),
+        );
+      },
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ProfileEntryCard(
     title: '${pc(context, 'Experience')} ${index + 1}',
@@ -58,80 +82,79 @@ class ExperienceCard extends StatelessWidget {
         type: TextInputType.url,
         validator: (v) => profileUrl(context, v),
       ),
-      // The edit design stacks the two dates; setup shows them side by side.
+      // The edit design stacks the two dates; setup shows them side by side
+      // with "Currently working here" under To.
       if (draft.isEditing) ...[
         _from,
         _to,
+        _current(),
       ] else
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: _from),
             const SizedBox(width: 12),
-            Expanded(child: _to),
+            Expanded(child: ProfileColumn(gap: 6, children: [_to, _current()])),
           ],
         ),
-      FormField<bool>(
-        key: ValueKey(entry.from.toString() + entry.to.toString()),
-        validator: (_) =>
-            entry.from != null &&
-                entry.to != null &&
-                entry.to!.isBefore(entry.from!)
-            ? pc(context, 'End date must be after start date')
-            : null,
-        builder: (f) => ProfileColumn(
-          gap: 4,
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Checkbox(
-                    value: entry.current,
-                    onChanged: (v) {
-                      final current = v ?? false;
-                      // A current job has no end date.
-                      if (current) draft.text('${prefix}to').clear();
-                      draft.updateExperience(
-                        entry.id,
-                        (e) => e.copyWith(
-                          current: current,
-                          to: current ? null : e.to,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    pc(context, 'Currently working here'),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: QaderDesign.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (f.hasError)
-              Text(
-                f.errorText!,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              ),
-          ],
-        ),
-      ),
       ProfileInput(
         'What did you do?',
         controller: draft.text('${prefix}description'),
         hint: 'Describe your responsibilities and achievements...',
         lines: 5,
       ),
+    ],
+  );
+}
+
+class _CurrentJob extends StatelessWidget {
+  const _CurrentJob({
+    required this.value,
+    required this.invalid,
+    required this.onChanged,
+  });
+  final bool value, invalid;
+  final ValueChanged<bool> onChanged;
+  @override
+  Widget build(BuildContext context) => ProfileColumn(
+    gap: 4,
+    children: [
+      InkWell(
+        onTap: () => onChanged(!value),
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 16,
+              child: Checkbox(
+                value: value,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                onChanged: (checked) => onChanged(checked ?? false),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                pc(context, 'Currently working here'),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 18 / 12,
+                  letterSpacing: 0,
+                  color: AppColors.neutral600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (invalid)
+        Text(
+          pc(context, 'End date must be after start date'),
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).colorScheme.error,
+          ),
+        ),
     ],
   );
 }
