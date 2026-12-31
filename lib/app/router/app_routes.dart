@@ -26,7 +26,6 @@ import '../../features/profile_setup/presentation/view/profile_setup_view.dart';
 import '../../features/profile_setup/presentation/cubit/profile_setup_cubit.dart';
 
 import '../../features/talent_profile/presentation/view/talent_profile_view.dart';
-import '../../features/talent_profile/presentation/view/profile_review_view.dart';
 
 import '../../features/talent_profile/presentation/view/profile_evaluation_view.dart';
 import '../../features/talent_profile/domain/entities/talent_profile.dart';
@@ -53,7 +52,6 @@ const _talentOnly = [
   AppRouter.profileSetup,
   AppRouter.profileEdit,
   AppRouter.talentProfile,
-  AppRouter.profileReview,
   AppRouter.profileReport,
   AppRouter.quiz,
   AppRouter.offers,
@@ -238,10 +236,6 @@ GoRouter buildAppRouter() => GoRouter(
           ),
         );
       },
-    ),
-    GoRoute(
-      path: AppRouter.profileReview,
-      builder: (context, state) => const ProfileReviewView(),
     ),
     GoRoute(
       path: AppRouter.profileReport,

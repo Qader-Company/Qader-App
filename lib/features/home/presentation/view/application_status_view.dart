@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/widgets/app_toast.dart';
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';

@@ -1,5 +1,4 @@
 import 'package:easy_localization/easy_localization.dart';
-import '../../../../../core/widgets/app_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../core/widgets/app_drawer.dart';
@@ -23,11 +22,6 @@ class HomeDrawer extends StatelessWidget {
   });
   final bool preview;
   final AppDrawerItem current;
-
-  void _soon(BuildContext context) {
-    Navigator.pop(context);
-    showAppToast(context, 'drawer_coming_soon'.tr(context: context));
-  }
 
   void _open(BuildContext context, String route) {
     Navigator.pop(context);
@@ -114,22 +108,6 @@ class HomeDrawer extends StatelessWidget {
               onTap: current == AppDrawerItem.offers
                   ? () => Navigator.pop(context)
                   : () => _open(context, AppRouter.offers),
-            ),
-            const DrawerSeparator(),
-            DrawerItem(
-              icon: Icons.settings_suggest_outlined,
-              label: 'drawer_projects'.tr(context: context),
-              onTap: () => _soon(context),
-            ),
-            DrawerItem(
-              icon: Icons.assignment_outlined,
-              label: 'drawer_tasks'.tr(context: context),
-              onTap: () => _soon(context),
-            ),
-            DrawerItem(
-              icon: Icons.assignment_ind_outlined,
-              label: 'drawer_attendance'.tr(context: context),
-              onTap: () => _soon(context),
             ),
             const DrawerSeparator(),
             DrawerItem(

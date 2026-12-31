@@ -23,7 +23,6 @@ abstract class AppRouter {
   static const profileSetup = '/profile-setup';
   static const profileEdit = '/profile-edit';
   static const talentProfile = '/talent-profile';
-  static const profileReview = '/profile-review';
   static const profileReport = '/profile-report';
 
   /// The quiz of one talent application (`?application=`). Built ahead of the

@@ -142,7 +142,7 @@ void main() {
     expect(find.text('saved@qader.test'), findsOneWidget);
   });
 
-  testWidgets('items open their screens; unbuilt ones say coming soon', (
+  testWidgets('items open their screens; unbuilt ones are not listed', (
     tester,
   ) async {
     final router = await _open(tester, prefs: _Prefs());
@@ -158,12 +158,9 @@ void main() {
     final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold).first);
     scaffold.openDrawer();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Projects'));
-    await tester.pumpAndSettle();
-    expect(find.text('Coming soon'), findsOneWidget);
-
-    scaffold.openDrawer();
-    await tester.pumpAndSettle();
+    for (final unbuilt in ['Projects', 'Tasks', 'Attendance']) {
+      expect(find.text(unbuilt), findsNothing);
+    }
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('page ${AppRouter.settings}'), findsOneWidget);

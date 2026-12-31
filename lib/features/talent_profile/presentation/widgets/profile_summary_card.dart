@@ -186,7 +186,7 @@ class ProfileSummaryCard extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const QaderAsset('lock', width: 12, height: 14),
+                      const Icon(Icons.assessment_outlined, size: 16),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(

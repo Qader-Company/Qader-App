@@ -52,15 +52,8 @@ class _ProfileContentState extends State<ProfileContent> {
         ProfileSummaryCard(
           profile: profile,
           preview: widget.preview,
-          // A live talent always opens the evaluation, which offers the
-          // paid review while there is none. The sample profiles keep one
-          // screen per status.
           onEvaluation: () => context.push(
-            !widget.preview
-                ? AppRouter.profileReport
-                : status == null || status == TalentProfileStatus.accepted
-                ? AppRouter.profileReview
-                : '${AppRouter.profileReport}?preview=true',
+            AppRouter.withPreview(AppRouter.profileReport, widget.preview),
           ),
           onEdit: _edit,
         ),
