@@ -8,6 +8,9 @@ import '../../core/network/api_consumer.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/storage/app_preferences.dart';
 import '../../features/auth/presentation/view/account_view.dart';
+import '../../features/application_quiz/domain/entities/application_quiz.dart';
+import '../../features/application_quiz/presentation/preview/preview_quiz_repository.dart';
+import '../../features/application_quiz/presentation/view/quiz_view.dart';
 import '../../features/home/presentation/view/home_view.dart';
 import '../../features/home/presentation/view/application_status_view.dart';
 import '../../features/home/presentation/status_copy.dart';
@@ -52,6 +55,7 @@ const _talentOnly = [
   AppRouter.talentProfile,
   AppRouter.profileReview,
   AppRouter.profileReport,
+  AppRouter.quiz,
   AppRouter.offers,
   AppRouter.notifications,
   AppRouter.settings,
@@ -153,6 +157,7 @@ GoRouter buildAppRouter() => GoRouter(
         seed: state.extra is ProfileSetupSeed
             ? state.extra as ProfileSetupSeed
             : null,
+        previewQuiz: state.uri.queryParameters['quiz'] == 'true',
       ),
     ),
     // Signed-in talents get their offers from the API; logged-out visitors
@@ -253,6 +258,31 @@ GoRouter buildAppRouter() => GoRouter(
         preview:
             !sl<AppPreferences>().isLoggedIn ||
             state.uri.queryParameters['preview'] == 'true',
+        previewQuiz: state.uri.queryParameters['quiz'] == 'true',
+        previewAttempt: state.extra is PreviewQuizRepository
+            ? state.extra! as PreviewQuizRepository
+            : null,
+      ),
+    ),
+    GoRoute(
+      path: AppRouter.quiz,
+      // Not connected yet: a signed-in talent never gets sample questions.
+      redirect: (context, state) =>
+          sl<AppPreferences>().isLoggedIn &&
+              state.uri.queryParameters['preview'] != 'true'
+          ? AppRouter.home
+          : null,
+      builder: (context, state) => QuizView(
+        repository: state.extra is PreviewQuizRepository
+            ? state.extra! as PreviewQuizRepository
+            : PreviewQuizRepository(
+                status: QuizStatus.values.firstWhere(
+                  (value) => value.name == state.uri.queryParameters['status'],
+                  orElse: () => QuizStatus.notStarted,
+                ),
+              ),
+        applicationId:
+            int.tryParse(state.uri.queryParameters['application'] ?? '') ?? 0,
       ),
     ),
   ],

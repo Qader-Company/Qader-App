@@ -4,7 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../domain/entities/talent_application.dart';
 import '../cubit/application_cubit.dart';
+import '../../../application_quiz/presentation/preview/open_preview_quiz.dart';
+import '../../../application_quiz/presentation/preview/preview_quiz_repository.dart';
 import '../current_talent.dart';
+import '../preview/home_preview_data.dart';
 import 'application_status_view.dart';
 import 'widgets/application_review_banner.dart';
 import 'widgets/application_submitted_notice.dart';
@@ -12,6 +15,7 @@ import 'widgets/home_drawer.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import 'widgets/home_profile_card.dart';
 import 'widgets/home_skeleton.dart';
+import 'widgets/quiz_required_banner.dart';
 import 'widgets/review_steps.dart';
 import 'widgets/review_faq.dart';
 import '../../../../core/resources/app_colors.dart';
@@ -22,24 +26,45 @@ import '../../../../core/widgets/locale_change_listener.dart';
 /// otherwise it loads `GET /talent/application` and shows the screen that
 /// matches its `screen_state`.
 class HomeView extends StatelessWidget {
-  const HomeView({super.key, this.preview = true});
+  const HomeView({
+    super.key,
+    this.preview = true,
+    this.previewQuiz = false,
+    this.previewAttempt,
+  });
   final bool preview;
+
+  /// The preview while the application waits for the talent's quiz.
+  final bool previewQuiz;
+
+  /// The sample attempt the talent left open.
+  final PreviewQuizRepository? previewAttempt;
 
   @override
   Widget build(BuildContext context) {
     if (preview) {
-      return const _Dashboard(
+      return _Dashboard(
         preview: true,
         children: [
-          ApplicationReviewBanner(),
-          SizedBox(height: 24),
-          ReviewSteps(),
-          SizedBox(height: 24),
-          ApplicationSubmittedNotice(),
-          SizedBox(height: 24),
-          HomeProfileCard(),
-          SizedBox(height: 24),
-          ReviewFaq(),
+          if (previewQuiz)
+            QuizRequiredBanner(
+              name: HomePreviewData.name,
+              expiresAt: previewAttempt?.expiresAt,
+              onOpen: () => openPreviewQuiz(context, attempt: previewAttempt),
+            )
+          else
+            const ApplicationReviewBanner(),
+          const SizedBox(height: 24),
+          ReviewSteps(quiz: previewQuiz),
+          // The rest of the sample is about a submitted application.
+          if (!previewQuiz) ...const [
+            SizedBox(height: 24),
+            ApplicationSubmittedNotice(),
+            SizedBox(height: 24),
+            HomeProfileCard(),
+            SizedBox(height: 24),
+            ReviewFaq(),
+          ],
         ],
       );
     }

@@ -1,8 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/qader_design.dart';
+import '../../../../core/widgets/spaced_column.dart';
+import '../../../application_quiz/presentation/preview/open_preview_quiz.dart';
 import '../profile_copy.dart';
 import 'profile_setup_header.dart';
 
@@ -12,8 +15,13 @@ class ProfileSetupConfirmation extends StatelessWidget {
     super.key,
     required this.connected,
     required this.onBack,
+    this.quiz = false,
   });
   final bool connected;
+
+  /// The talent's quiz comes next: offers it here, before the home. Never
+  /// opened by itself, because its one attempt is timed.
+  final bool quiz;
   final VoidCallback onBack;
 
   @override
@@ -23,12 +31,28 @@ class ProfileSetupConfirmation extends StatelessWidget {
         left: 16,
         right: 16,
         bottom: 24,
-        child: DefaultButton.compact(
-          text: pc(context, connected ? 'Go to Home' : 'Preview Home'),
-          onPressed: () => connected
-              ? context.go(AppRouter.home)
-              : context.go('${AppRouter.home}?preview=true&role=talent'),
-        ),
+        child: quiz
+            ? SpacedColumn(
+                gap: 12,
+                children: [
+                  DefaultButton.compact(
+                    text: 'quiz_banner_button'.tr(context: context),
+                    onPressed: () => openPreviewQuiz(context),
+                  ),
+                  DefaultButton.compact(
+                    isOutlined: true,
+                    text: 'quiz_later'.tr(context: context),
+                    onPressed: () =>
+                        context.go(AppRouter.homePreview(quiz: true)),
+                  ),
+                ],
+              )
+            : DefaultButton.compact(
+                text: pc(context, connected ? 'Go to Home' : 'Preview Home'),
+                onPressed: () => context.go(
+                  connected ? AppRouter.home : AppRouter.homePreview(),
+                ),
+              ),
       ),
       Padding(
         padding: const EdgeInsets.all(16),
@@ -70,12 +94,14 @@ class ProfileSetupConfirmation extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                pc(
-                  context,
-                  connected
-                      ? 'Your profile information has been saved successfully.'
-                      : "Your talent profile has been submitted successfully, We'll review it and get back to you shortly.",
-                ),
+                quiz
+                    ? 'quiz_profile_submitted'.tr(context: context)
+                    : pc(
+                        context,
+                        connected
+                            ? 'Your profile information has been saved successfully.'
+                            : "Your talent profile has been submitted successfully, We'll review it and get back to you shortly.",
+                      ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 14,

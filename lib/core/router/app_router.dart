@@ -25,6 +25,10 @@ abstract class AppRouter {
   static const talentProfile = '/talent-profile';
   static const profileReview = '/profile-review';
   static const profileReport = '/profile-report';
+
+  /// The quiz of one talent application (`?application=`). Built ahead of the
+  /// API's response examples, so only the preview opens it for now.
+  static const quiz = '/quiz';
   static const notifications = '/notifications';
   static const settings = '/settings';
 
@@ -48,6 +52,14 @@ abstract class AppRouter {
     if (!preview) return path;
     return '$path${path.contains('?') ? '&' : '?'}preview=true';
   }
+
+  /// The signed-out design preview of the talent home; [quiz] shows it while
+  /// the application waits for the quiz.
+  static String homePreview({bool quiz = false}) =>
+      '$home?preview=true&role=talent${quiz ? '&quiz=true' : ''}';
+
+  static String quizOf(int applicationId, {bool preview = false}) =>
+      withPreview('$quiz?application=$applicationId', preview);
 
   static String dashboardOf(String workspaceId, {bool preview = false}) =>
       withPreview(

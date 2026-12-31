@@ -26,12 +26,20 @@ import '../../domain/repositories/profile_edit_repository.dart';
 import '../../../../core/di/maybe_read.dart';
 
 class ProfileSetupView extends StatefulWidget {
-  const ProfileSetupView({super.key, this.seed, this.edit = false});
+  const ProfileSetupView({
+    super.key,
+    this.seed,
+    this.edit = false,
+    this.previewQuiz = false,
+  });
   final ProfileSetupSeed? seed;
 
   /// Edit an existing profile: the same forms, loaded from and saved to
   /// `/talent/profile`. Pops with `true` once the last step is saved.
   final bool edit;
+
+  /// The offline preview of a profile that is followed by a quiz.
+  final bool previewQuiz;
   @override
   State<ProfileSetupView> createState() => _ProfileSetupViewState();
 }
@@ -281,6 +289,7 @@ class _ProfileSetupViewState extends State<ProfileSetupView> {
                   : draft.step == 4
                   ? ProfileSetupConfirmation(
                       connected: draft.isConnected,
+                      quiz: widget.previewQuiz && !draft.isConnected,
                       onBack: _back,
                     )
                   : SingleChildScrollView(

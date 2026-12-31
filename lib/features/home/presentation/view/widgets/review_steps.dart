@@ -2,8 +2,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/widgets/qader_design.dart';
 
+/// The stages of an application with the first one active: "Under Review", or
+/// the quiz before it when [quiz] is set.
 class ReviewSteps extends StatelessWidget {
-  const ReviewSteps({super.key});
+  const ReviewSteps({super.key, this.quiz = false});
+  final bool quiz;
+
+  static const _review = ['under_review', 'interviews', 'accepted'];
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SizedBox(
@@ -11,31 +17,37 @@ class ReviewSteps extends StatelessWidget {
       child: Stack(
         children: [
           PositionedDirectional(
-            start: constraints.maxWidth * .148,
-            end: constraints.maxWidth * .137,
+            start: constraints.maxWidth * (quiz ? .125 : .148),
+            end: constraints.maxWidth * (quiz ? .125 : .137),
             top: 34,
-            child: const Row(
+            child: Row(
               children: [
-                Expanded(
+                const Expanded(
                   child: SizedBox(
                     height: 1,
                     child: QaderAsset('step_line_active'),
                   ),
                 ),
-                Expanded(
-                  child: SizedBox(
-                    height: 1,
-                    child: QaderAsset('step_line_pending'),
+                for (var i = 0; i < (quiz ? 2 : 1); i++)
+                  const Expanded(
+                    child: SizedBox(
+                      height: 1,
+                      child: QaderAsset('step_line_pending'),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              for (final key in ['under_review', 'interviews', 'accepted'])
+              for (final (i, key) in [
+                if (quiz) 'quiz_title',
+                ..._review,
+              ].indexed)
                 Flexible(
+                  // Four labels only line up with the circles in equal columns.
+                  fit: quiz ? FlexFit.tight : FlexFit.loose,
                   child: Column(
                     children: [
                       FittedBox(
@@ -45,10 +57,10 @@ class ReviewSteps extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.5,
-                            fontWeight: key == 'under_review'
+                            fontWeight: i == 0
                                 ? FontWeight.w700
                                 : FontWeight.w400,
-                            color: key == 'under_review'
+                            color: i == 0
                                 ? QaderDesign.primary
                                 : AppColors.neutral500,
                           ),
@@ -56,7 +68,7 @@ class ReviewSteps extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       QaderAsset(
-                        key == 'under_review' ? 'step_active' : 'step_pending',
+                        i == 0 ? 'step_active' : 'step_pending',
                         width: 24,
                         height: 24,
                       ),
