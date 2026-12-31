@@ -150,7 +150,10 @@ class HiringOfferCard extends StatelessWidget {
           const Divider(height: 24, color: AppColors.neutral200),
           for (final (label, value) in [
             ('hiring_work_mode_inline', hiringCode(context, offer.workMode)),
-            ('hiring_notice_period_inline', hiringNotice(context, offer)),
+            (
+              'hiring_notice_period_inline',
+              hiringNotice(context, offer.noticePeriod, offer.noticeDays),
+            ),
             (
               'hiring_sent_inline',
               offer.sentAt == null
@@ -191,19 +194,28 @@ class HiringStatusBanner extends StatelessWidget {
         icon: Icons.cancel_outlined,
         body: 'hiring_cancelled_banner'.tr(context: context),
       ),
-      HiringItemStatus.talentRejected => HiringNotice(
+      HiringItemStatus.talentRejected ||
+      HiringItemStatus.clientRejected => HiringNotice(
         tone: HiringTone.danger,
         icon: Icons.cancel,
-        title: 'hiring_talent_rejected'.tr(context: context),
+        title:
+            (item.status == HiringItemStatus.clientRejected
+                    ? 'hiring_client_rejected'
+                    : 'hiring_talent_rejected')
+                .tr(context: context),
         titleColor: AppColors.red600,
-        body: item.closedAt == null
-            ? null
-            : 'hiring_closed_on'.tr(
-                context: context,
-                namedArgs: {
-                  'date': DateFormat.yMMMd(locale).format(item.closedAt!),
-                },
-              ),
+        body: [
+          if (item.closedAt case final closedAt?)
+            'hiring_closed_on'.tr(
+              context: context,
+              namedArgs: {'date': DateFormat.yMMMd(locale).format(closedAt)},
+            ),
+          if (item.rejectionReason.isNotEmpty)
+            'hiring_rejection_reason'.tr(
+              context: context,
+              namedArgs: {'reason': item.rejectionReason},
+            ),
+        ].join('\n'),
       ),
       _ => const SizedBox.shrink(),
     };

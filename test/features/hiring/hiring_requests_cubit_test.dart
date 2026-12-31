@@ -43,6 +43,31 @@ HiringRequestList _list(String code) => HiringRequestList(
 );
 
 void main() {
+  test('the workspace name shows without holding the list', () async {
+    final repo = _Repo();
+    var reads = 0;
+    final cubit = HiringRequestsCubit(
+      repo,
+      '3',
+      readWorkspaceName: () async => ++reads == 1 ? '' : 'Acme',
+    );
+    addTearDown(cubit.close);
+    unawaited(cubit.load());
+    repo.answers.last.complete(Right(_list('A')));
+    await pumpEventQueue();
+    expect(cubit.state.list?.requests.single.code, 'A');
+    expect(cubit.state.workspaceName, isEmpty);
+
+    // Unknown the first time, it is asked for again, then kept.
+    unawaited(cubit.load());
+    await pumpEventQueue();
+    expect(cubit.state.workspaceName, 'Acme');
+    repo.answers.last.complete(Right(_list('B')));
+    await pumpEventQueue();
+    unawaited(cubit.load());
+    expect((cubit.state.workspaceName, reads), ('Acme', 2));
+  });
+
   test('typing searches once, after a pause', () async {
     final repo = _Repo();
     final cubit = HiringRequestsCubit(repo, '3');

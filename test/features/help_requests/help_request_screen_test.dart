@@ -133,6 +133,14 @@ void main() {
     expect(find.text('Tell us what you need'), findsNothing);
     await capture(tester, 'help_request');
 
+    // Cancel sends nothing and goes back to the dashboard.
+    expect(find.textContaining('within 1 business day'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HelpRequestView), findsNothing);
+    await tester.tap(find.text('Request Assistance'));
+    await tester.pumpAndSettle();
+
     // Nothing is sent before the form is filled.
     await tester.tap(find.text('Submit Request'));
     await tester.pumpAndSettle();

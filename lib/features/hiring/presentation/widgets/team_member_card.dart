@@ -181,8 +181,13 @@ class _TeamMemberCardState extends State<TeamMemberCard> {
                   ),
                 ),
               ),
-            if (candidate.noticePeriod.isNotEmpty)
-              HiringInlineFact('hiring_notice_period', candidate.noticePeriod),
+            if (hiringNotice(
+                  context,
+                  candidate.noticePeriod,
+                  candidate.noticeDays,
+                )
+                case final notice when notice.isNotEmpty)
+              HiringInlineFact('hiring_notice_period', notice),
           ],
         ),
         const SizedBox(height: 12),

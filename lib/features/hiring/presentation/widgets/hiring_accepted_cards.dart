@@ -87,7 +87,12 @@ class HiringAcceptedCards extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 12,
                 children: [
-                  Expanded(child: HiringFact('hiring_phone', contact.phone)),
+                  Expanded(
+                    child: HiringFact(
+                      'hiring_phone',
+                      hiringPhone(contact.phone),
+                    ),
+                  ),
                   Expanded(
                     child: HiringFact('hiring_country', contact.location),
                   ),

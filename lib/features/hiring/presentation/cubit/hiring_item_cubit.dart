@@ -75,7 +75,7 @@ class HiringItemCubit extends Cubit<HiringItemState> {
   Future<(List<ReplacementSuggestion>, HiredTalent?)> _followUp(
     HiringItem item,
   ) async => switch (item.status) {
-    HiringItemStatus.talentRejected => (
+    HiringItemStatus.talentRejected || HiringItemStatus.clientRejected => (
       (await _repository.suggestedReplacements(
         workspaceId,
         itemId,

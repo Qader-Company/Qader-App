@@ -21,15 +21,23 @@ class HiringRequestsView extends StatelessWidget {
     super.key,
     required this.repository,
     required this.workspaceId,
+    this.workspaceName,
     this.preview = false,
   });
   final HiringRepository repository;
+
+  /// Reads the open workspace's name; empty when unknown.
+  final Future<String> Function()? workspaceName;
   final String workspaceId;
   final bool preview;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => HiringRequestsCubit(repository, workspaceId)..load(),
+    create: (_) => HiringRequestsCubit(
+      repository,
+      workspaceId,
+      readWorkspaceName: workspaceName,
+    )..load(),
     child: Builder(
       builder: (context) => HiringPage(
         workspaceId: workspaceId,
@@ -197,18 +205,24 @@ class _HeaderState extends State<_Header> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        if (widget.workspaceName.isNotEmpty)
-          Text(
-            'hiring_active_workspace_name'.tr(
-              context: context,
-              namedArgs: {'name': widget.workspaceName},
-            ),
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.neutral600,
-            ),
-          ),
+        BlocSelector<HiringRequestsCubit, HiringRequestsState, String>(
+          selector: (state) => widget.workspaceName.isEmpty
+              ? state.workspaceName
+              : widget.workspaceName,
+          builder: (context, name) => name.isEmpty
+              ? const SizedBox.shrink()
+              : Text(
+                  'hiring_active_workspace_name'.tr(
+                    context: context,
+                    namedArgs: {'name': name},
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: AppColors.neutral600,
+                  ),
+                ),
+        ),
         const SizedBox(height: 12),
         TextField(
           controller: _search,

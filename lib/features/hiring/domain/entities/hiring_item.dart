@@ -5,12 +5,18 @@ enum HiringItemStatus {
   onHold,
   cancelled,
   talentRejected,
+
+  /// The client turned the talent down.
+  clientRejected,
   waitingForTimes,
   interviewScheduled,
-  interviewCancelledByTalent,
+  interviewCancelled,
   interviewCompleted,
   accepted,
 }
+
+/// Who asked for an interview to be cancelled.
+enum HiringParty { client, talent }
 
 /// The three steps of "Hiring Progress".
 enum HiringStep { offer, interview, accepted }
@@ -39,6 +45,7 @@ class HiringItem {
     this.contractCode = '',
     this.interviewRequired = false,
     this.closedAt,
+    this.rejectionReason = '',
     this.interview,
     this.cancellation,
     this.contact,
@@ -70,8 +77,11 @@ class HiringItem {
   final HiringItemStatus status;
   final HiringOffer offer;
 
-  /// When the talent turned the offer down.
+  /// When the talent or the client turned the other down.
   final DateTime? closedAt;
+
+  /// Why the client turned the talent down.
+  final String rejectionReason;
   final HiringInterview? interview;
   final HiringCancellation? cancellation;
   final HiringContact? contact;
@@ -88,14 +98,18 @@ class HiringItem {
     HiringItemStatus.onHold ||
     HiringItemStatus.cancelled ||
     HiringItemStatus.talentRejected => HiringStep.offer,
+    HiringItemStatus.clientRejected when interview == null => HiringStep.offer,
     HiringItemStatus.accepted => HiringStep.accepted,
     _ => HiringStep.interview,
   };
 
   /// The process ended at [step] without a hire.
-  bool get failed =>
-      status == HiringItemStatus.cancelled ||
-      status == HiringItemStatus.talentRejected;
+  bool get failed => status == HiringItemStatus.cancelled || rejected;
+
+  /// One side turned the other down, so a replacement can be picked.
+  bool get rejected =>
+      status == HiringItemStatus.talentRejected ||
+      status == HiringItemStatus.clientRejected;
 
   /// Still running: it can be put on hold or cancelled.
   bool get active => !failed && status != HiringItemStatus.accepted;
@@ -148,6 +162,7 @@ class HiringInterview {
     this.meetingType = '',
     this.meetingLink = '',
     this.cancelReason = '',
+    this.cancelledBy,
   });
   final String id;
   final DateTime startsAt;
@@ -158,6 +173,9 @@ class HiringInterview {
   final String meetingType;
   final String meetingLink;
   final String cancelReason;
+
+  /// Who [cancelReason] is from; `null` when the backend names neither side.
+  final HiringParty? cancelledBy;
 
   int get minutes => endsAt.difference(startsAt).inMinutes;
 }

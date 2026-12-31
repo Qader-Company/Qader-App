@@ -15,6 +15,7 @@ const previewTeam = HiringTeam(
       salaryMinimum: 5500,
       salaryMaximum: 7000,
       salaryCurrency: r'$',
+      salaryCurrencyName: 'USD (United States Dollars)',
       noticePeriod: '1 week',
       terms: HiringTerms(contractType: 'managed', monthlyOffer: 6500),
     ),
@@ -27,6 +28,7 @@ const previewTeam = HiringTeam(
       salaryMinimum: 6000,
       salaryMaximum: 7500,
       salaryCurrency: r'$',
+      salaryCurrencyName: 'USD (United States Dollars)',
       noticePeriod: '2 weeks',
       terms: HiringTerms(contractType: 'managed', monthlyOffer: 7000),
     ),
@@ -39,6 +41,7 @@ const previewTeam = HiringTeam(
       salaryMinimum: 3500,
       salaryMaximum: 4500,
       salaryCurrency: r'$',
+      salaryCurrencyName: 'USD (United States Dollars)',
       noticePeriod: '1 month',
       terms: HiringTerms(
         contractType: 'one_time',
@@ -86,6 +89,7 @@ HiringItem previewItem(HiringItemStatus status) {
     meetingType: 'Online Video Call',
     meetingLink: 'https://meet.example.com/qdr-9102',
     cancelReason: 'Scheduling conflict with another commitment',
+    cancelledBy: HiringParty.talent,
   );
   return HiringItem(
     id: status.name,
@@ -115,10 +119,14 @@ HiringItem previewItem(HiringItemStatus status) {
       workingHours: '9:00 AM – 6:00 PM',
     ),
     closedAt: DateTime(2025, 6, 15),
+    rejectionReason: status == HiringItemStatus.clientRejected
+        ? 'Looking for more backend experience'
+        : '',
     interview: switch (status) {
       HiringItemStatus.interviewScheduled ||
-      HiringItemStatus.interviewCancelledByTalent ||
-      HiringItemStatus.interviewCompleted => interview,
+      HiringItemStatus.interviewCancelled ||
+      HiringItemStatus.interviewCompleted ||
+      HiringItemStatus.clientRejected => interview,
       _ => null,
     },
     cancellation: status == HiringItemStatus.cancelled

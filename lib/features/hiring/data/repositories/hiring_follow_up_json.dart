@@ -20,8 +20,6 @@ abstract final class HiringFollowUpJson {
     final id = _id(json['id']);
     if (id == null) return null;
     final salary = _map(json['indicative_salary']);
-    final currency = _map(salary['currency']);
-    final symbol = _string(currency['symbol']);
     return ReplacementSuggestion(
       talentId: id,
       code: _string(json['talent_code']),
@@ -29,7 +27,7 @@ abstract final class HiringFollowUpJson {
       noticeDays: _num(json['notice_period_days'])?.toInt(),
       salaryMin: _num(salary['minimum']),
       salaryMax: _num(salary['maximum']),
-      currency: symbol.isNotEmpty ? symbol : _string(currency['code']),
+      currency: _currency(salary['currency']),
     );
   }
 
@@ -48,12 +46,20 @@ abstract final class HiringFollowUpJson {
         fullName: _string(talent['full_name']),
         email: _string(talent['email']),
         phone: phone,
+        location: _string(talent['location']),
         linkedIn: _string(talent['linkedin_url']),
       ),
       salary: _num(salary['amount']),
-      currency: _string(_map(salary['currency'])['code']),
+      currency: _currency(salary['currency']),
       startDate: DateTime.tryParse(_string(json['start_date'])),
     );
+  }
+
+  /// The symbol (`$`), or the code when there is none.
+  static String _currency(Object? raw) {
+    final currency = _map(raw);
+    final symbol = _string(currency['symbol']);
+    return symbol.isNotEmpty ? symbol : _string(currency['code']);
   }
 
   static Map<String, dynamic> _map(Object? value) =>

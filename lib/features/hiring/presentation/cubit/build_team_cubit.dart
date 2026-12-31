@@ -40,6 +40,9 @@ class BuildTeamState {
   /// Symbol of the offers' currency.
   String get currency => team?.currency ?? '';
 
+  /// The same currency in words.
+  String get currencyName => team?.currencyName ?? '';
+
   bool get allChecked {
     final team = this.team;
     return team != null &&

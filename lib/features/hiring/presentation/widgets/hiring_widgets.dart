@@ -13,6 +13,10 @@ String hiringMoney(num amount, String currency, {bool cents = false}) =>
 final _isolate = String.fromCharCode(0x2066);
 final _popIsolate = String.fromCharCode(0x2069);
 
+/// A phone number reads left to right in Arabic too, its `+` first.
+String hiringPhone(String phone) =>
+    phone.isEmpty ? '' : '$_isolate$phone$_popIsolate';
+
 /// `$6,500 /mo`.
 String hiringMonthly(BuildContext context, num amount, String currency) =>
     'hiring_per_month'.tr(

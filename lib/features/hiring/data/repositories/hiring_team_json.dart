@@ -34,6 +34,8 @@ abstract final class HiringTeamJson {
     final salary = _map(json['indicative_salary']);
     final currency = _map(salary['currency']);
     final symbol = _string(currency['symbol']);
+    final code = _string(currency['code']);
+    final currencyName = _string(currency['name']);
     final image = _string(json['image']);
     return HiringCandidate(
       talentId: id,
@@ -44,7 +46,9 @@ abstract final class HiringTeamJson {
       yearsOfExperience: _num(json['years_of_experience'])?.toInt(),
       salaryMinimum: _num(salary['minimum']),
       salaryMaximum: _num(salary['maximum']),
-      salaryCurrency: symbol.isNotEmpty ? symbol : _string(currency['code']),
+      salaryCurrency: symbol.isNotEmpty ? symbol : code,
+      salaryCurrencyName: currencyName.isEmpty ? code : '$code ($currencyName)',
+      noticeDays: _num(json['notice_period_days'])?.toInt(),
       terms: terms,
     );
   }

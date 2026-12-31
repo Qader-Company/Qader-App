@@ -2,7 +2,9 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/helpers/validators.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_home_header.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/client_drawer.dart';
@@ -54,7 +56,11 @@ class HelpRequestView extends StatelessWidget {
                       before.sending != now.sending,
                   builder: (context, state) {
                     if (state.options case final options?) {
-                      return _Form(options: options, sending: state.sending);
+                      return _Form(
+                        options: options,
+                        sending: state.sending,
+                        onCancel: () => _leave(context),
+                      );
                     }
                     if (state.failure case final failure?) {
                       return HelpRequestFailure(
@@ -86,17 +92,29 @@ class HelpRequestView extends StatelessWidget {
       return;
     }
     await showHelpRequestSent(context);
-    // The request is with Qader now: back to where the client came from.
-    if (context.mounted && Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
+    // The request is with Qader now.
+    if (context.mounted) _leave(context);
+  }
+
+  /// Back to where the client came from; a link can open this page alone.
+  void _leave(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRouter.dashboardOf(workspaceId, preview: preview));
     }
   }
 }
 
 class _Form extends StatefulWidget {
-  const _Form({required this.options, required this.sending});
+  const _Form({
+    required this.options,
+    required this.sending,
+    required this.onCancel,
+  });
   final HelpRequestOptions options;
   final bool sending;
+  final VoidCallback onCancel;
   @override
   State<_Form> createState() => _FormState();
 }
@@ -157,11 +175,11 @@ class _FormState extends State<_Form> {
     return Form(
       key: _form,
       autovalidateMode: _validate,
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 16),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 3, 16, 32),
+            sliver: SliverList.list(
               children: [
                 Text(
                   t('help_request_title'),
@@ -251,13 +269,41 @@ class _FormState extends State<_Form> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 16),
-            child: DefaultButton.compact(
-              height: 44,
-              text: t('help_request_submit'),
-              isLoading: widget.sending,
-              onPressed: _submit,
+          // At the bottom of the page, or after the fields when they fill it.
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DefaultButton.compact(
+                    height: 44,
+                    text: t('help_request_submit'),
+                    isLoading: widget.sending,
+                    onPressed: _submit,
+                  ),
+                  const SizedBox(height: 16),
+                  DefaultButton.compact(
+                    height: 44,
+                    isOutlined: true,
+                    color: AppColors.neutral300,
+                    textColor: QaderDesign.ink,
+                    text: t('cancel'),
+                    onPressed: widget.sending ? null : widget.onCancel,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    t('help_request_note'),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      height: 1.5,
+                      color: AppColors.neutral600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

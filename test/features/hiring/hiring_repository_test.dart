@@ -56,7 +56,7 @@ const _list = <String, Object?>{
         'progress': 0,
         'status_counts': <String, Object?>{},
         'available_actions': ['view'],
-        'submitted_at': '2026-12-02T09:38:14.000000Z',
+        'submitted_at': '2026-12-05T10:00:00.000000Z',
         'created_at': '2026-12-02T09:38:14.000000Z',
       },
     ],
@@ -193,7 +193,7 @@ void main() {
     expect(item.stage, HiringRequestStage.interviewScheduling);
     expect(item.statusLabel, 'Interview');
     expect(item.salary, 26500);
-    expect(item.currency, 'EGP');
+    expect(item.currency, 'E£');
     expect(item.contractType, 'Managed Contract');
     expect(item.interviewRequired, isTrue);
   });
@@ -248,6 +248,63 @@ void main() {
       await status(_item(interview: {..._interview, 'status': 'confirmed'})),
       HiringItemStatus.interviewScheduled,
     );
+  });
+
+  // Request 36 on the test server (2026-12-28): no `rejected_at` or
+  // `rejected_by`, only the client's decision.
+  test('tells the client turning a talent down from the talent', () async {
+    final api = _Api(
+      _request({
+        ..._item(status: 'rejected'),
+        'client_decision': 'reject',
+        'client_decision_reason': 'Skills',
+        'client_decided_at': '2026-12-14T13:01:39.000000Z',
+        'rejected_at': null,
+      }),
+    );
+    final item = (await ApiHiringRepository(
+      api,
+    ).item('3', '36', '17')).getOrThrow();
+    expect(item.status, HiringItemStatus.clientRejected);
+    expect((item.step, item.failed), (HiringStep.interview, true));
+    expect(item.rejectionReason, 'Skills');
+    expect(item.closedAt, DateTime.utc(2026, 12, 14, 13, 1, 39).toLocal());
+  });
+
+  test('a cancelled interview names who asked for it', () async {
+    Future<HiringInterview> read(Map<String, Object?> responses) async =>
+        (await ApiHiringRepository(
+          _Api(
+            _request(
+              _item(
+                interview: {..._interview, 'status': 'cancelled', ...responses},
+              ),
+            ),
+          ),
+        ).item('3', '36', '17')).getOrThrow().interview!;
+    const change = {'status': 'change_requested', 'reason': 'Travel'};
+    const pending = {'status': 'pending', 'reason': null};
+
+    final talent = await read({
+      'talent_response': change,
+      'client_response': pending,
+    });
+    expect(
+      (talent.cancelledBy, talent.cancelReason),
+      (HiringParty.talent, 'Travel'),
+    );
+    final client = await read({
+      'talent_response': pending,
+      'client_response': change,
+    });
+    expect(
+      (client.cancelledBy, client.cancelReason),
+      (HiringParty.client, 'Travel'),
+    );
+    final unknown = await read({'client_response': null});
+    expect((unknown.cancelledBy, unknown.cancelReason), (null, ''));
+    // Times are shown in the phone's zone, and say which.
+    expect(unknown.timeZone, matches(RegExp(r'^GMT[+-]\d{1,2}(:\d{2})?$')));
   });
 
   test('a missing talent or an odd answer is a failure', () async {
@@ -453,7 +510,8 @@ void main() {
         'https://linkedin.com/in/demo-talent',
       ),
     );
-    expect((hired.salary, hired.currency), (6500, 'USD'));
+    expect(contact.location, 'Cairo, Egypt');
+    expect((hired.salary, hired.currency), (6500, r'$'));
     expect(hired.startDate, DateTime(2027, 1, 15));
 
     api.failure = const ServerFailure(message: 'Not found', statusCode: 404);

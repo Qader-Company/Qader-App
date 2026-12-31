@@ -55,7 +55,9 @@ class HiringCandidate {
     this.salaryMinimum,
     this.salaryMaximum,
     this.salaryCurrency = '',
+    this.salaryCurrencyName = '',
     this.noticePeriod = '',
+    this.noticeDays,
     this.terms = const HiringTerms(),
   });
   final String talentId;
@@ -69,7 +71,13 @@ class HiringCandidate {
 
   /// Symbol of the indicative salary's currency; the offer is in it too.
   final String salaryCurrency;
+
+  /// The same currency in words: "USD (US Dollar)".
+  final String salaryCurrencyName;
+
+  /// Ready text (preview); the API gives [noticeDays].
   final String noticePeriod;
+  final int? noticeDays;
 
   /// What the form starts with.
   final HiringTerms terms;
@@ -106,6 +114,8 @@ class HiringTeam {
   /// The offers' currency: the squad's salaries share one in practice.
   String get currency =>
       candidates.isEmpty ? '' : candidates.first.salaryCurrency;
+  String get currencyName =>
+      candidates.isEmpty ? '' : candidates.first.salaryCurrencyName;
 
   ContractTypeOption? contractType(String? value) {
     for (final type in contractTypes) {

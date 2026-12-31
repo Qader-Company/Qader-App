@@ -32,14 +32,12 @@ class HiringInterviewCard extends StatelessWidget {
         'hiring_interview_scheduled',
         HiringTone.success,
       ),
-      HiringItemStatus.interviewCancelledByTalent => (
+      HiringItemStatus.interviewCancelled => (
         'hiring_interview_cancelled',
         HiringTone.danger,
       ),
-      HiringItemStatus.interviewCompleted => (
-        'hiring_interview_completed',
-        HiringTone.info,
-      ),
+      HiringItemStatus.interviewCompleted || HiringItemStatus.clientRejected =>
+        ('hiring_interview_completed', HiringTone.info),
       _ => ('hiring_waiting_for_times', HiringTone.info),
     };
     return HiringCard(
@@ -76,10 +74,11 @@ class HiringInterviewCard extends StatelessWidget {
           const _Waiting()
         else
           switch (item.status) {
-            HiringItemStatus.interviewCancelledByTalent => _Cancelled(
+            HiringItemStatus.interviewCancelled => _Cancelled(
               interview: interview,
             ),
-            HiringItemStatus.interviewCompleted => _Completed(
+            HiringItemStatus.interviewCompleted ||
+            HiringItemStatus.clientRejected => _Completed(
               item: item,
               interview: interview,
               onReject: onReject,
@@ -173,7 +172,11 @@ class _Cancelled extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'hiring_talent_cant_attend'.tr(context: context),
+                  switch (interview.cancelledBy) {
+                    HiringParty.talent => 'hiring_talent_cant_attend',
+                    HiringParty.client => 'hiring_client_cant_attend',
+                    null => 'hiring_interview_was_cancelled',
+                  }.tr(context: context),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -217,7 +220,8 @@ class _Completed extends StatelessWidget {
   final bool deciding;
 
   /// The backend says when a decision can be sent; the preview always can.
-  bool get _canDecide => item.actions?.contains('submit_decision') ?? true;
+  bool get _canDecide =>
+      !item.failed && (item.actions?.contains('submit_decision') ?? true);
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +257,8 @@ class _Completed extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'hiring_completed_hint'.tr(context: context),
+              (_canDecide ? 'hiring_completed_hint' : 'hiring_completed_only')
+                  .tr(context: context),
               style: const TextStyle(fontSize: 10, height: 1.5),
             ),
           ],

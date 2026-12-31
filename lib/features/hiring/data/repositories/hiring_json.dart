@@ -37,7 +37,7 @@ abstract final class HiringJson {
       oneTime: types
           .where((type) => type.isNotEmpty && type != _managed)
           .length,
-      createdAt: _date(json['submitted_at']) ?? _date(json['created_at']),
+      createdAt: _createdAt(json),
       items: [
         for (final item in items)
           if (_requestItem(item, completed: completed) case final value?) value,
@@ -69,7 +69,7 @@ abstract final class HiringJson {
       statusLabel: _string(json['status_label']),
       talents: _int(json['items_count']) ?? 0,
       progress: _progress(json['progress']),
-      createdAt: _date(json['submitted_at']) ?? _date(json['created_at']),
+      createdAt: _createdAt(json),
     );
   }
 
@@ -88,7 +88,7 @@ abstract final class HiringJson {
       stage: _stage(_string(json['status']), requestCompleted: completed),
       statusLabel: _string(json['status_label']),
       salary: _num(offer['salary_amount']) ?? 0,
-      currency: _string(_map(offer['currency'])['code']),
+      currency: _currency(offer['currency']),
       contractType: _string(_map(json['contract_configuration'])['name']),
       contractCode: _string(json['contract_type']),
       interviewRequired: json['interview_required'] == true,
@@ -101,13 +101,15 @@ abstract final class HiringJson {
     final offer = _map(json['offer']);
     final interview = _map(json['interview']);
     final cancelledAt = _date(json['cancelled_at']);
+    final status = _status(json, offer, interview);
+    final byClient = status == HiringItemStatus.clientRejected;
     return HiringItem(
       id: _id(json['id']) ?? '',
       requestId: requestId,
       talentId: _id(talent['id']) ?? '',
       talentCode: _string(talent['talent_code']),
       jobTitle: _string(_map(talent['job_title'])['name']),
-      status: _status(json, offer, interview),
+      status: status,
       workType: _string(offer['work_type']),
       workMode: _string(offer['work_mode']),
       location: _string(offer['work_location']),
@@ -116,7 +118,7 @@ abstract final class HiringJson {
       interviewRequired: json['interview_required'] == true,
       offer: HiringOffer(
         salary: _num(offer['salary_amount']) ?? 0,
-        currency: _string(_map(offer['currency'])['code']),
+        currency: _currency(offer['currency']),
         workMode: _string(offer['work_mode']),
         noticeDays: _int(offer['notice_period_days']),
         sentAt: _date(offer['sent_at']),
@@ -125,7 +127,10 @@ abstract final class HiringJson {
         startTime: _nullable(offer['work_start_time']),
         endTime: _nullable(offer['work_end_time']),
       ),
-      closedAt: _date(json['rejected_at']) ?? _date(offer['responded_at']),
+      closedAt:
+          _date(json['rejected_at']) ??
+          _date(byClient ? json['client_decided_at'] : offer['responded_at']),
+      rejectionReason: byClient ? _string(json['client_decision_reason']) : '',
       interview: _interview(interview),
       actions: [
         ..._strings(json['available_actions']),
@@ -145,13 +150,49 @@ abstract final class HiringJson {
     final start = _date(json['start']);
     final end = _date(json['end']);
     if (start == null || end == null) return null;
+    final (cancelledBy, cancelReason) = _cancelledBy(json);
     return HiringInterview(
       id: _id(json['id']) ?? '',
       startsAt: start,
       endsAt: end,
+      timeZone: _gmt(start.timeZoneOffset),
       meetingLink: _string(json['meeting_url']),
-      cancelReason: _string(_map(json['talent_response'])['reason']),
+      cancelReason: cancelReason,
+      cancelledBy: cancelledBy,
     );
+  }
+
+  /// Whoever answered the interview with a change request, and why.
+  static (HiringParty?, String) _cancelledBy(Map<String, dynamic> interview) {
+    for (final (party, key) in const [
+      (HiringParty.talent, 'talent_response'),
+      (HiringParty.client, 'client_response'),
+    ]) {
+      final response = _map(interview[key]);
+      if (_string(response['status']) == 'change_requested') {
+        return (party, _string(response['reason']));
+      }
+    }
+    return (null, '');
+  }
+
+  /// The day the client made the request, as the dashboard shows it; it can
+  /// be submitted later.
+  static DateTime? _createdAt(Map<String, dynamic> json) =>
+      _date(json['created_at']) ?? _date(json['submitted_at']);
+
+  /// The symbol (`$`), or the code when there is none.
+  static String _currency(Object? raw) {
+    final currency = _map(raw);
+    return _nullable(currency['symbol']) ?? _string(currency['code']);
+  }
+
+  /// `GMT+3`, `GMT+5:30`: dates are shown in the phone's time zone.
+  static String _gmt(Duration offset) {
+    final minutes = offset.inMinutes.abs();
+    final rest = minutes % 60;
+    return 'GMT${offset.isNegative ? '-' : '+'}${minutes ~/ 60}'
+        '${rest == 0 ? '' : ':${'$rest'.padLeft(2, '0')}'}';
   }
 
   /// Item `status`: pending, offer, interview, accepted, on_hold, rejected,
@@ -177,12 +218,14 @@ abstract final class HiringJson {
   ) => switch (_string(item['status'])) {
     'on_hold' => HiringItemStatus.onHold,
     'cancelled' => HiringItemStatus.cancelled,
+    'rejected' when _string(item['client_decision']) == 'reject' =>
+      HiringItemStatus.clientRejected,
     'rejected' => HiringItemStatus.talentRejected,
     'accepted' || 'completed' => HiringItemStatus.accepted,
     'interview' => switch (_string(interview['status'])) {
       'completed' => HiringItemStatus.interviewCompleted,
       'confirmed' || 'in_progress' => HiringItemStatus.interviewScheduled,
-      'cancelled' => HiringItemStatus.interviewCancelledByTalent,
+      'cancelled' => HiringItemStatus.interviewCancelled,
       _ => HiringItemStatus.waitingForTimes,
     },
     _ => switch (_string(offer['status'])) {

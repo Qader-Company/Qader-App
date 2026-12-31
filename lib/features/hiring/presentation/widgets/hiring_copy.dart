@@ -19,11 +19,10 @@ String hiringContract(BuildContext context, String name, String code) =>
     name.isNotEmpty || code.isEmpty ? name : hiringCode(context, code);
 
 /// "15 days", from the API's day count or the preview's text.
-String hiringNotice(BuildContext context, HiringOffer offer) {
-  if (offer.noticePeriod.isNotEmpty) return offer.noticePeriod;
-  final days = offer.noticeDays;
-  return days == null ? '' : 'hiring_days_count'.plural(days, context: context);
-}
+String hiringNotice(BuildContext context, String text, int? days) =>
+    text.isNotEmpty || days == null
+    ? text
+    : 'hiring_days_count'.plural(days, context: context);
 
 /// "Sunday – Thursday".
 String hiringWorkingDays(BuildContext context, HiringOffer offer) =>

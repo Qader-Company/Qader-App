@@ -71,14 +71,21 @@ class HiringItemHeader extends StatelessWidget {
             CircleAvatar(
               radius: 20,
               backgroundColor: AppColors.paleBlue,
-              child: Text(
-                item.initials,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: QaderDesign.primary,
-                ),
-              ),
+              // The API keeps the name private, so there are no initials.
+              child: item.initials.isEmpty
+                  ? const Icon(
+                      Icons.person_outline,
+                      size: 20,
+                      color: QaderDesign.primary,
+                    )
+                  : Text(
+                      item.initials,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: QaderDesign.primary,
+                      ),
+                    ),
             ),
             const SizedBox(width: 12),
             Expanded(

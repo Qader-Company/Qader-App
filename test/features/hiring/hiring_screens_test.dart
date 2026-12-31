@@ -24,6 +24,8 @@ import 'package:qader/features/hiring/presentation/view/hiring_request_view.dart
 import 'package:qader/features/hiring/presentation/cubit/hiring_requests_cubit.dart';
 import 'package:qader/features/hiring/presentation/view/hiring_requests_view.dart';
 import 'package:qader/features/talent_marketplace/presentation/view/marketplace_view.dart';
+import 'package:qader/features/workspaces/domain/entities/workspace.dart';
+import 'package:qader/features/workspaces/domain/repositories/workspaces_repository.dart';
 
 class _Translations extends AssetLoader {
   const _Translations();
@@ -240,7 +242,20 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await open('interviewCancelledByTalent');
+    // The client's own rejection ends at the interview, with the reason.
+    await open('clientRejected');
+    expect(find.text('Talent rejected the offer'), findsNothing);
+    expect(
+      find.text('You decided not to proceed with this talent'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Reason: Looking'), findsOneWidget);
+    await capture(tester, 'hiring_item_client_rejected');
+    await tester.scrollUntilVisible(find.text('Suggested Replacements'), 300);
+    expect(find.text('Proceed with Talent'), findsNothing);
+    expect(find.textContaining('decision below'), findsNothing);
+
+    await open('interviewCancelled');
     await tester.scrollUntilVisible(find.text('Current State'), 300);
     await capture(tester, 'hiring_item_interview_cancelled');
 
@@ -338,6 +353,8 @@ void main() {
     await preferences.saveToken('access');
     sl.unregister<HiringRepository>();
     sl.registerSingleton<HiringRepository>(const _OwnRequests());
+    sl.unregister<WorkspacesRepository>();
+    sl.registerSingleton<WorkspacesRepository>(_OwnWorkspace());
     // The squad comes from the repository, and Confirm creates the request.
     await go(tester, AppRouter.hiringTeamOf('3'));
     expect(find.byType(BuildTeamView), findsOneWidget);
@@ -354,6 +371,7 @@ void main() {
 
     await go(tester, AppRouter.hiringRequestsOf('3'));
     expect(find.text('HR-OWN-1'), findsOneWidget);
+    expect(find.text('Active Workspace: Own Workspace'), findsOneWidget);
     expect(find.text('HR-2024-001'), findsNothing);
     await tester.tap(find.text('HR-OWN-1'));
     await tester.pumpAndSettle();
@@ -388,6 +406,14 @@ class _EmptySquad extends PreviewHiringRepository {
   @override
   Future<Either<Failure, HiringTeam>> team(String workspaceId) async =>
       const Right(HiringTeam(candidates: []));
+}
+
+class _OwnWorkspace extends Fake implements WorkspacesRepository {
+  @override
+  Future<Either<Failure, List<Workspace>>> workspaces() async => const Right([
+    Workspace(id: '1', name: 'Other'),
+    Workspace(id: '3', name: 'Own Workspace'),
+  ]);
 }
 
 /// A client's own requests, as the API repository gives them.

@@ -202,6 +202,7 @@ class _FormState extends State<_Form> {
                 builder: (context, state) => TeamSummaryCard(
                   summary: state.summary,
                   currency: state.currency,
+                  currencyName: state.currencyName,
                   sending: state.sending,
                   onConfirm: _confirm,
                 ),

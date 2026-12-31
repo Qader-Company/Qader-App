@@ -14,6 +14,7 @@ class HiringRequestsState {
     this.status,
     this.from,
     this.to,
+    this.workspaceName = '',
   });
   final bool loading;
   final HiringRequestList? list;
@@ -23,6 +24,9 @@ class HiringRequestsState {
 
   /// Created between these days, both included.
   final DateTime? from, to;
+
+  /// Shown under the title once known.
+  final String workspaceName;
 
   HiringRequestsState _copyWith({
     required bool loading,
@@ -36,15 +40,22 @@ class HiringRequestsState {
     status: status,
     from: from,
     to: to,
+    workspaceName: workspaceName,
   );
 }
 
 /// The workspace's hiring requests, searched and filtered by the backend.
 class HiringRequestsCubit extends Cubit<HiringRequestsState> {
-  HiringRequestsCubit(this._repository, this._workspaceId)
-    : super(const HiringRequestsState(loading: true));
+  HiringRequestsCubit(
+    this._repository,
+    this._workspaceId, {
+    this.readWorkspaceName,
+  }) : super(const HiringRequestsState(loading: true));
   final HiringRepository _repository;
   final String _workspaceId;
+
+  /// The requests API leaves the workspace out; empty when unknown.
+  final Future<String> Function()? readWorkspaceName;
   Timer? _typing;
 
   /// Answers to an older search are dropped.
@@ -53,6 +64,7 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
   static const searchDelay = Duration(milliseconds: 400);
 
   Future<void> load() async {
+    if (state.workspaceName.isEmpty) unawaited(_loadWorkspaceName());
     final call = ++_latest;
     emit(state._copyWith(loading: true, list: state.list));
     final result = await _repository.requests(
@@ -70,6 +82,13 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
         (list) => state._copyWith(loading: false, list: list),
       ),
     );
+  }
+
+  /// Only a line under the title: the list does not wait for it.
+  Future<void> _loadWorkspaceName() async {
+    final name = await readWorkspaceName?.call() ?? '';
+    if (isClosed || name.isEmpty) return;
+    emit(_with(workspaceName: name));
   }
 
   /// Searches once the client stops typing.
@@ -99,6 +118,7 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
     String? search,
     HiringRequestStatus? Function()? status,
     (DateTime?, DateTime?) Function()? dates,
+    String? workspaceName,
   }) {
     final (from, to) = dates == null ? (state.from, state.to) : dates();
     return HiringRequestsState(
@@ -109,6 +129,7 @@ class HiringRequestsCubit extends Cubit<HiringRequestsState> {
       status: status == null ? state.status : status(),
       from: from,
       to: to,
+      workspaceName: workspaceName ?? state.workspaceName,
     );
   }
 

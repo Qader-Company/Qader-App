@@ -157,6 +157,12 @@ final List<RouteBase> clientRoutes = [
       key: _dataKey(state),
       repository: _hiring(context),
       workspaceId: _workspaceOf(state),
+      workspaceName: _signedIn
+          ? _workspaceName(
+              context.read<WorkspacesRepository>(),
+              _workspaceOf(state),
+            )
+          : null,
       preview: !_signedIn,
     ),
   ),
@@ -257,3 +263,17 @@ WorkspacesRepository _repository(BuildContext context, GoRouterState state) =>
     : PreviewWorkspacesRepository(
         empty: state.uri.queryParameters['empty'] == 'true',
       );
+
+/// Reads the name of workspace [id]; empty when it cannot be read.
+Future<String> Function() _workspaceName(
+  WorkspacesRepository repository,
+  String id,
+) => () async {
+  final result = await repository.workspaces();
+  return result.fold((_) => '', (workspaces) {
+    for (final workspace in workspaces) {
+      if (workspace.id == id) return workspace.name;
+    }
+    return '';
+  });
+};

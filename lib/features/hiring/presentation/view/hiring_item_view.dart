@@ -236,13 +236,13 @@ class _Item extends StatelessWidget {
             const SizedBox(height: 16),
             HiringWaitingNotice(item: item),
           ],
-          if (suggestions.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            HiringReplacements(
-              suggestions: suggestions,
-              onOpen: (suggestion) => _replace(context, suggestion),
-            ),
-          ],
+        ],
+        if (suggestions.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          HiringReplacements(
+            suggestions: suggestions,
+            onOpen: (suggestion) => _replace(context, suggestion),
+          ),
         ],
       ],
     );

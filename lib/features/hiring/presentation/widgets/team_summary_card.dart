@@ -12,6 +12,7 @@ class TeamSummaryCard extends StatelessWidget {
     super.key,
     required this.summary,
     required this.currency,
+    required this.currencyName,
     required this.onConfirm,
     this.sending = false,
   });
@@ -19,6 +20,9 @@ class TeamSummaryCard extends StatelessWidget {
 
   /// Symbol of the team's currency ($).
   final String currency;
+
+  /// The same currency in words, for the note under the amounts.
+  final String currencyName;
   final VoidCallback onConfirm;
 
   /// Creating the request.
@@ -67,7 +71,7 @@ class TeamSummaryCard extends StatelessWidget {
           child: Text(
             'hiring_amounts_in'.tr(
               context: context,
-              namedArgs: {'currency': currency},
+              namedArgs: {'currency': currencyName},
             ),
             textAlign: TextAlign.center,
             style: const TextStyle(

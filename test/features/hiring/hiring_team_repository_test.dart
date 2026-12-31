@@ -66,10 +66,16 @@ const _squad = <String, Object?>{
         'job_title': {'id': 4, 'name': 'QA Engineer'},
         'seniority_level': {'value': 'mid_level', 'label': 'Mid-Level'},
         'years_of_experience': '5',
+        'notice_period_days': '30',
         'indicative_salary': {
           'minimum': 20000,
           'maximum': 30000,
-          'currency': {'id': 1, 'code': 'EGP', 'symbol': 'E£'},
+          'currency': {
+            'id': 1,
+            'code': 'EGP',
+            'symbol': 'E£',
+            'name': 'Egyptian Pound',
+          },
         },
         'is_selected': false,
         'available_actions': ['view_profile'],
@@ -116,6 +122,8 @@ void main() {
     expect(talent.yearsOfExperience, 5);
     expect((talent.salaryMinimum, talent.salaryMaximum), (20000, 30000));
     expect(team.currency, 'E£');
+    expect(team.currencyName, 'EGP (Egyptian Pound)');
+    expect(talent.noticeDays, 30);
     // The only active contract is picked for the client.
     expect(talent.terms.contractType, 'managed');
 
