@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import '../../domain/entities/hiring_item.dart';
+import 'hiring_widgets.dart';
 
 /// The app's words for a backend code (`full_time` → "Full Time"). Text
 /// that is not a code (the preview's "Remote") comes back as it is.
@@ -23,6 +24,57 @@ String hiringNotice(BuildContext context, String text, int? days) =>
     text.isNotEmpty || days == null
     ? text
     : 'hiring_days_count'.plural(days, context: context);
+
+/// "7 years", "Male" and the like: the API's talent facts in the app's
+/// words, or the preview's ready texts. Empty when the talent gave none.
+({
+  String experience,
+  String gender,
+  String notice,
+  String relocate,
+  String salary,
+})
+hiringTalentFacts(BuildContext context, HiringItem item) {
+  final profile = item.profile;
+  if (profile == null) {
+    return (
+      experience: item.experience,
+      gender: item.gender,
+      notice: item.noticePeriod,
+      relocate: item.relocate,
+      salary: item.salaryRange,
+    );
+  }
+  final years = profile.years;
+  final genderKey = 'marketplace_gender_${profile.gender}';
+  final minimum = profile.salaryMinimum ?? profile.salaryMaximum;
+  final maximum = profile.salaryMaximum ?? minimum;
+  return (
+    experience: years == null
+        ? ''
+        : 'marketplace_years'.plural(years, context: context),
+    gender: genderKey.trExists(context: context)
+        ? genderKey.tr(context: context)
+        : '',
+    notice: hiringNotice(context, '', profile.noticeDays),
+    relocate: switch (profile.relocates) {
+      true => 'hiring_relocate_yes'.tr(context: context),
+      false => 'hiring_relocate_no'.tr(context: context),
+      null => '',
+    },
+    salary: minimum == null || maximum == null
+        ? ''
+        : minimum == maximum
+        ? hiringMonthly(context, minimum, profile.currency)
+        : 'hiring_salary_range'.tr(
+            context: context,
+            namedArgs: {
+              'min': hiringMoney(minimum, profile.currency),
+              'max': hiringMoney(maximum, profile.currency),
+            },
+          ),
+  );
+}
 
 /// "Sunday – Thursday".
 String hiringWorkingDays(BuildContext context, HiringOffer offer) =>

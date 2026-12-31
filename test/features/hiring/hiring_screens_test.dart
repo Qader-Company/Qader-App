@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/hiring/domain/entities/hiring_item.dart';
 import 'package:qader/features/hiring/domain/entities/hiring_request.dart';
 import 'package:qader/features/hiring/domain/entities/hiring_team.dart';
 import 'package:qader/features/hiring/domain/repositories/hiring_repository.dart';
@@ -341,6 +342,44 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a proposed interview time can be accepted or changed', (
+    tester,
+  ) async {
+    await start(tester);
+    final preferences = sl<AppPreferences>();
+    await preferences.setAccountRole('client');
+    await preferences.saveToken('access');
+    sl.unregister<HiringRepository>();
+    sl.registerSingleton<HiringRepository>(const _ProposedTime());
+    sl.unregister<WorkspacesRepository>();
+    sl.registerSingleton<WorkspacesRepository>(_OwnWorkspace());
+    for (final arabic in [false, true]) {
+      if (arabic) {
+        await tester.element(find.byType(MyApp)).setLocale(arabicLocale);
+      }
+      final suffix = arabic ? '_ar' : '';
+      await go(tester, AppRouter.hiringItemOf('3', '36', '17'));
+      if (!arabic) {
+        // The talent's facts, in the app's words.
+        for (final fact in ['7 years', 'Male', '30 days', 'Yes']) {
+          expect(find.text(fact), findsOneWidget);
+        }
+        expect(find.textContaining('5,000'), findsOneWidget);
+      }
+      await capture(tester, 'hiring_item_talent_facts$suffix');
+      final accept = find.text(arabic ? 'الموافقة على الموعد' : 'Accept Time');
+      await tester.scrollUntilVisible(accept, 300);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -200));
+      await capture(tester, 'hiring_item_proposed$suffix');
+      expect(
+        find.text(arabic ? 'طلب موعد جديد' : 'Request New Time'),
+        findsOneWidget,
+      );
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('signed-in clients get their own requests, never the samples', (
     tester,
   ) async {
@@ -397,6 +436,47 @@ void main() {
     expect(find.byType(MarketplaceView), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+}
+
+/// A talent whose interview time waits for the client, as the API gives it.
+class _ProposedTime extends PreviewHiringRepository {
+  const _ProposedTime();
+
+  @override
+  Future<Either<Failure, HiringItem>> item(
+    String workspaceId,
+    String requestId,
+    String itemId,
+  ) async => Right(
+    HiringItem(
+      id: itemId,
+      talentId: '54',
+      talentCode: 'QDR-S3PIU8JM',
+      jobTitle: 'Software Engineer',
+      seniority: 'Senior',
+      profile: const HiringTalentProfile(
+        years: 7,
+        gender: 'male',
+        noticeDays: 30,
+        relocates: true,
+        salaryMinimum: 5000,
+        salaryMaximum: 8000,
+        currency: r'$',
+      ),
+      workType: 'full_time',
+      workMode: 'hybrid',
+      location: 'Cairo, Egypt',
+      status: HiringItemStatus.waitingForTimes,
+      offer: const HiringOffer(salary: 6500, currency: r'$'),
+      interview: HiringInterview(
+        id: '11',
+        startsAt: DateTime(2027, 1, 5, 14),
+        endsAt: DateTime(2027, 1, 5, 15),
+        timeZone: 'GMT+2',
+      ),
+      actions: const ['accept_schedule', 'request_schedule_change'],
+    ),
+  );
 }
 
 /// A client whose squad is still empty.

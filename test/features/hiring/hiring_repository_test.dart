@@ -362,6 +362,13 @@ void main() {
       expect(api.body, {'reason': 'Travel'});
     });
 
+    test('accepting the proposed time goes to the interview', () async {
+      final result = await repository.acceptInterviewTime('3', '11');
+      expect(api.path, '$ws/hiring-interviews/11/accept-schedule');
+      expect(api.body, isNull);
+      expect(result.isError, isFalse);
+    });
+
     test('a refused action is a failure', () async {
       api.response = {'success': false};
       expect((await repository.resume('3', '17')).isError, isTrue);
@@ -370,6 +377,46 @@ void main() {
       expect(result.getErrorOrThrow().message, 'Not allowed.');
     });
   });
+
+  test(
+    "the item carries the talent's profile, empty fields left out",
+    () async {
+      // The test server's answers for requests 52 and 53.
+      Future<HiringItem> read(Map<String, Object?> talent) async {
+        final raw = _item();
+        raw['talent'] = {...raw['talent']! as Map<String, Object?>, ...talent};
+        final result = await ApiHiringRepository(
+          _Api(_request(raw)),
+        ).item('3', '36', '17');
+        return result.getOrThrow();
+      }
+
+      final full = await read({
+        'seniority_level': {'value': 'senior', 'label': 'Senior'},
+        'years_of_experience': '7',
+        'gender': 'male',
+        'notice_period_days': '30',
+        'willing_to_relocate': true,
+        'indicative_salary': {
+          'minimum': 5000,
+          'maximum': 8000,
+          'currency': {'id': 4, 'code': 'USD', 'symbol': r'$'},
+        },
+      });
+      expect(full.seniority, 'Senior');
+      final profile = full.profile!;
+      expect((profile.years, profile.noticeDays), (7, 30));
+      expect((profile.gender, profile.relocates), ('male', true));
+      expect((profile.salaryMinimum, profile.salaryMaximum), (5000, 8000));
+      expect(profile.currency, r'$');
+
+      final empty = await read({'gender': null, 'willing_to_relocate': null});
+      expect(empty.seniority, isEmpty);
+      expect(empty.profile!.gender, isEmpty);
+      expect(empty.profile!.relocates, isNull);
+      expect(empty.profile!.salaryMinimum, isNull);
+    },
+  );
 
   test('the item keeps the backend actions and the interview id', () async {
     final api = _Api(_request(_item()));

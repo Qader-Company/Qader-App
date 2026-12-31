@@ -93,6 +93,60 @@ void main() {
     // Other talents have none to show.
     expect(cubit.state.suggestions, isEmpty);
   });
+
+  test('accepting the time answers the talent\'s interview', () async {
+    final proposed = _Proposed();
+    final accepting = HiringItemCubit(
+      proposed,
+      workspaceId: '3',
+      requestId: '36',
+      itemId: '17',
+    );
+    addTearDown(accepting.close);
+    await accepting.load();
+    await accepting.run(HiringItemAction.acceptInterviewTime);
+    expect(proposed.accepted, '11');
+    expect(proposed.reads, 2, reason: 'the talent is read again');
+  });
+}
+
+class _Proposed extends PreviewHiringRepository {
+  String? accepted;
+  int reads = 0;
+
+  @override
+  Future<Either<Failure, HiringItem>> item(
+    String workspaceId,
+    String requestId,
+    String itemId,
+  ) async {
+    reads++;
+    return Right(
+      HiringItem(
+        id: itemId,
+        talentId: '54',
+        talentCode: 'QDR-1',
+        jobTitle: 'Software Engineer',
+        status: HiringItemStatus.waitingForTimes,
+        offer: const HiringOffer(salary: 1, currency: r'$'),
+        interview: HiringInterview(
+          id: '11',
+          startsAt: DateTime(2027, 1, 5, 14),
+          endsAt: DateTime(2027, 1, 5, 15),
+        ),
+        actions: const ['accept_schedule'],
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> acceptInterviewTime(
+    String workspaceId,
+    String interviewId,
+  ) async {
+    accepted = interviewId;
+    return const Right(null);
+  }
 }
 
 class _Rejected extends PreviewHiringRepository {

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/default_button.dart';
 import '../../../../core/widgets/qader_design.dart';
 import '../../domain/entities/hiring_item.dart';
+import '../cubit/hiring_item_cubit.dart';
+import 'hiring_interview_proposed.dart';
 import 'hiring_interview_scheduled.dart';
 import 'hiring_widgets.dart';
 
@@ -14,20 +16,29 @@ class HiringInterviewCard extends StatelessWidget {
     required this.onJoin,
     required this.onReject,
     required this.onProceed,
-    this.deciding = false,
+    required this.onAccept,
+    required this.onNewTime,
+    this.sending,
   });
   final HiringItem item;
   final VoidCallback onJoin;
+  final VoidCallback onAccept;
+  final VoidCallback onNewTime;
   final VoidCallback onReject;
   final VoidCallback onProceed;
 
-  /// The decision is on its way: the buttons wait.
-  final bool deciding;
+  /// The action on its way: the buttons wait.
+  final HiringItemAction? sending;
 
   @override
   Widget build(BuildContext context) {
     final interview = item.interview;
+    final proposed =
+        interview != null &&
+        (item.status == HiringItemStatus.waitingForTimes ||
+            item.canAcceptInterview);
     final (chipKey, tone) = switch (item.status) {
+      _ when proposed => ('hiring_interview_proposed', HiringTone.info),
       HiringItemStatus.interviewScheduled => (
         'hiring_interview_scheduled',
         HiringTone.success,
@@ -72,6 +83,15 @@ class HiringInterviewCard extends StatelessWidget {
         const SizedBox(height: 16),
         if (interview == null)
           const _Waiting()
+        else if (proposed)
+          HiringProposedInterview(
+            item: item,
+            interview: interview,
+            onAccept: onAccept,
+            onNewTime: onNewTime,
+            accepting: sending == HiringItemAction.acceptInterviewTime,
+            enabled: sending == null,
+          )
         else
           switch (item.status) {
             HiringItemStatus.interviewCancelled => _Cancelled(
@@ -83,7 +103,9 @@ class HiringInterviewCard extends StatelessWidget {
               interview: interview,
               onReject: onReject,
               onProceed: onProceed,
-              deciding: deciding,
+              deciding:
+                  sending == HiringItemAction.proceed ||
+                  sending == HiringItemAction.reject,
             ),
             _ => HiringScheduledInterview(
               item: item,

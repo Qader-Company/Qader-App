@@ -41,6 +41,7 @@ class HiringItem {
     this.workMode = '',
     this.location = '',
     this.salaryRange = '',
+    this.profile,
     this.contractType = '',
     this.contractCode = '',
     this.interviewRequired = false,
@@ -69,6 +70,9 @@ class HiringItem {
   final String workMode;
   final String location;
   final String salaryRange;
+
+  /// The API's talent facts; `null` in the preview, whose texts are ready.
+  final HiringTalentProfile? profile;
   final String contractType;
 
   /// Backend code of [contractType]: `managed` or `one_time`.
@@ -88,10 +92,13 @@ class HiringItem {
   final HiringContract? contract;
 
   /// The backend's `available_actions` (`hold`, `resume`, `cancel`,
-  /// `submit_decision`), with the interview's own (`request_schedule_change`)
-  /// added. `null` in the preview, where the screen derives them from
+  /// `submit_decision`), with the interview's own (`accept_schedule`,
+  /// `request_schedule_change`) added. `null` in the preview, where the screen derives them from
   /// [status].
   final List<String>? actions;
+
+  /// The client can agree to the proposed interview time.
+  bool get canAcceptInterview => actions?.contains('accept_schedule') ?? false;
 
   HiringStep get step => switch (status) {
     HiringItemStatus.awaitingResponse ||
@@ -113,6 +120,28 @@ class HiringItem {
 
   /// Still running: it can be put on hold or cancelled.
   bool get active => !failed && status != HiringItemStatus.accepted;
+}
+
+/// What the talent's own profile says. A field the talent left empty is
+/// `null` (or empty) and is not shown.
+class HiringTalentProfile {
+  const HiringTalentProfile({
+    this.years,
+    this.gender = '',
+    this.noticeDays,
+    this.relocates,
+    this.salaryMinimum,
+    this.salaryMaximum,
+    this.currency = '',
+  });
+  final int? years;
+
+  /// Backend code: `male` or `female`.
+  final String gender;
+  final int? noticeDays;
+  final bool? relocates;
+  final num? salaryMinimum, salaryMaximum;
+  final String currency;
 }
 
 class HiringOffer {

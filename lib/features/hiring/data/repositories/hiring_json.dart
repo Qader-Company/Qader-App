@@ -109,6 +109,8 @@ abstract final class HiringJson {
       talentId: _id(talent['id']) ?? '',
       talentCode: _string(talent['talent_code']),
       jobTitle: _string(_map(talent['job_title'])['name']),
+      seniority: _string(_map(talent['seniority_level'])['label']),
+      profile: _profile(talent),
       status: status,
       workType: _string(offer['work_type']),
       workMode: _string(offer['work_mode']),
@@ -143,6 +145,22 @@ abstract final class HiringJson {
               at: cancelledAt,
               reason: _string(json['cancellation_reason']),
             ),
+    );
+  }
+
+  static HiringTalentProfile _profile(Map<String, dynamic> talent) {
+    final salary = _map(talent['indicative_salary']);
+    return HiringTalentProfile(
+      years: _int(talent['years_of_experience']),
+      gender: _string(talent['gender']),
+      noticeDays: _int(talent['notice_period_days']),
+      relocates: switch (talent['willing_to_relocate']) {
+        final bool value => value,
+        _ => null,
+      },
+      salaryMinimum: _num(salary['minimum']),
+      salaryMaximum: _num(salary['maximum']),
+      currency: _currency(salary['currency']),
     );
   }
 

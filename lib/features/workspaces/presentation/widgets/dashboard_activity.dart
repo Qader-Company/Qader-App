@@ -90,6 +90,13 @@ class DashboardRequestCard extends StatelessWidget {
 
   Widget _card(BuildContext context) {
     final locale = context.locale.toString();
+    final subtitle = [
+      if (request.subtitle.isNotEmpty) request.subtitle,
+      for (final mode in request.workModes)
+        if ('offers_code_$mode' case final key
+            when key.trExists(context: context))
+          key.tr(context: context),
+    ].join(' • ');
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: dashboardCard,
@@ -112,10 +119,10 @@ class DashboardRequestCard extends StatelessWidget {
                 DashboardStatusChip(request.statusLabel),
             ],
           ),
-          if (request.subtitle.isNotEmpty) ...[
+          if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              request.subtitle,
+              subtitle,
               style: const TextStyle(
                 fontSize: 14,
                 height: 20 / 14,

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qader/core/network/api_consumer.dart';
 import 'package:qader/core/network/either.dart';
 import 'package:qader/core/network/failure.dart';
+import 'package:qader/features/workspaces/domain/entities/workspace_dashboard.dart';
 import 'package:qader/features/workspaces/data/repositories/api_workspaces_repository.dart';
 import 'package:qader/features/workspaces/domain/entities/workspace_draft.dart';
 
@@ -191,6 +192,38 @@ void main() {
     expect(unnamed.name, 'QDR-1');
     expect(unnamed.requestId, isEmpty);
     expect(dashboard.isEmpty, isFalse);
+  });
+
+  test('a recent request is named after the jobs it asks for', () {
+    // The test server's `positions`, plus a request for several jobs.
+    Map<String, Object?> position(String job, String? field, String mode) => {
+      'item_id': 1,
+      'job_title': {'id': 1, 'name': job},
+      'professional_field': field == null ? null : {'id': 1, 'name': field},
+      'work_mode': mode,
+    };
+    DashboardHiringRequest read(List<Object?> positions) =>
+        DashboardHiringRequest.fromJson({
+          'id': 1,
+          'reference': 'HR-1',
+          'positions': positions,
+        });
+    const software = 'Software Development';
+
+    final one = read([
+      position('Software Engineer', null, 'hybrid'),
+      position('Software Engineer', software, 'hybrid'),
+    ]);
+    expect((one.title, one.subtitle), ('Software Engineer', software));
+    expect(one.workModes, ['hybrid']);
+    final many = read([
+      position('Software Engineer', software, 'hybrid'),
+      position('Frontend Developer', software, 'remote'),
+      'broken',
+    ]);
+    expect((many.title, many.subtitle), ('Software Engineer +1', software));
+    expect(many.workModes, ['hybrid', 'remote']);
+    expect(read(const []).title, 'HR-1');
   });
 
   test('form lists and options come from the server', () async {

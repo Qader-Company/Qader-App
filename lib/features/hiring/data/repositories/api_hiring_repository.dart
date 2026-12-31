@@ -168,13 +168,18 @@ class ApiHiringRepository implements HiringRepository {
   });
 
   @override
+  Future<Either<Failure, void>> acceptInterviewTime(
+    String workspaceId,
+    String interviewId,
+  ) => _post(_interview(workspaceId, interviewId, 'accept-schedule'), null);
+
+  @override
   Future<Either<Failure, void>> requestNewInterviewTime(
     String workspaceId,
     String interviewId, {
     String? reason,
   }) => _post(
-    '${_workspace(workspaceId)}/hiring-interviews/'
-    '${Uri.encodeComponent(interviewId)}/request-schedule-change',
+    _interview(workspaceId, interviewId, 'request-schedule-change'),
     _reason(reason),
   );
 
@@ -220,6 +225,10 @@ class ApiHiringRepository implements HiringRepository {
   static String _item(String workspaceId, String itemId, String action) =>
       '${_workspace(workspaceId)}/hiring-request-items/'
       '${Uri.encodeComponent(itemId)}/$action';
+
+  static String _interview(String workspaceId, String id, String action) =>
+      '${_workspace(workspaceId)}/hiring-interviews/'
+      '${Uri.encodeComponent(id)}/$action';
 
   /// An empty reason is left out: the API takes it as optional.
   static Map<String, dynamic>? _reason(String? reason) {

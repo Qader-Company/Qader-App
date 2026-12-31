@@ -105,6 +105,12 @@ class PreviewHiringRepository implements HiringRepository {
   }) async => _pending;
 
   @override
+  Future<Either<Failure, void>> acceptInterviewTime(
+    String workspaceId,
+    String interviewId,
+  ) async => _pending;
+
+  @override
   Future<Either<Failure, void>> requestNewInterviewTime(
     String workspaceId,
     String interviewId, {

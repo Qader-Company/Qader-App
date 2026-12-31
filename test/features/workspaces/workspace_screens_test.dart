@@ -66,6 +66,14 @@ class _Live extends PreviewWorkspacesRepository {
             'reference': 'HR-QA-INTERVIEW',
             'status_label': 'Active',
             'items_count': 1,
+            'positions': [
+              {
+                'item_id': 30,
+                'job_title': {'id': 2, 'name': 'Frontend Developer'},
+                'professional_field': {'id': 1, 'name': 'Software Development'},
+                'work_mode': 'hybrid',
+              },
+            ],
             'created_at': '2026-12-17T14:58:41.000000Z',
           },
         ],
@@ -189,7 +197,8 @@ void main() {
     expect(find.text('Recent Hiring Requests'), findsNothing);
     // Real activity: only the requests have a full list to view.
     await go(tester, '${AppRouter.workspaceDashboard}?id=busy');
-    expect(find.text('HR-QA-INTERVIEW'), findsOneWidget);
+    expect(find.text('Frontend Developer'), findsOneWidget);
+    expect(find.text('Software Development • Hybrid'), findsOneWidget);
     expect(find.text('Demo Talent'), findsOneWidget);
     expect(find.text('View all'), findsOneWidget);
     await capture(tester, 'workspace_dashboard_live');

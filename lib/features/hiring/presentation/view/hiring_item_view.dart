@@ -220,9 +220,11 @@ class _Item extends StatelessWidget {
             onReject: () => _onReject(context),
             onProceed: () =>
                 context.read<HiringItemCubit>().run(HiringItemAction.proceed),
-            deciding:
-                sending == HiringItemAction.proceed ||
-                sending == HiringItemAction.reject,
+            onAccept: () => context.read<HiringItemCubit>().run(
+              HiringItemAction.acceptInterviewTime,
+            ),
+            onNewTime: () => _onAction(context, HiringMenuAction.cantAttend),
+            sending: sending,
           )
         else if (item.status == HiringItemStatus.accepted)
           HiringAcceptedCards(item: item, hired: hired)

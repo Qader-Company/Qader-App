@@ -69,6 +69,12 @@ abstract class HiringRepository {
     String? reason,
   });
 
+  /// The client agrees to the proposed interview time.
+  Future<Either<Failure, void>> acceptInterviewTime(
+    String workspaceId,
+    String interviewId,
+  );
+
   /// The client can't attend: Qader proposes new times.
   Future<Either<Failure, void>> requestNewInterviewTime(
     String workspaceId,

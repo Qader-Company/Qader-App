@@ -33,16 +33,7 @@ class WorkspaceDashboard {
       activeProjects: projects,
       recentRequests: [
         for (final item in _maps(json['recent_hiring_requests']))
-          DashboardHiringRequest(
-            id: _text(item['id']),
-            title: _text(item['reference']),
-            statusLabel: _text(item['status_label']),
-            postedAt: DateTime.tryParse(_text(item['created_at']))?.toLocal(),
-            candidates: switch (item['items_count']) {
-              final num value => value.toInt(),
-              _ => 0,
-            },
-          ),
+          DashboardHiringRequest.fromJson(item),
       ],
       team: [
         for (final item in _maps(json['team'])) DashboardMember.fromJson(item),
@@ -79,15 +70,52 @@ class DashboardHiringRequest {
     this.id = '',
     required this.title,
     this.subtitle = '',
+    this.workModes = const [],
     required this.statusLabel,
     this.postedAt,
     required this.candidates,
   });
+
+  /// `positions` has one entry per talent; those that ask for the same job
+  /// are named once.
+  factory DashboardHiringRequest.fromJson(Map<String, dynamic> json) {
+    final positions = _maps(json['positions']);
+    List<String> distinct(String Function(Map<String, dynamic>) read) => {
+      for (final position in positions)
+        if (read(position) case final text when text.isNotEmpty) text,
+    }.toList();
+    final jobs = distinct(
+      (position) => _text(_map(position['job_title'])['name']),
+    );
+    return DashboardHiringRequest(
+      id: _text(json['id']),
+      title: switch (jobs) {
+        [] => _text(json['reference']),
+        [final job] => job,
+        [final job, ...final others] => '$job +${others.length}',
+      },
+      subtitle: distinct(
+        (position) => _text(_map(position['professional_field'])['name']),
+      ).join(' • '),
+      workModes: distinct((position) => _text(position['work_mode'])),
+      statusLabel: _text(json['status_label']),
+      postedAt: DateTime.tryParse(_text(json['created_at']))?.toLocal(),
+      candidates: switch (json['items_count']) {
+        final num value => value.toInt(),
+        _ => 0,
+      },
+    );
+  }
   final String id;
 
-  /// The request's reference; the API sends no job title or [subtitle].
+  /// The job asked for, or the request's reference when it names none.
   final String title;
+
+  /// The professional field.
   final String subtitle;
+
+  /// Backend codes (`hybrid`).
+  final List<String> workModes;
   final String statusLabel;
   final DateTime? postedAt;
   final int candidates;

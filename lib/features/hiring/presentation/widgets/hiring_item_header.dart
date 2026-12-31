@@ -46,6 +46,7 @@ class HiringItemHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = _actions;
+    final facts = hiringTalentFacts(context, item);
     Widget row(List<(String, String)> facts) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -125,13 +126,13 @@ class HiringItemHeader extends StatelessWidget {
         ),
         const Divider(height: 24, color: AppColors.neutral200),
         row([
-          ('hiring_experience', item.experience),
-          ('hiring_gender', item.gender),
-          ('hiring_notice_period_label', item.noticePeriod),
+          ('hiring_experience', facts.experience),
+          ('hiring_gender', facts.gender),
+          ('hiring_notice_period_label', facts.notice),
         ]),
         const SizedBox(height: 12),
         row([
-          ('hiring_relocate', item.relocate),
+          ('hiring_relocate', facts.relocate),
           ('hiring_work_type', hiringCode(context, item.workType)),
           ('hiring_work_mode', hiringCode(context, item.workMode)),
         ]),
@@ -141,11 +142,11 @@ class HiringItemHeader extends StatelessWidget {
           children: [
             if (item.location.isNotEmpty)
               Expanded(child: HiringFact('hiring_location', item.location)),
-            if (item.salaryRange.isNotEmpty)
+            if (facts.salary.isNotEmpty)
               Expanded(
                 child: HiringFact(
                   'hiring_salary_range_label',
-                  item.salaryRange,
+                  facts.salary,
                   valueStyle: const TextStyle(
                     fontSize: 12,
                     height: 1.5,

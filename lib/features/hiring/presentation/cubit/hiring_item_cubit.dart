@@ -12,6 +12,7 @@ enum HiringItemAction {
   cancel,
   proceed,
   reject,
+  acceptInterviewTime,
   newInterviewTime,
 }
 
@@ -147,6 +148,10 @@ class HiringItemCubit extends Cubit<HiringItemState> {
         itemId,
         proceed: false,
         reason: reason,
+      ),
+      HiringItemAction.acceptInterviewTime => repository.acceptInterviewTime(
+        workspaceId,
+        state.item?.interview?.id ?? '',
       ),
       HiringItemAction.newInterviewTime => repository.requestNewInterviewTime(
         workspaceId,
