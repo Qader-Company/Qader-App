@@ -5,25 +5,31 @@ import 'dart:ui' as ui;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _blue = '#346AE8';
-const _centerX = 51.30935;
-const _centerY = 26.56655;
+const _navy = '#0E1B3D';
+const _accent = '#4374FA';
+
+// Center of the mark's bounding box in the logo's own coordinates. It is also
+// the ring's axis, so the ring looks centered under every launcher mask.
+const _centerX = 394.68;
+const _centerY = 158.9;
+const _masterScale = 2.05;
+const _adaptiveScale = .18;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('Generate Qader launcher resources from the original vector mark', () async {
+  test('Generate Qader launcher resources from the logo mark', () async {
     final logo = File('assets/icons/figma/qader_logo.svg').readAsStringSync();
-    // These two original paths are the circular brand mark and its dot.
-    // Keep the Arabic/English wordmark for in-app use, where it stays readable.
+    // The mark is the ring, its two dots and the blue accent. The
+    // Arabic/English wordmark is unreadable at launcher sizes.
     final paths = RegExp(
-      r'<path id="Vector(?:_2)?"[^>]+/>',
+      r'<path id="mark_[^>]+/>',
     ).allMatches(logo).map((match) => match.group(0)!).toList();
-    expect(paths.length, 2);
-    final whiteMark = paths.join('\n').replaceAll(_blue, '#FFFFFF');
+    expect(paths.length, 3);
+    final whiteMark = paths.join('\n    ').replaceAll(_navy, '#FFFFFF');
     final master =
         '''<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="$_blue"/>
-  <g transform="translate(512 512) scale(12.3) translate(-$_centerX -$_centerY)">
+  <rect width="1024" height="1024" fill="$_navy"/>
+  <g transform="translate(512 512) scale($_masterScale) translate(-$_centerX -$_centerY)">
     $whiteMark
   </g>
 </svg>
@@ -74,35 +80,39 @@ void main() {
 
     // 108dp adaptive viewport: the entire mark fits within the central 66dp
     // safe circle, including its detached dot, under every launcher mask.
-    final pathData = paths
-        .map((path) => RegExp(r'\sd="([^"]+)"').firstMatch(path)!.group(1)!)
-        .toList();
-    expect(pathData.every((path) => path.startsWith('M')), isTrue);
-    final androidPaths = pathData
-        .map(
-          (data) =>
-              '    <path android:fillColor="#FFFFFFFF" android:pathData="$data"/>',
-        )
+    String adaptivePaths({required bool monochrome}) => paths
+        .map((path) {
+          final data = RegExp(r'\sd="([^"]+)"').firstMatch(path)!.group(1)!;
+          expect(data, startsWith('M'));
+          final color = !monochrome && path.contains(_accent)
+              ? _accent
+              : '#FFFFFF';
+          return '    <path android:fillColor="$color" android:fillType="evenOdd"\n'
+              '        android:pathData="$data"/>';
+        })
         .join('\n');
-    _write(
-      'android/app/src/main/res/drawable/ic_launcher_foreground.xml',
-      '''<?xml version="1.0" encoding="utf-8"?>
+    // Themed icons are tinted by the system, so they get a one-color layer.
+    for (final layer in {'foreground': false, 'monochrome': true}.entries) {
+      _write(
+        'android/app/src/main/res/drawable/ic_launcher_${layer.key}.xml',
+        '''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-  <group android:translateX="${54 - _centerX * .9}"
-      android:translateY="${54 - _centerY * .9}"
-      android:scaleX="0.9" android:scaleY="0.9">
-$androidPaths
+  <group android:translateX="${(54 - _centerX * _adaptiveScale).toStringAsFixed(3)}"
+      android:translateY="${(54 - _centerY * _adaptiveScale).toStringAsFixed(3)}"
+      android:scaleX="$_adaptiveScale" android:scaleY="$_adaptiveScale">
+${adaptivePaths(monochrome: layer.value)}
   </group>
 </vector>
 ''',
-    );
+      );
+    }
     _write(
       'android/app/src/main/res/values/launcher_colors.xml',
       '''<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="ic_launcher_background">$_blue</color>
+  <color name="ic_launcher_background">$_navy</color>
 </resources>
 ''',
     );
@@ -113,7 +123,7 @@ $androidPaths
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
   <background android:drawable="@color/ic_launcher_background"/>
   <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-${version >= 33 ? '  <monochrome android:drawable="@drawable/ic_launcher_foreground"/>\n' : ''}</adaptive-icon>
+${version >= 33 ? '  <monochrome android:drawable="@drawable/ic_launcher_monochrome"/>\n' : ''}</adaptive-icon>
 ''',
       );
     }
